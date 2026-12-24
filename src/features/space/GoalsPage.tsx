@@ -1,19 +1,23 @@
-import { Check, MessageCircle, Plus, Target, Trash2 } from 'lucide-react'
+import { Check, Flame, Pencil, Repeat, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { Button, IconButton } from '../../components/ui/Button'
+import { useSearchParams } from 'react-router'
+import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, Tag, type TagTone } from '../../components/ui/Controls'
-import { Dialog } from '../../components/ui/Dialog'
+import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { Field, SelectField } from '../../components/ui/Field'
-import { addDays, cn, dayMonth, parseISODate, uid, weekDates, WEEKDAYS, WEEKDAYS_SHORT } from '../../lib/utils'
+import { RowMenu } from '../../components/ui/RowMenu'
+import { SwipeRow } from '../../components/ui/SwipeRow'
+import { SectionHeading } from '../../layout/Screen'
+import { addDays, cn, shiftISODate, uid } from '../../lib/utils'
 import { updateData, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
-import type { Goal, Habit } from '../../store/types'
+import type { Goal, Habit, UserData } from '../../store/types'
+import { SpaceScreen } from './SpaceScreen'
 
 const GOAL_STATUSES: Goal['status'][] = ['Chưa bắt đầu', 'Đang thực hiện', 'Hoàn thành', 'Tạm dừng']
-const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'accent', 'Hoàn thành': 'success', 'Tạm dừng': 'warning' }
+const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'accent', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
 
-function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () => void }) {
+function GoalSheet({ goal, onClose, onDelete }: { goal: Goal | null; onClose: () => void; onDelete: () => void }) {
   const [title, setTitle] = useState(goal?.title ?? '')
   const [progress, setProgress] = useState(goal?.progress ?? 0)
   const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'Chưa bắt đầu')
@@ -26,20 +30,7 @@ function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () => void 
       if (existing) Object.assign(existing, { title: title.trim(), progress, status })
       else data.goals.push({ id: uid(), title: title.trim(), progress, status })
     })
-    toast(goal ? 'Đã cập nhật mục tiêu' : 'Đã thêm mục tiêu')
-    onClose()
-  }
-
-  const remove = () => {
-    if (!goal) return
-    updateData((data) => {
-      data.goals = data.goals.filter((item) => item.id !== goal.id)
-    })
-    toast('Đã xoá mục tiêu', () =>
-      updateData((data) => {
-        data.goals.push(goal)
-      }),
-    )
+    toast(goal ? 'Đã cập nhật mục tiêu' : 'Đã thêm 1 mục tiêu')
     onClose()
   }
 
@@ -51,224 +42,239 @@ function GoalDialog({ goal, onClose }: { goal: Goal | null; onClose: () => void 
       footer={
         <>
           {goal && (
-            <Button variant="danger" className="mr-auto" onClick={remove}>
-              <Trash2 size={20} />
-              Xoá
+            <Button variant="danger" onClick={onDelete}>
+              Xóa
             </Button>
           )}
-          <Button variant="secondary" onClick={onClose}>
-            Huỷ
-          </Button>
           <Button onClick={save}>Lưu</Button>
         </>
       }
     >
-      <div className="flex flex-col gap-3">
-        <Field label="Tên mục tiêu" autoFocus value={title} error={error} onChange={(event) => setTitle(event.target.value)} />
+      <div className="flex flex-col gap-4">
+        <Field label="Tên mục tiêu" autoFocus={!goal} value={title} error={error} onChange={(event) => setTitle(event.target.value)} />
         <SelectField label="Trạng thái" options={GOAL_STATUSES} value={status} onChange={(event) => setStatus(event.target.value as Goal['status'])} />
         <div>
-          <label htmlFor="goal-progress" className="t-h5 mb-1 block">
+          <label htmlFor="goal-progress" className="t-small block font-medium tabular-nums">
             Tiến độ: {progress}%
           </label>
-          <input
-            id="goal-progress"
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={progress}
-            className="h-11 w-full accent-[var(--accent)]"
-            onChange={(event) => setProgress(Number(event.target.value))}
-          />
+          <input id="goal-progress" type="range" min={0} max={100} step={5} value={progress} className="h-11 w-full accent-[var(--accent)]" onChange={(event) => setProgress(Number(event.target.value))} />
         </div>
       </div>
     </Dialog>
   )
 }
 
-function HabitDialog({ onClose }: { onClose: () => void }) {
-  const [title, setTitle] = useState('')
+function HabitSheet({ habit, onClose }: { habit: Habit | null; onClose: () => void }) {
+  const [title, setTitle] = useState(habit?.title ?? '')
   const [error, setError] = useState('')
   const save = () => {
     if (!title.trim()) return setError('Bạn đặt tên cho thói quen này nhé.')
     updateData((data) => {
-      data.habits.push({ id: uid(), title: title.trim(), doneDates: [] })
+      const existing = data.habits.find((item) => item.id === habit?.id)
+      if (existing) existing.title = title.trim()
+      else data.habits.push({ id: uid(), title: title.trim(), doneDates: [] })
     })
-    toast('Đã thêm thói quen')
+    toast(habit ? 'Đã cập nhật thói quen' : 'Đã thêm 1 thói quen')
     onClose()
   }
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      title="Thêm thói quen"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Huỷ
-          </Button>
-          <Button onClick={save}>Lưu</Button>
-        </>
-      }
-    >
-      <Field label="Tên thói quen" autoFocus value={title} error={error} onChange={(event) => setTitle(event.target.value)} />
+    <Dialog open onClose={onClose} title={habit ? 'Sửa thói quen' : 'Thêm thói quen'} footer={<Button onClick={save}>Lưu</Button>}>
+      <Field label="Tên thói quen" autoFocus placeholder="Ví dụ: đọc sách 20 phút" value={title} error={error} onChange={(event) => setTitle(event.target.value)} />
     </Dialog>
   )
 }
 
-function HabitRow({ habit }: { habit: Habit }) {
+// Hôm nay chưa tick thì chuỗi vẫn tính đến hôm qua, để người dùng không thấy bị mất chuỗi giữa ngày.
+const streak = (dates: string[]) => {
   const today = addDays(0)
-  const days = weekDates(today)
-  const count = days.filter((date) => habit.doneDates.includes(date)).length
+  let day = dates.includes(today) ? today : shiftISODate(today, -1)
+  let count = 0
+  while (dates.includes(day)) {
+    count++
+    day = shiftISODate(day, -1)
+  }
+  return count
+}
 
-  const toggle = (date: string) =>
+function HabitRow({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => void; onDelete: () => void }) {
+  const today = addDays(0)
+  const done = habit.doneDates.includes(today)
+  const days = streak(habit.doneDates)
+  const toggle = () =>
     updateData((data) => {
       const target = data.habits.find((item) => item.id === habit.id)
-      if (!target) return
-      target.doneDates = target.doneDates.includes(date) ? target.doneDates.filter((item) => item !== date) : [...target.doneDates, date]
+      if (target) target.doneDates = done ? target.doneDates.filter((date) => date !== today) : [...target.doneDates, today]
     })
-
-  const remove = () => {
-    updateData((data) => {
-      data.habits = data.habits.filter((item) => item.id !== habit.id)
-    })
-    toast('Đã xoá thói quen', () =>
-      updateData((data) => {
-        data.habits.push(habit)
-      }),
-    )
-  }
 
   return (
-    <li className="relative flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <div className="min-w-0 flex-1 basis-40 max-sm:pr-11">
-        <h3 className="t-h5">{habit.title}</h3>
-        <p className="t-caption text-text-secondary">{count}/7 ngày tuần này</p>
-      </div>
-      <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
-        {days.map((date) => {
-          const done = habit.doneDates.includes(date)
-          const dayName = WEEKDAYS[parseISODate(date).getDay()]
-          return (
-            <button
-              key={date}
-              type="button"
-              disabled={date > today}
-              aria-pressed={done}
-              aria-current={date === today ? 'date' : undefined}
-              aria-label={`${habit.title}, ${dayName} ${dayMonth(date)}`}
-              onClick={() => toggle(date)}
-              className={cn(
-                't-caption press inline-flex size-10 items-center justify-center rounded-full border disabled:opacity-40',
-                done ? 'border-accent bg-accent text-on-primary hover:bg-accent-strong' : 'hover:border-accent hover:bg-accent-soft',
-                !done && (date === today ? 'border-2 border-accent font-bold text-accent-strong' : 'border-border-default'),
-              )}
-            >
-              {done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : WEEKDAYS_SHORT[parseISODate(date).getDay()]}
-            </button>
-          )
-        })}
-      </div>
-      <IconButton label={`Xoá thói quen: ${habit.title}`} className="hover:text-danger max-sm:absolute max-sm:right-0 max-sm:top-2" onClick={remove}>
-        <Trash2 size={20} />
-      </IconButton>
+    <li>
+      <SwipeRow onDelete={onDelete}>
+        <div className="flex min-h-[72px] items-center gap-2 py-2 pl-4 pr-1">
+          <div className="min-w-0 flex-1">
+            <h3 className="t-title">{habit.title}</h3>
+            <p className="t-small flex items-center gap-1 text-text-secondary">
+              {days > 0 && <Flame size={16} className="text-accent-icon" aria-hidden="true" />}
+              {days > 0 ? `Chuỗi ${days} ngày` : 'Bắt đầu lại từ hôm nay nhé'}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={done}
+            aria-label={`${habit.title}: hôm nay`}
+            onClick={toggle}
+            className={cn('t-small press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold', done ? 'border-transparent bg-success-soft text-success' : 'border-text-primary bg-bg-surface hover:bg-accent-soft')}
+          >
+            {done && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+            Hôm nay
+          </button>
+          <RowMenu
+            label={`Thao tác cho: ${habit.title}`}
+            items={[
+              { label: 'Sửa', icon: Pencil, onSelect: onEdit },
+              { label: 'Xóa', icon: Trash2, danger: true, onSelect: onDelete },
+            ]}
+          />
+        </div>
+      </SwipeRow>
     </li>
   )
 }
 
+function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className="w-full rounded-card border border-border-default bg-bg-surface p-4 text-left shadow-card">
+      <span className="flex items-start justify-between gap-2">
+        <span className="t-title min-w-0">{goal.title}</span>
+        <Tag tone={STATUS_TONE[goal.status]}>{goal.status}</Tag>
+      </span>
+      <span className="mt-3 flex items-center gap-3">
+        <span role="progressbar" aria-valuenow={goal.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Tiến độ ${goal.title}`} className="h-2 flex-1 overflow-hidden rounded-full bg-bg-muted">
+          <span className="block h-full rounded-full bg-accent-icon transition-[width] duration-300 ease-out" style={{ width: `${goal.progress}%` }} />
+        </span>
+        <span className="t-small w-10 text-right tabular-nums text-text-secondary">{goal.progress}%</span>
+      </span>
+    </button>
+  )
+}
+
+type Deleting = { kind: 'goals'; item: Goal } | { kind: 'habits'; item: Habit }
+
+const remove = ({ kind, item }: Deleting) => {
+  updateData((data: UserData) => {
+    if (kind === 'goals') data.goals = data.goals.filter(({ id }) => id !== item.id)
+    else data.habits = data.habits.filter(({ id }) => id !== item.id)
+  })
+  toast(kind === 'goals' ? 'Đã xóa mục tiêu' : 'Đã xóa thói quen', () =>
+    updateData((data: UserData) => {
+      if (kind === 'goals') data.goals.push(item)
+      else data.habits.push(item)
+    }),
+  )
+}
+
+// S18 và S19
 export function GoalsPage() {
-  const navigate = useNavigate()
   const goals = useData((data) => data.goals)
   const habits = useData((data) => data.habits)
-  const [editing, setEditing] = useState<Goal | 'new' | null>(null)
-  const [addingHabit, setAddingHabit] = useState(false)
+  const [goalSheet, setGoalSheet] = useState<Goal | 'new' | null>(null)
+  const [habitSheet, setHabitSheet] = useState<Habit | 'new' | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [params] = useSearchParams()
-  const summaryRun = useData((data) => data.workflows.find((workflow) => workflow.id === 'weekly')?.runs.find((run) => run.id === params.get('summary')))
+  const summary = useData((data) => data.workflows.find((workflow) => workflow.id === 'weekly')?.runs.find((run) => run.id === params.get('summary'))?.summary)
 
   return (
-    <>
-      {summaryRun && (
+    <SpaceScreen tab="goals" addLabel="Thêm mục tiêu hoặc thói quen" onAdd={() => setChoosing(true)}>
+      {summary && (
         <section aria-labelledby="weekly-heading" className="rounded-card bg-accent-soft p-4">
-          <h2 id="weekly-heading" className="t-overline text-accent-strong">
+          <h2 id="weekly-heading" className="t-overline text-accent">
             Tổng kết cuối tuần
           </h2>
-          <p className="t-small mt-1 whitespace-pre-line">{summaryRun.summary}</p>
+          <p className="t-body mt-1 whitespace-pre-line">{summary}</p>
         </section>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="t-h3 mr-auto max-sm:w-full">Mục tiêu</h2>
-        <Button variant="secondary" small className="max-sm:flex-1" onClick={() => navigate('/')}>
-          <MessageCircle size={20} />
-          Nhờ MIRA
-        </Button>
-        <Button small className="max-sm:flex-1" onClick={() => setEditing('new')}>
-          <Plus size={20} />
-          Thêm mục tiêu
-        </Button>
-      </div>
 
-      {goals.length === 0 ? (
-        <Card>
-          <EmptyState icon={<Target size={48} />} text="Chưa có mục tiêu nào. Bạn thêm mục tiêu đầu tiên hoặc nhờ MIRA lập kế hoạch nhé."
-            action={
-              <Button variant="secondary" small onClick={() => navigate('/')}>
-                <MessageCircle size={20} />
-                Lập kế hoạch cùng MIRA
-              </Button>
-            }
-          />
-        </Card>
+      {goals.length === 0 && habits.length === 0 ? (
+        <EmptyState icon={<Target />} text="Chưa có mục tiêu hay thói quen nào. Bạn bắt đầu bằng một điều nhỏ nhé." action={<Button onClick={() => setChoosing(true)}>Thêm mới</Button>} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {goals.map((goal) => (
-            <li key={goal.id}>
-              <button
-                type="button"
-                onClick={() => setEditing(goal)}
-                className="lift block h-full w-full rounded-card border border-transparent bg-bg-surface p-4 text-left shadow-card hover:border-border-default"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="t-h5 min-w-0">{goal.title}</span>
-                  <Tag tone={STATUS_TONE[goal.status]}>{goal.status}</Tag>
-                </span>
-                <span
-                  role="progressbar"
-                  aria-valuenow={goal.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`Tiến độ ${goal.title}`}
-                  className="mt-3 block h-2 overflow-hidden rounded-full bg-bg-muted"
-                >
-                  <span className="block h-full rounded-full bg-accent" style={{ width: `${goal.progress}%` }} />
-                </span>
-                <span className="t-caption mt-1 block text-text-secondary">{goal.progress}%</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <section aria-labelledby="habits-heading">
+            <h2 id="habits-heading" className="t-h2 mb-2">
+              Thói quen
+            </h2>
+            {habits.length === 0 ? (
+              <p className="t-body text-text-secondary">Chưa có thói quen nào.</p>
+            ) : (
+              <Card className="overflow-hidden">
+                <ul className="divide-y divide-border-default">
+                  {habits.map((habit) => (
+                    <HabitRow key={habit.id} habit={habit} onEdit={() => setHabitSheet(habit)} onDelete={() => setDeleting({ kind: 'habits', item: habit })} />
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </section>
+          <section aria-labelledby="goals-heading">
+            <SectionHeading id="goals-heading" title="Mục tiêu" />
+            {goals.length === 0 ? (
+              <p className="t-body mt-2 text-text-secondary">Chưa có mục tiêu nào.</p>
+            ) : (
+              <ul className="mt-2 flex flex-col gap-3">
+                {goals.map((goal) => (
+                  <li key={goal.id}>
+                    <GoalCard goal={goal} onOpen={() => setGoalSheet(goal)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h2 className="t-h3 mr-auto">Thói quen</h2>
-        <Button variant="secondary" small onClick={() => setAddingHabit(true)}>
-          <Plus size={20} />
-          Thêm thói quen
-        </Button>
-      </div>
-      {habits.length === 0 ? (
-        <p className="t-small text-text-secondary">Chưa có thói quen nào.</p>
-      ) : (
-        <Card className="px-4 py-1">
-          <ul className="divide-y divide-border-divider">
-            {habits.map((habit) => (
-              <HabitRow key={habit.id} habit={habit} />
-            ))}
-          </ul>
-        </Card>
+      {choosing && (
+        <Dialog open onClose={() => setChoosing(false)} title="Thêm mới">
+          <div className="flex flex-col gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setChoosing(false)
+                setHabitSheet('new')
+              }}
+            >
+              <Repeat size={20} />
+              Thói quen
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setChoosing(false)
+                setGoalSheet('new')
+              }}
+            >
+              <Target size={20} />
+              Mục tiêu
+            </Button>
+          </div>
+        </Dialog>
       )}
-
-      {editing && <GoalDialog goal={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
-      {addingHabit && <HabitDialog onClose={() => setAddingHabit(false)} />}
-    </>
+      {goalSheet && !deleting && (
+        <GoalSheet goal={goalSheet === 'new' ? null : goalSheet} onClose={() => setGoalSheet(null)} onDelete={() => goalSheet !== 'new' && setDeleting({ kind: 'goals', item: goalSheet })} />
+      )}
+      {habitSheet && <HabitSheet habit={habitSheet === 'new' ? null : habitSheet} onClose={() => setHabitSheet(null)} />}
+      {deleting && (
+        <ConfirmDelete
+          title={deleting.kind === 'goals' ? 'Xóa mục tiêu này?' : 'Xóa thói quen này?'}
+          confirmLabel="Xóa"
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove(deleting)
+            setDeleting(null)
+            setGoalSheet(null)
+          }}
+        >
+          “{deleting.item.title}” và tiến độ đã ghi sẽ bị xóa.
+        </ConfirmDelete>
+      )}
+    </SpaceScreen>
   )
 }

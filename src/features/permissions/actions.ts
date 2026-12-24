@@ -14,7 +14,7 @@ export function grantPermission(permission: Permission | 'all') {
       kind: 'permission',
       title: 'Quyền đã thay đổi',
       body: `Bạn đã cấp quyền ${granted.map((key) => PERMISSION_NAMES[key]).join(' và ')} cho MIRA.`,
-      to: '/connections',
+      to: '/me/connections',
     })
   })
 }
@@ -22,7 +22,7 @@ export function grantPermission(permission: Permission | 'all') {
 export function revokePermission(permission: Permission) {
   updateData((data) => {
     data.connections[permission] = false
-    notify(data, { kind: 'permission', title: 'Quyền đã thay đổi', body: `Bạn đã tắt quyền ${PERMISSION_NAMES[permission]}.`, to: '/connections' })
+    notify(data, { kind: 'permission', title: 'Quyền đã thay đổi', body: `Bạn đã tắt quyền ${PERMISSION_NAMES[permission]}.`, to: '/me/connections' })
   })
   toast(`Đã tắt quyền ${PERMISSION_NAMES[permission]}`)
 }
@@ -30,7 +30,7 @@ export function revokePermission(permission: Permission) {
 export function disconnectGoogle() {
   updateData((data) => {
     data.connections = { google: false, calendar: false, gmail: false }
-    notify(data, { kind: 'permission', title: 'Đã thu hồi kết nối Google', body: 'MIRA không còn truy cập Google Calendar và Gmail.', to: '/connections' })
+    notify(data, { kind: 'permission', title: 'Đã thu hồi kết nối Google', body: 'MIRA không còn truy cập Google Calendar và Gmail.', to: '/me/connections' })
   })
   toast('Đã thu hồi kết nối Google')
 }

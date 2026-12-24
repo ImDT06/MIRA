@@ -1,15 +1,17 @@
-import { ArrowDown, BatteryLow, Bookmark, CalendarPlus, ChevronRight, HeartHandshake, Mail, Upload, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react'
-import { Link } from 'react-router'
+import { ArrowDown, BatteryLow, CalendarPlus, ChevronLeft, HeartHandshake, Mail, Upload, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { LogoMark } from '../../components/Logo'
 import { IconButton } from '../../components/ui/Button'
-import { addDays } from '../../lib/utils'
-import { occursOn } from '../../store/selectors'
+import { Dialog } from '../../components/ui/Dialog'
+import { cn, dueLabel } from '../../lib/utils'
 import { useAccount, useData } from '../../store/useApp'
-import { Checkin } from '../today/Checkin'
+import { useToast } from '../../store/useToast'
+import { ActionConfirm } from '../permissions/ActionConfirm'
+import { describeEmail, executeEmail, patchCard } from './actions'
+import { ChatList } from './ChatList'
 import { Composer, type ComposerHandle } from './Composer'
-import { ConfirmDialog } from './ConfirmDialog'
-import { sendMessage } from './engine'
+import { sendMessage, setTemporaryChat } from './engine'
 import { isSettled, MessageView } from './MessageView'
 import { SUGGESTIONS } from './script'
 
@@ -20,79 +22,65 @@ const SUGGESTION_ICONS: Record<string, LucideIcon> = {
   'Hôm nay mình kiệt sức': BatteryLow,
 }
 
-const Disclaimer = () => <p className="t-caption mt-2 text-center text-text-secondary">MIRA có thể nhầm. Hãy kiểm tra thông tin quan trọng.</p>
-
-// S04 rút gọn: một dòng tóm tắt, phần đầy đủ nằm ở mục Hôm nay.
-function TodayLine() {
-  const tasks = useData((data) => data.tasks)
-  const events = useData((data) => data.events)
-  const summary = useMemo(() => {
-    const today = addDays(0)
-    const openTasks = tasks.filter((task) => task.due === today && (task.status === 'Cần làm' || task.status === 'Đang làm')).length
-    const next = events.filter((event) => occursOn(event, today)).sort((a, b) => a.start.localeCompare(b.start))[0]
-    return [next && `${next.title} ${next.start}`, openTasks > 0 && `${openTasks} việc cần làm`].filter(Boolean).join(' · ')
-  }, [tasks, events])
-
-  return (
-    <Link to="/today" className="t-small inline-flex min-h-11 max-w-full items-center gap-1 rounded-ctl px-2 text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary">
-      <span className="truncate">
-        <span className="font-semibold text-text-primary">Hôm nay</span>
-        {summary && ` · ${summary}`}
-      </span>
-      <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
-    </Link>
-  )
-}
-
-function NewChat({ temporary, composerRef }: { temporary: boolean; composerRef: RefObject<ComposerHandle | null> }) {
+function NewChat({ temporary }: { temporary: boolean }) {
   const account = useAccount()
-  const isNewAccount = useData((data) => data.tasks.length === 0 && data.conversations.every((c) => c.messages.length === 0))
   return (
-    <div className="flex min-h-full flex-col justify-center px-4 py-6">
-      <div className="mx-auto w-full max-w-[720px]">
-        <div className="mb-6 text-center">
-          <LogoMark size={40} className="mx-auto" />
-          <h2 className="t-h2 mt-3">Chào {account?.name}, mình giúp gì được cho bạn?</h2>
-          {isNewAccount && <p className="t-body mt-1 text-text-secondary">Hãy kể cho mình về tuần này.</p>}
-        </div>
-        <Composer ref={composerRef} busy={false} autoFocus />
-        <Disclaimer />
-        <ul className="mt-4 flex flex-wrap justify-center gap-2">
-          {SUGGESTIONS.map(({ label, prompt }) => {
-            const Icon = SUGGESTION_ICONS[label]
-            return (
+    <div className="flex min-h-full flex-col items-center justify-center px-4 py-6 text-center">
+      <LogoMark size={56} />
+      <h2 className="t-display mt-4">Chào {account?.name}</h2>
+      <p className="t-body mt-1 text-text-secondary">{temporary ? 'Mình sẽ không ghi nhớ gì trong cuộc trò chuyện này.' : 'Bạn muốn kể chuyện hay nhờ mình việc gì?'}</p>
+      <ul className="mt-6 flex max-w-[440px] flex-wrap justify-center gap-2">
+        {SUGGESTIONS.map(({ label, prompt }) => {
+          const Icon = SUGGESTION_ICONS[label]
+          return (
             <li key={label}>
-              <button
-                type="button"
-                title={prompt}
-                onClick={() => sendMessage(prompt)}
-                className="t-small lift inline-flex min-h-10 items-center gap-2 rounded-full border border-border-default bg-bg-surface px-4 py-2 font-medium hover:border-accent hover:text-accent-strong"
-              >
-                <Icon size={16} className="shrink-0 text-accent" aria-hidden="true" />
+              <button type="button" title={prompt} onClick={() => sendMessage(prompt)} className="t-small press inline-flex min-h-11 items-center gap-2 rounded-full border border-border-default bg-bg-surface px-4 font-medium hover:bg-accent-soft">
+                <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />
                 {label}
               </button>
             </li>
-            )
-          })}
-        </ul>
-        {!temporary && (
-          <div className="mt-6 flex flex-col items-center gap-1">
-            <Checkin compact />
-            <TodayLine />
-          </div>
-        )}
-      </div>
+          )
+        })}
+      </ul>
     </div>
   )
 }
 
-export function ChatPage() {
+function UsedMemories({ ids, onClose }: { ids: string[]; onClose: () => void }) {
+  const memories = useData((data) => data.memories)
+  const used = ids.map((id) => memories.find((memory) => memory.id === id && memory.status === 'active'))
+  const removed = used.filter((memory) => !memory).length
+  return (
+    <Dialog open onClose={onClose} title="Ký ức đã dùng cho câu trả lời này">
+      <ul className="flex flex-col gap-2">
+        {used.map(
+          (memory) =>
+            memory && (
+              <li key={memory.id} className="rounded-ctl bg-bg-default px-3 py-2">
+                <p className="t-title">{memory.content}</p>
+                <p className="t-caption mt-0.5 text-text-secondary">
+                  {memory.source} · {dueLabel(memory.createdAt)}
+                </p>
+              </li>
+            ),
+        )}
+      </ul>
+      {removed > 0 && <p className="t-small mt-2 text-text-secondary">{removed} ký ức đã bị xóa sau câu trả lời này.</p>}
+      <Link to="/memory" className="t-small mt-2 inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+        Mở Trí nhớ
+      </Link>
+    </Dialog>
+  )
+}
+
+// S08
+function Thread() {
   const conversations = useData((data) => data.conversations)
   const activeId = useData((data) => data.activeConversationId)
-  const memories = useData((data) => data.memories)
-  const memoryEnabled = useData((data) => data.memoryEnabled)
   const [requesting, setRequesting] = useState<string | null>(null)
+  const [shownMemories, setShownMemories] = useState<string[] | null>(null)
   const [dragging, setDragging] = useState(false)
+  const toastVisible = useToast((state) => state.toasts.length > 0)
   const [awayFromBottom, setAwayFromBottom] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const followRef = useRef(true)
@@ -104,11 +92,6 @@ export function ChatPage() {
   const busy = lastMessage?.status === 'streaming'
   const temporary = conversation?.temporary ?? false
 
-  const usedCount = useMemo(
-    () => (memoryEnabled ? memories.filter((memory) => memory.status === 'active' && conversation?.usedMemoryIds.includes(memory.id)).length : 0),
-    [memories, memoryEnabled, conversation?.usedMemoryIds],
-  )
-
   const jumpToLatest = () => {
     const element = scrollRef.current
     if (!element) return
@@ -119,10 +102,17 @@ export function ChatPage() {
 
   // Người dùng đang kéo lên đọc tin cũ thì không tự cuộn xuống; đổi hội thoại hoặc gửi tin mới thì về cuối.
   useEffect(jumpToLatest, [activeId, messages.length])
+  // Theo dõi cả chiều cao vùng tin: bàn phím mở hay thẻ đổi trạng thái thì tin mới nhất vẫn không bị che.
   useEffect(() => {
     const element = scrollRef.current
-    if (element && followRef.current) element.scrollTop = element.scrollHeight
-  }, [lastMessage?.text, lastMessage?.card?.kind])
+    if (!element) return
+    const observer = new ResizeObserver(() => {
+      if (followRef.current) element.scrollTop = element.scrollHeight
+    })
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    return () => observer.disconnect()
+  }, [activeId, messages.length === 0])
 
   const onScroll = () => {
     const element = scrollRef.current
@@ -136,60 +126,74 @@ export function ChatPage() {
     if (event.dataTransfer.types.includes('Files')) setDragging(true)
   }
 
-  const requestedMessage = messages.find((message) => message.id === requesting)
-  const editableId = !busy && lastMessage?.role === 'mira' && !isSettled(lastMessage.card) ? messages[messages.length - 2]?.id : undefined
+  const requested = messages.find((message) => message.id === requesting)
+  const previous = messages[messages.length - 2]
+  const regenerable = !busy && lastMessage?.role === 'mira' && previous?.role === 'user' && !isSettled(lastMessage.card)
 
   return (
     <div className="relative flex h-full flex-col" onDragEnter={onDragEnter}>
-      {temporary && <p className="t-small shrink-0 bg-bg-muted px-4 py-2 text-center">Trò chuyện tạm thời – MIRA không ghi nhớ cuộc trò chuyện này</p>}
-
-      {messages.length === 0 ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <NewChat temporary={temporary} composerRef={composerRef} />
+      <header className="shrink-0 border-b border-border-default pt-[var(--safe-top)]">
+        <div className="flex h-14 items-center gap-2 pl-1 pr-4 lg:pl-4">
+          <Link to="/chat" aria-label="Danh sách trò chuyện" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-bg-muted lg:hidden">
+            <ChevronLeft size={24} aria-hidden="true" />
+          </Link>
+          <LogoMark size={36} />
+          <div className="min-w-0 flex-1">
+            <h1 className="t-title">MIRA</h1>
+            <p className="t-caption truncate text-text-secondary">{temporary ? 'Không lưu, không dùng ký ức' : 'Người bạn đồng hành'}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={temporary}
+            title="Trò chuyện tạm thời: không dùng ký ức, không đề xuất lưu, không lưu lịch sử"
+            onClick={() => setTemporaryChat(!temporary)}
+            className={cn('t-small press min-h-11 shrink-0 rounded-full border px-4 font-semibold', temporary ? 'border-accent bg-accent-soft text-accent-strong' : 'border-border-default bg-bg-surface')}
+          >
+            Tạm thời{temporary && ': bật'}
+          </button>
         </div>
-      ) : (
-        <>
-          <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-            <div className="mx-auto flex max-w-[720px] flex-col gap-6">
-              {messages.map((message) => (
+      </header>
+
+      <div className="relative min-h-0 flex-1">
+        <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto">
+          {messages.length === 0 ? (
+            <NewChat temporary={temporary} />
+          ) : (
+            <div className={cn('mx-auto flex max-w-[720px] flex-col gap-4 px-4 pt-4', toastVisible ? 'pb-20' : 'pb-4')}>
+              {messages.map((message, index) => (
                 <MessageView
                   key={message.id}
                   message={message}
                   conversationId={conversation!.id}
-                  latest={message === lastMessage}
-                  editable={message.id === editableId}
                   busy={busy}
-                  nextMessageId={messages[messages.indexOf(message) + 1]?.id}
+                  regenerable={regenerable && message === lastMessage}
+                  editable={regenerable && message === previous}
+                  nextMessageId={messages[index + 1]?.id}
                   onRequest={setRequesting}
+                  onShowMemories={setShownMemories}
                 />
               ))}
             </div>
-          </div>
-          <div className="relative shrink-0 px-4 pb-3 pt-1">
-            {awayFromBottom && (
-              <div className="absolute -top-12 left-1/2 -translate-x-1/2">
-                <IconButton label="Xuống tin mới nhất" className="border border-border-default bg-bg-surface shadow-float" onClick={jumpToLatest}>
-                  <ArrowDown size={20} />
-                </IconButton>
-              </div>
-            )}
-            <div className="mx-auto max-w-[720px]">
-              {usedCount > 0 && (
-                <Link to="/memory" className="t-caption inline-flex min-h-8 items-center gap-1 px-1 text-accent hover:underline">
-                  <Bookmark size={16} aria-hidden="true" />
-                  Đang dùng {usedCount} điều đã ghi nhớ
-                </Link>
-              )}
-              <Composer ref={composerRef} busy={busy} />
-              <Disclaimer />
-            </div>
-          </div>
-        </>
-      )}
+          )}
+        </div>
+        {awayFromBottom && (
+          <IconButton label="Xuống tin mới nhất" tone="outline" className="absolute bottom-2 left-1/2 -translate-x-1/2 shadow-float" onClick={jumpToLatest}>
+            <ArrowDown size={20} />
+          </IconButton>
+        )}
+      </div>
+
+      <div className="shrink-0 px-4 pb-3 pt-2 max-md:pb-[max(12px,var(--safe-bottom))]">
+        <div className="mx-auto max-w-[720px]">
+          <p className="t-caption mb-2 text-center text-text-secondary">MIRA có thể nhầm. Hãy kiểm tra trước khi xác nhận.</p>
+          <Composer key={activeId ?? 'new'} ref={composerRef} busy={busy} autoFocus={matchMedia('(min-width: 1024px) and (hover: hover)').matches} />
+        </div>
+      </div>
 
       {dragging && (
         <div
-          className="absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-accent bg-accent-soft text-accent-strong"
+          className="absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-accent bg-accent-soft"
           onDragOver={(event) => event.preventDefault()}
           onDragLeave={() => setDragging(false)}
           onDrop={(event) => {
@@ -199,18 +203,42 @@ export function ChatPage() {
           }}
         >
           <Upload size={24} aria-hidden="true" />
-          <p className="t-h4">Thả ảnh hoặc tệp vào đây</p>
+          <p className="t-title">Thả ảnh hoặc tệp vào đây</p>
           <p className="t-small">Tối đa 5 tệp, mỗi tệp không quá 10 MB</p>
         </div>
       )}
 
-      {requestedMessage?.card && conversation && (
-        <ConfirmDialog
-          card={requestedMessage.card}
-          target={{ conversationId: conversation.id, messageId: requestedMessage.id }}
-          onClose={() => setRequesting(null)}
+      {shownMemories && <UsedMemories ids={shownMemories} onClose={() => setShownMemories(null)} />}
+      {requested?.card?.kind === 'email' && conversation && (
+        <ActionConfirm
+          summary={describeEmail(requested.card)}
+          onConfirm={() => {
+            executeEmail({ conversationId: conversation.id, messageId: requested.id })
+            setRequesting(null)
+          }}
+          onCancel={() => {
+            patchCard({ conversationId: conversation.id, messageId: requested.id }, 'email', (card) => {
+              card.state = 'cancelled'
+            })
+            setRequesting(null)
+          }}
         />
       )}
+    </div>
+  )
+}
+
+// Điện thoại hiện từng màn; màn rộng hiện hai cột danh sách và hội thoại (D2.1.1 mục 4).
+export function ChatPage() {
+  const isThread = useLocation().pathname === '/chat/thread'
+  return (
+    <div className="flex h-full">
+      <div className={cn('h-full w-full lg:w-[340px] lg:shrink-0 lg:border-r lg:border-border-default', isThread && 'max-lg:hidden')}>
+        <ChatList />
+      </div>
+      <div className={cn('h-full min-w-0 flex-1', !isThread && 'max-lg:hidden')}>
+        <Thread />
+      </div>
     </div>
   )
 }

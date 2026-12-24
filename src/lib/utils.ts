@@ -17,6 +17,7 @@ export const addDays = (days: number) => {
 }
 
 export const dueLabel = (iso: string) => {
+  if (!iso) return 'Không hạn'
   if (iso === addDays(0)) return 'Hôm nay'
   if (iso === addDays(1)) return 'Ngày mai'
   const [, month, day] = iso.split('-')
@@ -32,7 +33,7 @@ export const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', '
 export const WEEKDAYS_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
 export const longDate = (date = new Date()) =>
-  `${WEEKDAYS[date.getDay()]}, ngày ${date.getDate()} tháng ${date.getMonth() + 1}`
+  `${WEEKDAYS[date.getDay()]}, ${date.getDate()} tháng ${date.getMonth() + 1}`
 
 export const parseISODate = (iso: string) => {
   const [year, month, day] = iso.split('-').map(Number)

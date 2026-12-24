@@ -1,220 +1,226 @@
-import * as Popover from '@radix-ui/react-popover'
-import { ArrowRight, Bookmark, CalendarDays, Check, CircleAlert, Info, Mail, Pencil, Plus, StickyNote, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, CircleAlert, Clock, Mail, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, IconButton } from '../../components/ui/Button'
+import { Sparkle } from '../../components/Logo'
+import { Button } from '../../components/ui/Button'
 import { Chip, Tag } from '../../components/ui/Controls'
 import { Field, TextareaField } from '../../components/ui/Field'
 import { cn, dueLabel, isEmail } from '../../lib/utils'
-import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, ScheduleCard } from '../../store/types'
+import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot } from '../../store/types'
+import { useData } from '../../store/useApp'
 import { dismissMemory, saveMemory } from '../memory/actions'
-import { addIeltsGoal, patchCard, type MessageRef } from './actions'
+import { addIeltsGoal, executeNote, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
 import { slotLabel } from './script'
 
-export function WhyLink({ children, className = 'text-accent-strong' }: { children: ReactNode; className?: string }) {
-  return (
-    <Popover.Root>
-      <Popover.Trigger className={cn('t-caption -my-3 inline-flex min-h-11 items-center gap-1 hover:underline', className)}>
-        <Info size={16} aria-hidden="true" />
-        Vì sao?
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          side="top"
-          sideOffset={4}
-          collisionPadding={16}
-          className="pop t-small z-30 max-w-[320px] rounded-ctl bg-bg-surface p-4 shadow-float"
-        >
-          {children}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
+type ShellState = 'proposal' | 'pending' | 'done' | 'muted'
+
+const SHELL: Record<ShellState, string> = {
+  proposal: 'border-dashed border-accent bg-accent-soft',
+  pending: 'border-[1.5px] border-text-primary bg-bg-surface shadow-card',
+  done: 'border-border-default bg-bg-surface shadow-card',
+  muted: 'border-border-default bg-bg-surface',
 }
 
-// Khung chung: đầu thẻ nêu loại và trạng thái, thân thẻ là nội dung; thẻ đang chờ xác nhận có viền nhấn.
-function Shell({ proposal, icon, label, why, children }: { proposal: boolean; icon: ReactNode; label: string; why?: string; children: ReactNode }) {
+interface ShellProps {
+  state: ShellState
+  overline: string
+  status?: ReactNode
+  title: string
+  description?: string
+  children?: ReactNode
+}
+
+// Ba trạng thái nội dung của MIRA trông giống nhau ở mọi màn (D3 mục 8).
+export function StateCard({ state, overline, status, title, description, children }: ShellProps) {
   return (
-    <section aria-label={label} className={cn('overflow-hidden rounded-card border bg-bg-surface shadow-card', proposal ? 'border-accent/50' : 'border-border-default')}>
-      <div className={cn('flex min-h-11 flex-wrap items-center justify-between gap-2 border-b px-4 py-1.5', proposal ? 'border-accent/20 bg-accent-soft/60' : 'border-border-divider')}>
-        <p className={cn('t-small flex items-center gap-2 font-semibold', proposal ? 'text-accent-strong' : 'text-text-secondary')}>
-          {icon}
-          {label}
+    <section aria-label={`${overline}: ${title}`} className={cn('rounded-card border p-4', SHELL[state])}>
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+        <p className={cn('t-overline flex items-center gap-1.5', state === 'proposal' ? 'text-accent' : state === 'done' ? 'text-success' : 'text-text-secondary')}>
+          {state === 'proposal' && <Sparkle size={14} />}
+          {state === 'done' && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+          {overline}
         </p>
-        {why && <WhyLink>{why}</WhyLink>}
+        {state === 'pending' && !status ? (
+          <Tag tone="warning">
+            <Clock size={14} aria-hidden="true" />
+            Đang chờ xác nhận
+          </Tag>
+        ) : (
+          status
+        )}
       </div>
-      <div className="p-4">{children}</div>
+      <p className={cn('t-title mt-1', state === 'muted' && 'text-text-secondary')}>{title}</p>
+      {description && <p className={cn('t-small mt-1', state === 'proposal' ? 'text-navy-700' : 'text-text-secondary')}>{description}</p>}
+      {children}
     </section>
   )
 }
 
-function Done({ children }: { children: ReactNode }) {
+const DoneTag = ({ children }: { children: ReactNode }) => (
+  <Tag tone="success">
+    <Check size={14} aria-hidden="true" />
+    {children}
+  </Tag>
+)
+
+// Nút chia đôi đáy thẻ; phóng chữ lớn thì tự xếp dọc.
+export const CardActions = ({ children }: { children: ReactNode }) => <div className="mt-3 flex flex-wrap gap-2 *:min-w-fit *:flex-1 *:basis-20 [&>button]:px-3">{children}</div>
+
+const Row = ({ children }: { children: ReactNode }) => <li className="t-small flex min-h-10 flex-wrap items-center gap-2 rounded-ctl bg-bg-default px-3 py-2 font-medium tabular-nums">{children}</li>
+
+export function RescheduleRows({ items }: { items: RescheduleItem[] }) {
   return (
-    <Tag tone="success">
-      <Check size={16} aria-hidden="true" />
-      {children}
-    </Tag>
+    <ul className="mt-3 flex flex-col gap-1.5">
+      {items.map((item) => (
+        <Row key={item.taskId}>
+          <span className="min-w-0">{item.title}</span>
+          <ArrowRight size={16} className="shrink-0 text-text-secondary" aria-label="dời sang" />
+          <span>{dueLabel(item.to)}</span>
+        </Row>
+      ))}
+    </ul>
+  )
+}
+
+interface ProposalProps {
+  content: string
+  purpose?: string
+  onApprove: (content?: string) => void
+  onReject: () => void
+}
+
+// Thẻ Đề xuất ghi nhớ, dùng chung cho chat và màn Trí nhớ. Chưa lưu gì cho đến khi người dùng đồng ý.
+export function MemoryProposal({ content, purpose, onApprove, onReject }: ProposalProps) {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft !== null) {
+    return (
+      <StateCard state="proposal" overline="Đề xuất ghi nhớ" title="Chỉnh sửa trước khi lưu">
+        <TextareaField label="Nội dung sẽ lưu" className="mt-3" autoFocus rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <CardActions>
+          <Button small disabled={!draft.trim()} onClick={() => onApprove(draft.trim())}>
+            Lưu
+          </Button>
+          <Button variant="secondary" small onClick={() => setDraft(null)}>
+            Hủy
+          </Button>
+        </CardActions>
+      </StateCard>
+    )
+  }
+  return (
+    <StateCard state="proposal" overline="Đề xuất ghi nhớ" title={content} description={purpose}>
+      <CardActions>
+        <Button small onClick={() => onApprove()}>
+          Đồng ý
+        </Button>
+        <Button variant="secondary" small onClick={() => setDraft(content)}>
+          Chỉnh sửa
+        </Button>
+        <Button variant="secondary" small onClick={onReject}>
+          Từ chối
+        </Button>
+      </CardActions>
+    </StateCard>
   )
 }
 
 function MemoryCardView({ card, target }: { card: MemoryCard; target: MessageRef }) {
   const navigate = useNavigate()
-  const [draft, setDraft] = useState(card.content)
-  const icon = <Bookmark size={16} aria-hidden="true" />
-
-  if (card.state === 'dismissed') {
-    return (
-      <Shell proposal={false} icon={icon} label="Đề xuất ghi nhớ">
-        <p className="t-small text-text-secondary">Đã bỏ qua. Mình không lưu điều này.</p>
-      </Shell>
-    )
-  }
-  if (card.state === 'deleted') {
-    return (
-      <Shell proposal={false} icon={icon} label="Đã xoá">
-        <p className="t-small text-text-secondary">Bạn đã xoá điều này khỏi Trí nhớ, mình không dùng nó nữa.</p>
-      </Shell>
-    )
-  }
+  if (card.state === 'dismissed') return <StateCard state="muted" overline="Đã từ chối" title={card.content} description="Mình không lưu điều này." />
+  if (card.state === 'deleted') return <StateCard state="muted" overline="Đã xóa" title={card.content} description="Bạn đã xóa ký ức này, mình không dùng nó nữa." />
   if (card.state === 'saved') {
     return (
-      <Shell proposal={false} icon={icon} label="Đã ghi nhớ">
-        <p className="t-body">{card.content}</p>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <Done>Đã lưu</Done>
-          <Button variant="text" small onClick={() => navigate('/memory')}>
+      <StateCard state="done" overline="Đã ghi nhớ" status={<DoneTag>Đã lưu</DoneTag>} title={card.content} description="Nguồn: Từ cuộc trò chuyện">
+        <CardActions>
+          <Button variant="secondary" small onClick={() => navigate('/memory')}>
             Xem trong Trí nhớ
           </Button>
-        </div>
-      </Shell>
+        </CardActions>
+      </StateCard>
     )
   }
-  if (card.state === 'editing') {
-    return (
-      <Shell proposal icon={icon} label="Đề xuất ghi nhớ">
-        <TextareaField label="Nội dung sẽ lưu" value={draft} onChange={(event) => setDraft(event.target.value)} />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="accent" small disabled={!draft.trim()} onClick={() => saveMemory(target, draft.trim())}>
-            Xác nhận lưu
-          </Button>
-          <Button
-            variant="secondary"
-            small
-            onClick={() =>
-              patchCard(target, 'memory', (current) => {
-                current.state = 'proposed'
-              })
-            }
-          >
-            Huỷ
-          </Button>
-        </div>
-      </Shell>
-    )
-  }
-  return (
-    <Shell proposal icon={icon} label="Đề xuất ghi nhớ" why={card.why}>
-      <p className="t-body">{card.content}</p>
-      <p className="t-small mt-1 text-text-secondary">Mục đích: {card.purpose}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="accent" small onClick={() => saveMemory(target, card.content)}>
-          Lưu
-        </Button>
-        <Button
-          variant="secondary"
-          small
-          onClick={() => {
-            setDraft(card.content)
-            patchCard(target, 'memory', (current) => {
-              current.state = 'editing'
-            })
-          }}
-        >
-          <Pencil size={20} />
-          Sửa
-        </Button>
-        <Button variant="text" small onClick={() => dismissMemory(target)}>
-          Không lưu
-        </Button>
-      </div>
-    </Shell>
-  )
+  return <MemoryProposal content={card.content} purpose={card.purpose} onApprove={(content) => saveMemory(target, content ?? card.content)} onReject={() => dismissMemory(target)} />
 }
 
-function ScheduleCardView({ card, target, onRequest }: { card: ScheduleCard; target: MessageRef; onRequest: () => void }) {
+function ScheduleCardView({ card, target }: { card: ScheduleCard; target: MessageRef }) {
   const navigate = useNavigate()
-  const icon = <CalendarDays size={16} aria-hidden="true" />
+  const calendar = useData((data) => data.connections.calendar)
+  const [conflict, setConflict] = useState<{ taken: Slot; replacement?: Slot } | null>(null)
 
   if (card.state === 'done') {
     return (
-      <Shell proposal={false} icon={icon} label="Lịch đã tạo">
-        <p className="t-h5">{card.title}</p>
-        <ul className="t-small mt-1 text-text-secondary">
+      <StateCard state="done" overline="Đã thực hiện" status={<DoneTag>Đã tạo</DoneTag>} title={`${card.slots.length} sự kiện trong ${card.onGoogle ? 'Google Calendar' : 'Lịch của MIRA'}`} description={`${card.title}, lặp hằng tuần`}>
+        <ul className="mt-3 flex flex-col gap-1.5">
           {card.slots.map((slot) => (
-            <li key={slot.id}>{slotLabel(slot)}</li>
+            <Row key={slot.id}>
+              <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
+              {slotLabel(slot)}
+            </Row>
           ))}
         </ul>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Done>Đã tạo {card.slots.length} sự kiện</Done>
-          <Button variant="text" small onClick={() => navigate('/space/calendar')}>
+        <CardActions>
+          <Button variant="secondary" small onClick={() => navigate('/space/calendar')}>
             Xem lịch
           </Button>
-          {card.goalId ? (
-            <Done>Đã thêm mục tiêu</Done>
-          ) : (
-            <Button variant="secondary" small onClick={() => addIeltsGoal(target)}>
+          {!card.goalId && (
+            <Button variant="text" small onClick={() => addIeltsGoal(target)}>
               <Plus size={20} />
-              Thêm mục tiêu IELTS 6.5
+              Mục tiêu IELTS 6.5
             </Button>
           )}
-        </div>
-      </Shell>
+        </CardActions>
+      </StateCard>
     )
   }
+  if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title={`Lịch “${card.title}”`} description="Mình không tạo gì cả." />
 
-  const remove = (id: string) =>
+  const move = (id: string, from: 'slots' | 'alternatives', to: 'slots' | 'alternatives') => {
+    setConflict(null)
     patchCard(target, 'schedule', (current) => {
-      const slot = current.slots.find((item) => item.id === id)
+      const slot = current[from].find((item) => item.id === id)
       if (!slot) return
-      current.slots = current.slots.filter((item) => item.id !== id)
-      current.alternatives.push(slot)
-      current.alternatives.sort((a, b) => a.weekday - b.weekday)
+      current[from] = current[from].filter((item) => item.id !== id)
+      current[to].push(slot)
+      current[to].sort((a, b) => a.weekday - b.weekday)
     })
-  const add = (id: string) =>
-    patchCard(target, 'schedule', (current) => {
-      const slot = current.alternatives.find((item) => item.id === id)
-      if (!slot) return
-      current.alternatives = current.alternatives.filter((item) => item.id !== id)
-      current.slots.push(slot)
-      current.slots.sort((a, b) => a.weekday - b.weekday)
-    })
+  }
+
+  const confirm = () => {
+    const found = findConflict(card.slots, card.alternatives)
+    if (found) return setConflict(found)
+    executeSchedule(target)
+  }
 
   return (
-    <Shell proposal icon={icon} label="Xem trước lịch" why={card.why}>
-      <p className="t-h5">{card.title}, lặp hằng tuần</p>
-      {card.slots.length === 0 ? (
-        <p className="t-small mt-1 text-text-secondary">Bạn chọn ít nhất một khung giờ ở dưới nhé.</p>
-      ) : (
-        <ul className="mt-1">
-          {card.slots.map((slot) => (
-            <li key={slot.id} className="-mr-2 flex items-center justify-between gap-2 border-b border-border-divider last:border-b-0">
-              <span className="t-small flex items-center gap-2 font-medium">
-                <CalendarDays size={16} className="shrink-0 text-accent" aria-hidden="true" />
-                {slotLabel(slot)}
-              </span>
-              <IconButton label={`Xoá khung ${slotLabel(slot)}`} onClick={() => remove(slot.id)}>
-                <X size={20} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-      )}
+    <StateCard
+      state="pending"
+      overline="Xem trước"
+      title={`Tạo ${card.slots.length} buổi “${card.title}” lặp hằng tuần`}
+      description={calendar ? 'Google Calendar · quyền Calendar' : 'Lịch trong MIRA · không cần quyền ngoài'}
+    >
+      <ul className="mt-3 flex flex-col gap-1.5">
+        {card.slots.map((slot) => (
+          <li key={slot.id}>
+            <button
+              type="button"
+              aria-pressed="true"
+              title="Chạm để bỏ khung này"
+              onClick={() => move(slot.id, 'slots', 'alternatives')}
+              className="t-small flex min-h-11 w-full items-center gap-2 rounded-ctl bg-bg-default px-3 text-left font-medium tabular-nums hover:bg-accent-soft"
+            >
+              <CalendarDays size={16} className="shrink-0" aria-hidden="true" />
+              <span className="flex-1">{slotLabel(slot)}</span>
+              <Check size={18} className="shrink-0 text-success" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
       {card.alternatives.length > 0 && (
         <>
-          <p className="t-caption mt-2 text-text-secondary">Khung khác còn trống</p>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <p className="t-small mt-3 text-text-secondary">Khung khác còn trống</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
             {card.alternatives.map((slot) => (
-              <Chip key={slot.id} onClick={() => add(slot.id)}>
+              <Chip key={slot.id} className="px-3 tabular-nums" onClick={() => move(slot.id, 'alternatives', 'slots')}>
                 <Plus size={16} aria-hidden="true" />
                 {slotLabel(slot)}
               </Chip>
@@ -222,85 +228,103 @@ function ScheduleCardView({ card, target, onRequest }: { card: ScheduleCard; tar
           </div>
         </>
       )}
-      <Button variant="accent" small className="mt-3" disabled={card.slots.length === 0} onClick={onRequest}>
-        Tạo lịch
-      </Button>
-    </Shell>
-  )
-}
-
-function RescheduleCardView({ card, onRequest }: { card: RescheduleCard; onRequest: () => void }) {
-  const icon = <CalendarDays size={16} aria-hidden="true" />
-  const done = card.state === 'done'
-  return (
-    <Shell proposal={!done} icon={icon} label={done ? 'Đã thay đổi' : 'Xem trước thay đổi'} why={done ? undefined : card.why}>
-      <ul className="flex flex-col gap-1">
-        {card.items.map((item) => (
-          <li key={item.taskId} className="t-small flex flex-wrap items-center gap-1.5 rounded-tag bg-bg-muted/60 px-3 py-2">
-            <span className="font-medium">{item.title}:</span>
-            <span className="text-text-secondary">{dueLabel(item.from)}</span>
-            <ArrowRight size={16} aria-label="dời sang" />
-            <span>Ngày mai</span>
-          </li>
-        ))}
-      </ul>
-      {done ? (
-        <div className="mt-2">
-          <Done>Đã dời {card.items.length} việc sang mai</Done>
-        </div>
-      ) : (
-        <>
-          {card.state === 'kept' && <p className="t-caption mt-2 text-text-secondary">Mình giữ nguyên kế hoạch cho bạn.</p>}
-          <Button variant="accent" small className="mt-3" onClick={onRequest}>
-            Áp dụng
+      {conflict && (
+        <div className="t-small mt-3 rounded-ctl bg-warning-soft p-3 text-warning" role="alert">
+          <p className="flex items-start gap-2">
+            <CircleAlert size={18} className="mt-px shrink-0" aria-hidden="true" />
+            <span>
+              {slotLabel(conflict.taken)} vừa có sự kiện khác.
+              {conflict.replacement ? ` Mình đề xuất đổi sang ${slotLabel(conflict.replacement)}.` : ' Bạn bỏ khung này rồi xác nhận lại nhé.'}
+            </span>
+          </p>
+          <Button
+            variant="secondary"
+            small
+            className="mt-2"
+            onClick={() => {
+              if (conflict.replacement) swapSlot(target, conflict.taken.id, conflict.replacement)
+              else move(conflict.taken.id, 'slots', 'alternatives')
+              setConflict(null)
+            }}
+          >
+            {conflict.replacement ? 'Đổi sang khung này' : 'Bỏ khung này'}
           </Button>
-        </>
+        </div>
       )}
-    </Shell>
+      {card.slots.length === 0 && <p className="t-small mt-3 text-text-secondary">Bạn chọn ít nhất một khung giờ để xác nhận nhé.</p>}
+      <CardActions>
+        <Button small disabled={card.slots.length === 0} onClick={confirm}>
+          Xác nhận
+        </Button>
+        <Button variant="secondary" small onClick={() => rejectCard(target, 'schedule')}>
+          Từ chối
+        </Button>
+      </CardActions>
+    </StateCard>
   )
 }
 
-function NoteCardView({ card, onRequest }: { card: NoteCard; onRequest: () => void }) {
-  const navigate = useNavigate()
+function RescheduleCardView({ card, target }: { card: RescheduleCard; target: MessageRef }) {
+  if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title="Giữ nguyên kế hoạch" description="Mình không dời việc nào." />
   const done = card.state === 'done'
   return (
-    <Shell proposal={!done} icon={<StickyNote size={16} aria-hidden="true" />} label={done ? 'Đã tạo ghi chú' : 'Xem trước ghi chú'}>
-      <p className="t-caption text-text-secondary">MIRA soạn</p>
-      <p className="t-body mt-1">{card.body}</p>
-      {done ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Done>Đã tạo</Done>
-          <Button variant="text" small onClick={() => navigate(`/space/notes?note=${card.noteId}`)}>
+    <StateCard
+      state={done ? 'done' : 'pending'}
+      overline={done ? 'Đã thực hiện' : 'Xem trước'}
+      status={done ? <DoneTag>Đã dời</DoneTag> : undefined}
+      title={done ? `Đã dời ${card.items.length} việc sang mai` : `Dời ${card.items.length} việc chưa gấp sang mai`}
+      description={done ? undefined : 'Việc trong MIRA · không cần quyền ngoài'}
+    >
+      <RescheduleRows items={card.items} />
+      {card.keep && <p className="t-small mt-2 text-text-secondary">Giữ: {card.keep}</p>}
+      {!done && (
+        <CardActions>
+          <Button small onClick={() => executeReschedule(target, card.items)}>
+            Xác nhận
+          </Button>
+          <Button variant="secondary" small onClick={() => rejectCard(target, 'reschedule')}>
+            Từ chối
+          </Button>
+        </CardActions>
+      )}
+    </StateCard>
+  )
+}
+
+function NoteCardView({ card, target }: { card: NoteCard; target: MessageRef }) {
+  const navigate = useNavigate()
+  if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title={card.title} description="Mình không tạo ghi chú này." />
+  const done = card.state === 'done'
+  return (
+    <StateCard state={done ? 'done' : 'pending'} overline={done ? 'Đã thực hiện' : 'Xem trước'} status={done ? <DoneTag>Đã tạo</DoneTag> : undefined} title={done ? card.title : 'Tạo 1 ghi chú'} description={done ? undefined : 'Ghi chú trong MIRA · không cần quyền ngoài'}>
+      <p className="t-small mt-3 whitespace-pre-line rounded-ctl bg-bg-default px-3 py-2">{card.body}</p>
+      <CardActions>
+        {done ? (
+          <Button variant="secondary" small onClick={() => navigate(`/space/notes?note=${card.noteId}`)}>
             Xem ghi chú
           </Button>
-        </div>
-      ) : (
-        <Button variant="accent" small className="mt-3" onClick={onRequest}>
-          Tạo ghi chú
-        </Button>
-      )}
-    </Shell>
+        ) : (
+          <>
+            <Button small onClick={() => executeNote(target)}>
+              Xác nhận
+            </Button>
+            <Button variant="secondary" small onClick={() => rejectCard(target, 'note')}>
+              Từ chối
+            </Button>
+          </>
+        )}
+      </CardActions>
+    </StateCard>
   )
 }
 
 function EmailCardView({ card, target, onRequest }: { card: EmailCard; target: MessageRef; onRequest: () => void }) {
-  const icon = <Mail size={16} aria-hidden="true" />
-
   if (card.state === 'sent') {
     return (
-      <Shell proposal={false} icon={icon} label="Email đã gửi">
-        <dl className="t-small">
-          <dt className="inline text-text-secondary">Tới: </dt>
-          <dd className="inline break-all">{card.to}</dd>
-          <br />
-          <dt className="inline text-text-secondary">Tiêu đề: </dt>
-          <dd className="inline">{card.subject}</dd>
-        </dl>
-        <p className="t-small mt-2 whitespace-pre-line">{card.body}</p>
-        <div className="mt-2">
-          <Done>Đã gửi lúc {card.sentAt}</Done>
-        </div>
-      </Shell>
+      <StateCard state="done" overline="Đã thực hiện" status={<DoneTag>Đã gửi {card.sentAt}</DoneTag>} title={card.subject} description={`Tới: ${card.to}`}>
+        <p className="t-small mt-3 whitespace-pre-line rounded-ctl bg-bg-default px-3 py-2">{card.body}</p>
+        <p className="t-caption mt-2 text-text-secondary">Không thể hoàn tác</p>
+      </StateCard>
     )
   }
 
@@ -321,24 +345,26 @@ function EmailCardView({ card, target, onRequest }: { card: EmailCard; target: M
   }
 
   return (
-    <Shell proposal icon={icon} label="Nháp email">
-      <p className="t-caption text-text-secondary">MIRA soạn</p>
-      <div className="mt-2 flex flex-col gap-3">
+    <StateCard state="pending" overline="Nháp email" title="Gửi email qua Gmail" description="Gmail · quyền gửi email">
+      <div className="mt-3 flex flex-col gap-3">
         <Field label="Tới" type="email" placeholder="Nhập email người nhận" value={card.to} error={card.toError} onChange={edit('to')} />
         <Field label="Tiêu đề" value={card.subject} onChange={edit('subject')} />
-        <TextareaField label="Nội dung" rows={6} value={card.body} onChange={edit('body')} />
+        <TextareaField label="Nội dung" rows={7} value={card.body} onChange={edit('body')} />
       </div>
-      {card.state === 'cancelled' && <p className="t-caption mt-2 text-text-secondary">Chưa gửi, bản nháp vẫn ở đây.</p>}
+      {card.state === 'cancelled' && <p className="t-small mt-2 text-text-secondary">Chưa gửi, bản nháp vẫn ở đây.</p>}
       {card.state === 'failed' && (
-        <p className="t-caption mt-2 flex items-center gap-1 text-danger">
-          <CircleAlert size={16} aria-hidden="true" />
+        <p className="t-small mt-2 flex items-start gap-1.5 text-danger" role="alert">
+          <CircleAlert size={18} className="mt-px shrink-0" aria-hidden="true" />
           Chưa gửi được email. Bạn kiểm tra kết nối rồi gửi lại nhé.
         </p>
       )}
-      <Button variant="accent" small className="mt-3" onClick={send}>
-        {card.state === 'failed' ? 'Gửi lại' : 'Gửi'}
-      </Button>
-    </Shell>
+      <CardActions>
+        <Button small onClick={send}>
+          <Mail size={18} />
+          {card.state === 'failed' ? 'Gửi lại' : 'Gửi'}
+        </Button>
+      </CardActions>
+    </StateCard>
   )
 }
 
@@ -347,11 +373,11 @@ export function CardView({ card, target, onRequest }: { card: Card; target: Mess
     case 'memory':
       return <MemoryCardView card={card} target={target} />
     case 'schedule':
-      return <ScheduleCardView card={card} target={target} onRequest={onRequest} />
+      return <ScheduleCardView card={card} target={target} />
     case 'reschedule':
-      return <RescheduleCardView card={card} onRequest={onRequest} />
+      return <RescheduleCardView card={card} target={target} />
     case 'note':
-      return <NoteCardView card={card} onRequest={onRequest} />
+      return <NoteCardView card={card} target={target} />
     case 'email':
       return <EmailCardView card={card} target={target} onRequest={onRequest} />
   }

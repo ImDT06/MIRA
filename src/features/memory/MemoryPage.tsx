@@ -1,204 +1,255 @@
-import { Bookmark, CircleAlert, Pencil, Search, Trash2 } from 'lucide-react'
+import { Bookmark, Check, CircleAlert, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { approvePendingMemory, deleteMemory, editMemory, rejectPendingMemory } from './actions'
 import { Button, IconButton } from '../../components/ui/Button'
-import { Card, EmptyState, PageHeader } from '../../components/ui/Controls'
-import { Dialog } from '../../components/ui/Dialog'
-import { Field, TextareaField } from '../../components/ui/Field'
-import { dueLabel } from '../../lib/utils'
+import { Card, EmptyState, SearchField, Tag } from '../../components/ui/Controls'
+import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
+import { TextareaField } from '../../components/ui/Field'
+import { RowMenu } from '../../components/ui/RowMenu'
+import { Screen } from '../../layout/Screen'
+import { useWide } from '../../lib/hooks'
+import { addDays, cn, dueLabel } from '../../lib/utils'
 import { useData } from '../../store/useApp'
+import { toast } from '../../store/useToast'
 import type { Memory } from '../../store/types'
+import { MemoryProposal } from '../chat/Cards'
+import { addMemory, approvePendingMemory, deleteMemory, editMemory, rejectPendingMemory } from './actions'
 
-function DeleteConfirm({ memory, onCancel, onDeleted }: { memory: Memory; onCancel: () => void; onDeleted: () => void }) {
-  return (
-    <Dialog
-      open
-      onClose={onCancel}
-      dismissible={false}
-      title="Xoá điều này khỏi Trí nhớ?"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onCancel}>
-            Huỷ
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              deleteMemory(memory.id)
-              onDeleted()
-            }}
-          >
-            <Trash2 size={20} />
-            Xoá
-          </Button>
-        </>
-      }
-    >
-      <p className="t-body">“{memory.content}”</p>
-      <p className="t-small mt-2 text-text-secondary">Từ giờ MIRA sẽ không dùng điều này nữa.</p>
-      <p className="t-small mt-2 font-semibold text-danger">Không thể hoàn tác.</p>
-    </Dialog>
-  )
-}
-
-// S08
-function MemoryDialog({ memory, onClose, onDelete }: { memory: Memory; onClose: () => void; onDelete: () => void }) {
-  const [content, setContent] = useState(memory.content)
-  const unchanged = content.trim() === memory.content
+function AddMemory({ onClose }: { onClose: () => void }) {
+  const [content, setContent] = useState('')
   return (
     <Dialog
       open
       onClose={onClose}
-      title="Chi tiết trí nhớ"
+      title="Thêm ký ức"
       footer={
-        <>
-          <Button variant="danger" className="mr-auto" onClick={onDelete}>
-            <Trash2 size={20} />
-            Xoá
-          </Button>
-          <Button
-            variant="accent"
-            disabled={!content.trim() || unchanged}
-            onClick={() => {
-              editMemory(memory.id, content.trim())
-              onClose()
-            }}
-          >
-            Lưu
-          </Button>
-        </>
+        <Button
+          disabled={!content.trim()}
+          onClick={() => {
+            addMemory(content.trim())
+            toast('Đã lưu vào Trí nhớ')
+            onClose()
+          }}
+        >
+          Lưu
+        </Button>
       }
     >
-      <TextareaField label="Nội dung" value={content} onChange={(event) => setContent(event.target.value)} />
-      <p className="t-caption mt-2 text-text-secondary">
-        Nguồn: {memory.source} · Tạo lúc: {dueLabel(memory.createdAt)} · Cập nhật: {dueLabel(memory.updatedAt)}
-      </p>
+      <TextareaField label="Điều bạn muốn MIRA nhớ" autoFocus rows={3} placeholder="Ví dụ: thích học vào buổi sáng" value={content} onChange={(event) => setContent(event.target.value)} />
+      {!content.trim() && <p className="t-caption mt-2 text-text-secondary">Nhập nội dung để lưu nhé.</p>}
     </Dialog>
   )
 }
 
+interface DetailProps {
+  memory: Memory
+  onClose: () => void
+  onDelete: () => void
+}
+
+// S11: sheet trên điện thoại, cột bên phải trên màn rộng.
+function MemoryDetail({ memory, onClose, onDelete, inline }: DetailProps & { inline: boolean }) {
+  const [content, setContent] = useState(memory.content)
+  const unchanged = content.trim() === memory.content
+  const body = (
+    <>
+      <TextareaField label="Nội dung" rows={3} value={content} onChange={(event) => setContent(event.target.value)} />
+      <dl className="t-small mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-text-secondary">Nguồn</dt>
+        <dd>{memory.source}</dd>
+        {memory.purpose && (
+          <>
+            <dt className="text-text-secondary">Mục đích</dt>
+            <dd>{memory.purpose}</dd>
+          </>
+        )}
+        <dt className="text-text-secondary">Ngày tạo</dt>
+        <dd>{dueLabel(memory.createdAt)}</dd>
+        <dt className="text-text-secondary">Cập nhật</dt>
+        <dd>{dueLabel(memory.updatedAt)}</dd>
+      </dl>
+      {(unchanged || !content.trim()) && <p className="t-caption mt-4 text-text-secondary">{content.trim() ? 'Sửa nội dung rồi bấm Lưu.' : 'Nội dung không được để trống. Muốn bỏ hẳn thì bạn bấm Xóa.'}</p>}
+    </>
+  )
+  const actions = (
+    <>
+      <Button variant="danger" onClick={onDelete}>
+        Xóa
+      </Button>
+      <Button
+        disabled={!content.trim() || unchanged}
+        onClick={() => {
+          editMemory(memory.id, content.trim())
+          onClose()
+        }}
+      >
+        Lưu
+      </Button>
+    </>
+  )
+  if (!inline) {
+    return (
+      <Dialog open onClose={onClose} title="Chi tiết ký ức" footer={actions}>
+        {body}
+      </Dialog>
+    )
+  }
+  return (
+    <section aria-labelledby="memory-detail" className="mx-auto max-w-[520px] px-6 py-8">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 id="memory-detail" className="t-h2">
+          Chi tiết ký ức
+        </h2>
+        <IconButton label="Đóng" onClick={onClose}>
+          <X size={20} />
+        </IconButton>
+      </div>
+      {body}
+      <div className="mt-6 flex gap-3 *:flex-1">{actions}</div>
+    </section>
+  )
+}
+
+// Nhiều đề xuất cùng lúc thì chỉ cái đầu mở đủ, còn lại thu gọn để màn không ngợp màu lavender (D2.2).
+function Proposals({ items }: { items: Memory[] }) {
+  const [openId, setOpenId] = useState<string | null>(null)
+  const first = items.find((item) => item.id === openId) ?? items[0]
+  return (
+    <section aria-label="Đề xuất ghi nhớ" className="mb-1 flex flex-col gap-3">
+      <MemoryProposal key={first.id} content={first.content} purpose={first.purpose} onApprove={(content) => approvePendingMemory(first.id, content)} onReject={() => rejectPendingMemory(first.id)} />
+      {items
+        .filter((item) => item !== first)
+        .map((item) => (
+          <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="flex min-h-14 items-center gap-3 rounded-card border border-dashed border-border-default bg-bg-surface px-4 py-2 text-left hover:bg-accent-soft">
+            <span className="min-w-0 flex-1">
+              <span className="t-caption block text-text-secondary">Đề xuất khác</span>
+              <span className="t-title block truncate">{item.content}</span>
+            </span>
+            <span className="t-small font-semibold text-accent">Xem</span>
+          </button>
+        ))}
+    </section>
+  )
+}
+
+function MemoryRow({ memory, selected, onOpen, onDelete }: { memory: Memory; selected: boolean; onOpen: () => void; onDelete: () => void }) {
+  return (
+    <li>
+      <Card className={cn('relative p-4 pr-12', selected && 'border-accent')}>
+        <div className="flex min-h-6 items-center gap-2">
+          <p className="t-overline flex items-center gap-1.5 text-success">
+            <Check size={14} strokeWidth={3} aria-hidden="true" />
+            Đã ghi nhớ
+          </p>
+          {memory.createdAt === addDays(0) && <Tag tone="accent">Mới</Tag>}
+        </div>
+        {/* Cả thẻ bấm được để mở chi tiết; menu nằm lớp trên. */}
+        <button type="button" onClick={onOpen} className="t-title mt-1 text-left before:absolute before:inset-0 before:rounded-card">
+          {memory.content}
+        </button>
+        <p className="t-caption mt-1 text-text-secondary">
+          {memory.source} · {dueLabel(memory.createdAt)}
+        </p>
+        <div className="absolute right-1 top-1">
+          <RowMenu
+            label={`Thao tác cho: ${memory.content}`}
+            items={[
+              { label: 'Sửa', icon: Pencil, onSelect: onOpen },
+              { label: 'Xóa', icon: Trash2, danger: true, onSelect: onDelete },
+            ]}
+          />
+        </div>
+      </Card>
+    </li>
+  )
+}
+
+// S10
 export function MemoryPage() {
   const memories = useData((data) => data.memories)
   const memoryEnabled = useData((data) => data.memoryEnabled)
+  const wide = useWide()
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
 
   const pending = useMemo(() => memories.filter((memory) => memory.status === 'pending'), [memories])
-  const active = useMemo(() => memories.filter((memory) => memory.status === 'active'), [memories])
-  const results = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    return term ? active.filter((memory) => memory.content.toLowerCase().includes(term)) : active
-  }, [active, query])
+  const active = useMemo(() => memories.filter((memory) => memory.status === 'active').sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [memories])
+  const term = query.trim().toLowerCase()
+  const results = term ? active.filter((memory) => memory.content.toLowerCase().includes(term)) : active
 
   const opened = active.find((memory) => memory.id === openId)
   const deleting = active.find((memory) => memory.id === deletingId)
+  const detail = opened && <MemoryDetail key={opened.id + opened.updatedAt + opened.content} memory={opened} inline={wide} onClose={() => setOpenId(null)} onDelete={() => setDeletingId(opened.id)} />
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-8 pt-2 md:px-8">
-      <PageHeader title="Trí nhớ" description="Những điều MIRA đang nhớ về bạn. Chỉ những gì bạn đồng ý mới được lưu." />
-
-      {!memoryEnabled && (
-        <div className="t-small flex flex-wrap items-center gap-x-2 rounded-ctl bg-warning-soft px-4 py-2 text-warning" role="status">
-          <CircleAlert size={20} className="shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1">Trí nhớ đang tắt nên MIRA không dùng những điều dưới đây.</span>
-          <Link to="/settings" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
-            Mở Cài đặt
-          </Link>
+    <div className="flex h-full">
+      <div className="h-full w-full lg:w-[440px] lg:shrink-0 lg:border-r lg:border-border-default">
+        <Screen
+          title="Trí nhớ"
+          description="Mọi điều MIRA ghi nhớ về bạn, do bạn quyết định."
+          actions={
+            <IconButton label="Thêm ký ức" tone="solid" onClick={() => setAdding(true)}>
+              <Plus size={22} />
+            </IconButton>
+          }
+          top={active.length > 0 && <SearchField label="Tìm trong trí nhớ" value={query} onChange={setQuery} />}
+        >
+          {!memoryEnabled && (
+            <div className="t-small rounded-ctl bg-warning-soft px-4 py-2 text-warning" role="status">
+              <p className="flex items-start gap-2 pt-1">
+                <CircleAlert size={18} className="mt-px shrink-0" aria-hidden="true" />
+                Bạn đang tắt trí nhớ nên MIRA không dùng những điều dưới đây.
+              </p>
+              <Link to="/me/settings" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+                Mở Cài đặt
+              </Link>
+            </div>
+          )}
+          {pending.length > 0 && !term && <Proposals items={pending} />}
+          {active.length === 0 ? (
+            <EmptyState icon={<Bookmark />} text="MIRA chưa nhớ điều gì. Mình chỉ ghi nhớ khi bạn đồng ý." action={<Button onClick={() => setAdding(true)}>Thêm ký ức</Button>} />
+          ) : results.length === 0 ? (
+            <EmptyState
+              icon={<Bookmark />}
+              text={`Không tìm thấy ký ức nào khớp với “${query}”.`}
+              action={
+                <Button variant="secondary" onClick={() => setQuery('')}>
+                  Xóa từ khóa
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {results.map((memory) => (
+                <MemoryRow key={memory.id} memory={memory} selected={wide && memory.id === openId} onOpen={() => setOpenId(memory.id)} onDelete={() => setDeletingId(memory.id)} />
+              ))}
+            </ul>
+          )}
+        </Screen>
+      </div>
+      {wide && (
+        <div className="h-full min-w-0 flex-1 overflow-y-auto">
+          {detail ?? <p className="t-body flex h-full items-center justify-center px-6 text-center text-text-secondary">Chọn một ký ức để xem nguồn, sửa hoặc xóa.</p>}
         </div>
       )}
-
-      {pending.length > 0 && (
-        <section aria-labelledby="pending-heading" className="rounded-card bg-accent-soft p-4">
-          <h2 id="pending-heading" className="t-overline text-accent-strong">
-            Đang chờ bạn duyệt
-          </h2>
-          <ul className="mt-2 flex flex-col gap-3">
-            {pending.map((memory) => (
-              <li key={memory.id}>
-                <p className="t-body">{memory.content}</p>
-                {memory.purpose && <p className="t-small text-text-secondary">Mục đích: {memory.purpose}</p>}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button variant="accent" small onClick={() => approvePendingMemory(memory.id)}>
-                    Lưu
-                  </Button>
-                  <Button variant="text" small onClick={() => rejectPendingMemory(memory.id)}>
-                    Không lưu
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {active.length === 0 ? (
-        <Card>
-          <EmptyState icon={<Bookmark size={48} />} text="MIRA chưa nhớ điều gì. Khi trò chuyện, mình sẽ hỏi bạn trước khi lưu."
-            action={
-              <Link to="/" className="t-button press inline-flex h-10 items-center rounded-ctl px-3 text-accent hover:bg-accent-soft">
-                Bắt đầu trò chuyện
-              </Link>
-            }
-          />
-        </Card>
-      ) : (
-        <>
-          <div className="relative">
-            <Search size={20} className="pointer-events-none absolute left-3 top-3 text-text-secondary" aria-hidden="true" />
-            <Field
-              label="Tìm trong Trí nhớ"
-              className="[&>input]:pl-10 [&>label]:sr-only"
-              placeholder="Tìm trong Trí nhớ"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          {results.length === 0 ? (
-            <p className="t-small py-4 text-center text-text-secondary">Không tìm thấy điều nào khớp với “{query}”.</p>
-          ) : (
-            <Card className="px-4 py-1">
-              <p className="t-overline pb-1 pt-3 text-text-secondary">{results.length} điều MIRA đang nhớ</p>
-              <ul className="divide-y divide-border-divider">
-                {results.map((memory) => (
-                  <li key={memory.id} className="-mx-2 px-2 transition-colors duration-150 ease-out hover:rounded-ctl hover:bg-bg-muted/60 flex items-center gap-1 py-2">
-                    <button type="button" className="min-w-0 flex-1 rounded-tag text-left" onClick={() => setOpenId(memory.id)}>
-                      <span className="t-body block">{memory.content}</span>
-                      <span className="t-caption mt-0.5 block text-text-secondary">
-                        {memory.source} · {dueLabel(memory.createdAt)}
-                      </span>
-                    </button>
-                    <IconButton label={`Sửa: ${memory.content}`} onClick={() => setOpenId(memory.id)}>
-                      <Pencil size={20} />
-                    </IconButton>
-                    <IconButton label={`Xoá: ${memory.content}`} className="hover:text-danger" onClick={() => setDeletingId(memory.id)}>
-                      <Trash2 size={20} />
-                    </IconButton>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </>
-      )}
-
-      {opened && !deleting && (
-        <MemoryDialog
-          memory={opened}
-          onClose={() => setOpenId(null)}
-          onDelete={() => setDeletingId(opened.id)}
-        />
-      )}
+      {!wide && !deleting && detail}
+      {adding && <AddMemory onClose={() => setAdding(false)} />}
       {deleting && (
-        <DeleteConfirm
-          memory={deleting}
+        <ConfirmDelete
+          title="Xóa ký ức này?"
+          confirmLabel="Xóa"
           onCancel={() => setDeletingId(null)}
-          onDeleted={() => {
+          onConfirm={() => {
+            deleteMemory(deleting.id)
             setDeletingId(null)
             setOpenId(null)
           }}
-        />
+        >
+          <p>“{deleting.content}”</p>
+          <p className="t-small mt-2 text-text-secondary">Từ giờ MIRA sẽ không dùng điều này nữa. Không thể hoàn tác.</p>
+        </ConfirmDelete>
       )}
     </div>
   )

@@ -1,3 +1,4 @@
+import { Clock } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Tag } from '../../components/ui/Controls'
@@ -10,8 +11,7 @@ import { GrantDialog, PERMISSIONS } from './GrantDialog'
 export interface ActionSummary {
   title: string
   rows: Array<{ label: string; value: string }>
-  permission: Permission | null
-  irreversible: boolean
+  permission: Permission
   confirmLabel: string
 }
 
@@ -21,17 +21,17 @@ interface ActionConfirmProps {
   onCancel: () => void
 }
 
-// S06 dùng chung cho chat và các màn quản lý dữ liệu; thiếu quyền thì chuyển sang biến thể xin quyền.
+// S09: chỉ mở khi gửi email, vì không hoàn tác được; thiếu quyền thì dẫn tới S24 rồi quay lại đây.
 export function ActionConfirm({ summary, onConfirm, onCancel }: ActionConfirmProps) {
   const connections = useData((data) => data.connections)
   const [granting, setGranting] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  if (granting && summary.permission) {
+  if (granting) {
     return <GrantDialog permission={summary.permission} onGrant={() => setGranting(false)} onBack={() => setGranting(false)} />
   }
 
-  const missing = summary.permission !== null && !connections[summary.permission]
+  const missing = !connections[summary.permission]
 
   const confirm = async () => {
     setLoading(true)
@@ -44,12 +44,11 @@ export function ActionConfirm({ summary, onConfirm, onCancel }: ActionConfirmPro
     <Dialog
       open
       onClose={onCancel}
-      dismissible={!summary.irreversible}
-      title={missing && summary.permission ? PERMISSIONS[summary.permission].missing : summary.title}
+      title={missing ? PERMISSIONS[summary.permission].missing : summary.title}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} disabled={loading}>
-            Huỷ
+            Hủy
           </Button>
           {missing ? (
             <Button onClick={() => setGranting(true)}>Cấp quyền</Button>
@@ -61,7 +60,10 @@ export function ActionConfirm({ summary, onConfirm, onCancel }: ActionConfirmPro
         </>
       }
     >
-      <Tag tone="warning">Đang chờ xác nhận</Tag>
+      <Tag tone="warning">
+        <Clock size={14} aria-hidden="true" />
+        Đang chờ xác nhận
+      </Tag>
       <dl className="mt-3 divide-y divide-border-divider">
         {summary.rows.map(({ label, value }) => (
           <div key={label} className="flex gap-3 py-2">
@@ -70,8 +72,7 @@ export function ActionConfirm({ summary, onConfirm, onCancel }: ActionConfirmPro
           </div>
         ))}
       </dl>
-      {missing && <p className="t-small mt-3 text-text-secondary">Bạn cấp quyền xong, mình sẽ hỏi lại lần nữa trước khi làm.</p>}
-      {summary.irreversible && !missing && <p className="t-small mt-3 font-semibold text-danger">Không thể hoàn tác sau khi gửi.</p>}
+      <p className="t-small mt-3 font-medium">{missing ? 'Bạn cấp quyền xong, mình sẽ hỏi lại lần nữa trước khi gửi.' : 'Không thể hoàn tác sau khi gửi.'}</p>
     </Dialog>
   )
 }

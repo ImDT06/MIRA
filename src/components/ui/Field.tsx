@@ -6,7 +6,7 @@ import { addDays, cn, shiftISODate, toISODate, weekDates, WEEKDAYS_SHORT } from 
 import { IconButton } from './Button'
 
 const CONTROL =
-  't-body w-full rounded-ctl border bg-bg-surface text-text-primary placeholder:text-text-secondary transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:bg-bg-muted disabled:text-text-secondary'
+  't-body w-full border bg-bg-surface text-text-primary placeholder:text-text-secondary transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:bg-disabled-bg disabled:text-disabled-text'
 
 const controlState = (error?: string) => (error ? 'border-danger' : 'border-border-default hover:border-text-secondary')
 
@@ -39,7 +39,7 @@ export function Field({ label, error, hint, className, ref, ...props }: FieldPro
         id={id}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={describedBy}
-        className={cn(CONTROL, controlState(error), 'h-11 px-3')}
+        className={cn(CONTROL, controlState(error), 'h-12 rounded-full px-4')}
         {...props}
       />
       {error ? (
@@ -70,12 +70,12 @@ export function PasswordField({ label, error, hint, className, ...props }: Field
           type={visible ? 'text' : 'password'}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={cn(CONTROL, controlState(error), 'h-11 pl-3 pr-12')}
+          className={cn(CONTROL, controlState(error), 'h-12 rounded-full pl-4 pr-12')}
           {...props}
         />
         <IconButton
           label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-          className="absolute right-0 top-0"
+          className="absolute right-0.5 top-0.5"
           onClick={() => setVisible(!visible)}
         >
           {visible ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -110,7 +110,7 @@ export function SelectField({ label, options, value, onChange, className }: Sele
         {label}
       </label>
       <RadixSelect.Root value={value} onValueChange={(next) => onChange({ target: { value: next } })}>
-        <RadixSelect.Trigger id={id} className={cn(CONTROL, controlState(), 'group flex h-11 cursor-pointer items-center justify-between gap-2 px-3 text-left data-[state=open]:border-accent data-[state=open]:shadow-[0_0_0_3px_var(--accent-soft)]')}>
+        <RadixSelect.Trigger id={id} className={cn(CONTROL, controlState(), 'group flex h-12 cursor-pointer items-center justify-between gap-2 rounded-full px-4 text-left data-[state=open]:border-accent data-[state=open]:shadow-[0_0_0_3px_var(--accent-soft)]')}>
           <span className="min-w-0 truncate">
             <RadixSelect.Value />
           </span>
@@ -142,7 +142,7 @@ export function SelectField({ label, options, value, onChange, className }: Sele
 }
 
 // Luôn hiện ngày/tháng/năm, không phụ thuộc ngôn ngữ máy như ô ngày mặc định của trình duyệt.
-export function DateField({ label, value, onChange, className }: Omit<SelectFieldProps, 'options'>) {
+export function DateField({ label, value, onChange, className, clearable }: Omit<SelectFieldProps, 'options'> & { clearable?: boolean }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState(value.slice(0, 7) || addDays(0).slice(0, 7))
@@ -155,7 +155,7 @@ export function DateField({ label, value, onChange, className }: Omit<SelectFiel
     const next = new Date(year, monthNumber - 1 + delta, 1)
     setMonth(toISODate(next).slice(0, 7))
   }
-  const display = value ? value.split('-').reverse().join('/') : 'Chọn ngày'
+  const display = value ? value.split('-').reverse().join('/') : clearable ? 'Không hạn' : 'Chọn ngày'
 
   return (
     <div className={className}>
@@ -169,7 +169,7 @@ export function DateField({ label, value, onChange, className }: Omit<SelectFiel
           if (next && value) setMonth(value.slice(0, 7))
         }}
       >
-        <Popover.Trigger id={id} className={cn(CONTROL, controlState(), 'flex h-11 cursor-pointer items-center justify-between gap-2 px-3 text-left data-[state=open]:border-accent data-[state=open]:shadow-[0_0_0_3px_var(--accent-soft)]')}>
+        <Popover.Trigger id={id} className={cn(CONTROL, controlState(), 'flex h-12 cursor-pointer items-center justify-between gap-2 rounded-full px-4 text-left data-[state=open]:border-accent data-[state=open]:shadow-[0_0_0_3px_var(--accent-soft)]')}>
           {display}
           <CalendarDays size={18} className="shrink-0 text-text-secondary" aria-hidden="true" />
         </Popover.Trigger>
@@ -214,7 +214,7 @@ export function DateField({ label, value, onChange, className }: Omit<SelectFiel
                     }}
                     className={cn(
                       't-small press inline-flex h-10 items-center justify-center rounded-tag',
-                      selected ? 'bg-accent font-semibold text-on-primary' : 'hover:bg-bg-muted',
+                      selected ? 'bg-primary font-semibold text-on-primary' : 'hover:bg-bg-muted',
                       !selected && !iso.startsWith(month) && 'text-text-secondary opacity-50',
                       !selected && iso === today && 'font-semibold text-accent-strong ring-1 ring-inset ring-accent',
                     )}
@@ -224,6 +224,18 @@ export function DateField({ label, value, onChange, className }: Omit<SelectFiel
                 )
               })}
             </div>
+            {clearable && value && (
+              <button
+                type="button"
+                className="t-small mt-1 h-11 w-full rounded-full font-semibold text-accent hover:bg-accent-soft"
+                onClick={() => {
+                  onChange({ target: { value: '' } })
+                  setOpen(false)
+                }}
+              >
+                Không hạn
+              </button>
+            )}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
@@ -254,7 +266,7 @@ export function TextareaField({ label, error, className, ...props }: TextareaFie
       <textarea
         id={id}
         aria-invalid={Boolean(error) || undefined}
-        className={cn(CONTROL, controlState(error), 'block min-h-24 resize-y px-3 py-2')}
+        className={cn(CONTROL, controlState(error), 'block min-h-24 resize-y rounded-card px-4 py-3')}
         {...props}
       />
       {error && <FieldError>{error}</FieldError>}

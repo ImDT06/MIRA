@@ -1,14 +1,18 @@
 export type Priority = 'Cao' | 'Vừa' | 'Thấp'
-export type TaskStatus = 'Cần làm' | 'Đang làm' | 'Đã xong' | 'Đã huỷ'
+export type TaskStatus = 'Cần làm' | 'Đang làm' | 'Đã xong' | 'Đã hủy'
 export type Mood = 'Vui' | 'Bình thường' | 'Căng thẳng' | 'Mệt'
 export type Permission = 'calendar' | 'gmail'
 
 export interface Task {
   id: string
   title: string
+  // Rỗng nghĩa là không hạn.
   due: string
+  // Giờ hạn, có thể để trống.
+  time?: string
   priority: Priority
   status: TaskStatus
+  source?: 'mira' | 'user'
 }
 
 export interface Memory {
@@ -66,7 +70,6 @@ export interface MemoryCard {
   memoryId: string
   content: string
   purpose: string
-  why: string
   state: 'proposed' | 'editing' | 'saved' | 'dismissed' | 'deleted'
 }
 
@@ -75,24 +78,31 @@ export interface ScheduleCard {
   title: string
   slots: Slot[]
   alternatives: Slot[]
-  why?: string
-  state: 'draft' | 'done'
-  eventIds?: string[]
+  state: 'draft' | 'done' | 'rejected'
+  // Ghi vào Google Calendar khi đã kết nối, ngược lại lưu trong MIRA.
+  onGoogle?: boolean
   goalId?: string
+}
+
+export interface RescheduleItem {
+  taskId: string
+  title: string
+  from: string
+  to: string
 }
 
 export interface RescheduleCard {
   kind: 'reschedule'
-  items: Array<{ taskId: string; title: string; from: string; to: string }>
-  why: string
-  state: 'draft' | 'kept' | 'done'
+  items: RescheduleItem[]
+  keep?: string
+  state: 'draft' | 'rejected' | 'done'
 }
 
 export interface NoteCard {
   kind: 'note'
   title: string
   body: string
-  state: 'draft' | 'done'
+  state: 'draft' | 'done' | 'rejected'
   noteId?: string
 }
 
@@ -109,7 +119,8 @@ export interface EmailCard {
 export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard
 
 export interface ChatContext {
-  awaiting?: 'ielts-detail'
+  awaiting?: 'ielts-detail' | 'email-detail'
+  emailDraft?: { to?: string; idea?: string }
   emailMessageId?: string
 }
 
@@ -129,6 +140,7 @@ export interface Message {
   status: 'streaming' | 'done' | 'stopped' | 'error'
   tool?: { running: string; done: string; finished: boolean }
   card?: Card
+  usedMemoryIds?: string[]
   feedback?: 'up' | 'down'
   ctxBefore?: ChatContext
 }
@@ -140,16 +152,24 @@ export interface Conversation {
   temporary: boolean
   messages: Message[]
   ctx: ChatContext
-  usedMemoryIds: string[]
 }
+
+export type UndoData =
+  | { kind: 'events'; ids: string[] }
+  | { kind: 'tasks'; items: Array<{ taskId: string; from: string }> }
+  | { kind: 'note'; noteId: string }
 
 export interface Activity {
   id: string
   at: string
   text: string
   permission: string
-  undo?: { kind: 'schedule' | 'reschedule' | 'note'; conversationId: string; messageId: string }
+  // Đủ dữ liệu để hoàn tác lâu dài, kể cả khi cuộc trò chuyện gốc đã bị xóa.
+  undo?: UndoData
+  // Thẻ hoặc lần chạy đã sinh ra hành động, để trạng thái ở đó đổi theo khi hoàn tác.
+  origin?: { conversationId: string; messageId: string } | { workflowId: WorkflowId; runId: string }
   undone?: boolean
+  irreversible?: boolean
 }
 
 export type WorkflowId = 'morning' | 'evening' | 'weekly'
@@ -161,6 +181,8 @@ export interface WorkflowRun {
   trigger: 'Theo lịch' | 'Chạy ngay'
   status: 'Thành công' | 'Lỗi'
   summary: string
+  // Workflow không tự đổi dữ liệu; thay đổi gợi ý phải chờ người dùng xác nhận.
+  proposal?: { items: RescheduleItem[]; state: 'pending' | 'done' | 'rejected' }
 }
 
 export interface Workflow {
@@ -184,7 +206,7 @@ export interface AppNotification {
   read: boolean
 }
 
-export type Personality = 'Điềm tĩnh' | 'Thân thiện' | 'Thẳng thắn'
+export type Personality = 'Vui vẻ' | 'Nhẹ nhàng' | 'Thẳng thắn'
 
 export interface Settings {
   personality: Personality
@@ -204,8 +226,10 @@ export interface UserData {
   activeConversationId: string | null
   connections: { google: boolean; calendar: boolean; gmail: boolean }
   memoryEnabled: boolean
-  slowMode: boolean
-  checkin: { date: string; mood: Mood } | null
+  // Ngày đang bật chế độ “chậm lại”; sang ngày mới tự hết hiệu lực.
+  slowDate: string | null
+  // mood rỗng nghĩa là hôm nay đã bấm Bỏ qua.
+  checkin: { date: string; mood: Mood | null } | null
   activity: Activity[]
   workflows: Workflow[]
   notifications: AppNotification[]
@@ -217,6 +241,8 @@ export interface Account {
   email: string
   password: string
   interests: string
+  // Đã xem sheet Chào mừng (S05) hay chưa.
+  welcomed: boolean
   data: UserData
 }
 

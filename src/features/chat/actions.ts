@@ -1,11 +1,12 @@
-import { addDays, clockNow, uid } from '../../lib/utils'
+import { addDays, clockNow, toMinutes, uid } from '../../lib/utils'
 import { logActivity } from '../../store/log'
-import { updateData } from '../../store/useApp'
+import { isOpenTask, visibleEvents } from '../../store/selectors'
+import { getData, updateData } from '../../store/useApp'
+import { useSim } from '../../store/useSim'
 import { useToast, toast } from '../../store/useToast'
-import type { Activity, Card, Slot, UserData } from '../../store/types'
+import type { Activity, Card, RescheduleItem, Slot, UserData } from '../../store/types'
 import type { ActionSummary } from '../permissions/ActionConfirm'
 import { findConversation } from './engine'
-import { slotLabel } from './script'
 
 export interface MessageRef {
   conversationId: string
@@ -24,7 +25,7 @@ export const patchCard = <K extends Card['kind']>(
 
 export function swapSlot(ref: MessageRef, takenId: string, replacement: Slot) {
   patchCard(ref, 'schedule', (card) => {
-    card.slots = card.slots.map((slot) => (slot.id === takenId ? replacement : slot))
+    card.slots = card.slots.map((slot) => (slot.id === takenId ? replacement : slot)).sort((a, b) => a.weekday - b.weekday)
     card.alternatives = card.alternatives.filter((slot) => slot.id !== replacement.id)
   })
 }
@@ -43,149 +44,144 @@ export function addIeltsGoal(ref: MessageRef) {
   )
 }
 
-// Nội dung hộp xác nhận S06: MIRA sẽ làm gì, trên dữ liệu nào, dùng quyền nào.
-export function describeAction(card: Card): ActionSummary | null {
-  switch (card.kind) {
-    case 'schedule':
-      return {
-        title: 'Tạo lịch trên Google Calendar?',
-        rows: [
-          { label: 'Hành động', value: `Tạo ${card.slots.length} sự kiện lặp hằng tuần` },
-          { label: 'Đối tượng', value: `“${card.title}” trên Google Calendar` },
-          { label: 'Dữ liệu', value: card.slots.map(slotLabel).join('\n') },
-          { label: 'Quyền', value: 'Google Calendar: tạo sự kiện' },
-        ],
-        permission: 'calendar',
-        irreversible: false,
-        confirmLabel: 'Xác nhận',
+// Hoàn tác dùng chung cho snackbar và Nhật ký hành động; thẻ hoặc lần chạy gốc trở về “Đang chờ xác nhận”.
+const undoEntry = (id: string) =>
+  updateData((data) => {
+    const entry = data.activity.find((item) => item.id === id)
+    if (!entry?.undo || entry.undone) return
+    const { undo, origin } = entry
+    if (undo.kind === 'events') data.events = data.events.filter((event) => !undo.ids.includes(event.id))
+    if (undo.kind === 'note') data.notes = data.notes.filter((note) => note.id !== undo.noteId)
+    if (undo.kind === 'tasks') {
+      for (const { taskId, from } of undo.items) {
+        const task = data.tasks.find((item) => item.id === taskId)
+        if (task) task.due = from
       }
-    case 'reschedule':
-      return {
-        title: 'Dời việc sang ngày mai?',
-        rows: [
-          { label: 'Hành động', value: `Sửa hạn ${card.items.length} việc` },
-          { label: 'Đối tượng', value: card.items.map((item) => item.title).join('\n') },
-          { label: 'Dữ liệu', value: 'Hạn mới: ngày mai' },
-          { label: 'Quyền', value: 'Không cần quyền bên ngoài' },
-        ],
-        permission: null,
-        irreversible: false,
-        confirmLabel: 'Xác nhận',
-      }
-    case 'note':
-      return {
-        title: 'Tạo ghi chú này?',
-        rows: [
-          { label: 'Hành động', value: 'Tạo 1 ghi chú' },
-          { label: 'Đối tượng', value: 'Ghi chú trong Không gian' },
-          { label: 'Dữ liệu', value: card.body },
-          { label: 'Quyền', value: 'Không cần quyền bên ngoài' },
-        ],
-        permission: null,
-        irreversible: false,
-        confirmLabel: 'Xác nhận',
-      }
-    case 'email':
-      return {
-        title: 'Gửi email này?',
-        rows: [
-          { label: 'Hành động', value: 'Gửi email' },
-          { label: 'Tới', value: card.to },
-          { label: 'Tiêu đề', value: card.subject },
-          { label: 'Quyền', value: 'Gmail: gửi email thay bạn' },
-        ],
-        permission: 'gmail',
-        irreversible: true,
-        confirmLabel: 'Xác nhận gửi',
-      }
-    default:
-      return null
-  }
-}
-
-const markUndone = (data: UserData, ref: MessageRef) => {
-  const entry = data.activity.find((item) => item.undo?.messageId === ref.messageId && !item.undone)
-  if (entry) entry.undone = true
-}
-
-const undoSchedule = (ref: MessageRef) =>
-  patchCard(ref, 'schedule', (card, data) => {
-    data.events = data.events.filter((event) => !card.eventIds?.includes(event.id))
-    card.eventIds = undefined
-    card.state = 'draft'
-    markUndone(data, ref)
-  })
-
-const undoReschedule = (ref: MessageRef) =>
-  patchCard(ref, 'reschedule', (card, data) => {
-    for (const item of card.items) {
-      const task = data.tasks.find((candidate) => candidate.id === item.taskId)
-      if (task) task.due = item.from
     }
-    card.state = 'draft'
-    markUndone(data, ref)
+    entry.undone = true
+    if (!origin) return
+    if ('messageId' in origin) {
+      const card = findConversation(data, origin.conversationId)?.messages.find((item) => item.id === origin.messageId)?.card
+      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note') card.state = 'draft'
+    } else {
+      const run = data.workflows.find((item) => item.id === origin.workflowId)?.runs.find((item) => item.id === origin.runId)
+      if (run?.proposal) run.proposal.state = 'pending'
+    }
   })
 
-const undoNote = (ref: MessageRef) =>
-  patchCard(ref, 'note', (card, data) => {
-    data.notes = data.notes.filter((note) => note.id !== card.noteId)
-    card.noteId = undefined
-    card.state = 'draft'
-    markUndone(data, ref)
-  })
-
-export const undoActivity = ({ undo }: Activity) => {
-  if (!undo) return
-  const ref = { conversationId: undo.conversationId, messageId: undo.messageId }
-  if (undo.kind === 'schedule') undoSchedule(ref)
-  if (undo.kind === 'reschedule') undoReschedule(ref)
-  if (undo.kind === 'note') undoNote(ref)
+export const undoActivity = (entry: Activity) => {
+  undoEntry(entry.id)
   toast('Đã hoàn tác')
+}
+
+const slotTaken = (data: UserData, slot: Slot) =>
+  visibleEvents(data).some((event) => event.weekday === slot.weekday && toMinutes(event.start) < toMinutes(slot.end) && toMinutes(event.end) > toMinutes(slot.start))
+
+// Kiểm tra lại lịch ngay trước khi tạo; trả về khung bị trùng nếu có.
+export function findConflict(slots: Slot[], alternatives: Slot[]): { taken: Slot; replacement?: Slot } | null {
+  const data = getData()
+  const sim = useSim.getState()
+  const taken = slots.find((slot) => slotTaken(data, slot)) ?? (sim.scheduleConflict ? slots[0] : undefined)
+  if (!taken) return null
+  sim.set({ scheduleConflict: false })
+  return { taken, replacement: alternatives.find((slot) => !slotTaken(data, slot)) }
 }
 
 export function executeSchedule(ref: MessageRef) {
   let count = 0
+  let entryId = ''
   patchCard(ref, 'schedule', (card, data) => {
+    card.onGoogle = data.connections.calendar
     const ids = card.slots.map((slot) => {
       const id = uid()
       data.events.push({ id, title: card.title, weekday: slot.weekday, start: slot.start, end: slot.end, source: 'mira', recurring: true })
       return id
     })
     count = ids.length
-    card.eventIds = ids
     card.state = 'done'
-    logActivity(data, `Tạo ${count} sự kiện “${card.title}”`, 'Google Calendar', { kind: 'schedule', ...ref })
+    entryId = logActivity(data, {
+      text: `Tạo ${count} sự kiện “${card.title}”`,
+      permission: card.onGoogle ? 'Google Calendar' : 'Trong MIRA',
+      undo: { kind: 'events', ids },
+      origin: ref,
+    })
   })
-  toast(`Đã tạo ${count} sự kiện`, () => undoSchedule(ref))
+  toast(`Đã tạo ${count} sự kiện`, () => undoEntry(entryId))
 }
 
-export function executeReschedule(ref: MessageRef) {
-  let count = 0
-  patchCard(ref, 'reschedule', (card, data) => {
-    for (const item of card.items) {
-      const task = data.tasks.find((candidate) => candidate.id === item.taskId)
-      if (task) task.due = item.to
+const dayName = (iso: string) => (iso === addDays(1) ? 'mai' : iso === addDays(0) ? 'hôm nay' : 'ngày khác')
+
+// Dời hạn việc, dùng cho thẻ trong chat và đề xuất trong kết quả workflow.
+// Việc đã xong, đã xóa hoặc đã đổi hạn từ lúc đề xuất thì bỏ qua, không ghi đè thay đổi của người dùng.
+export function moveTasks(proposed: RescheduleItem[], origin: NonNullable<Activity['origin']>, mark: (data: UserData, moved: RescheduleItem[]) => void) {
+  const { tasks } = getData()
+  const items = proposed.filter(({ taskId, from }) => tasks.some((task) => task.id === taskId && task.due === from && isOpenTask(task)))
+  if (items.length === 0) {
+    updateData((data) => mark(data, []))
+    useToast.getState().show({ text: 'Các việc này đã thay đổi nên mình không dời gì', kind: 'error' })
+    return
+  }
+  let entryId = ''
+  const target = dayName(items[0]?.to ?? '')
+  updateData((data) => {
+    for (const { taskId, to } of items) {
+      const task = data.tasks.find((candidate) => candidate.id === taskId)
+      if (task) task.due = to
     }
-    count = card.items.length
-    card.state = 'done'
-    logActivity(data, `Dời ${count} việc sang ngày mai`, 'Trong MIRA', { kind: 'reschedule', ...ref })
+    mark(data, items)
+    entryId = logActivity(data, {
+      text: `Dời ${items.length} việc sang ${target}`,
+      permission: 'Trong MIRA',
+      undo: { kind: 'tasks', items: items.map(({ taskId, from }) => ({ taskId, from })) },
+      origin,
+    })
   })
-  toast(`Đã dời ${count} việc sang mai`, () => undoReschedule(ref))
+  toast(`Đã dời ${items.length} việc sang ${target}`, () => undoEntry(entryId))
+}
+
+export function executeReschedule(ref: MessageRef, items: RescheduleItem[]) {
+  moveTasks(items, ref, (data, moved) => {
+    const card = findConversation(data, ref.conversationId)?.messages.find((item) => item.id === ref.messageId)?.card
+    if (card?.kind !== 'reschedule') return
+    card.state = moved.length ? 'done' : 'rejected'
+    if (moved.length) card.items = moved
+  })
 }
 
 export function executeNote(ref: MessageRef) {
   const noteId = uid()
+  let entryId = ''
   patchCard(ref, 'note', (card, data) => {
     data.notes.unshift({ id: noteId, title: card.title, body: card.body, createdAt: addDays(0), source: 'mira' })
     card.noteId = noteId
     card.state = 'done'
-    logActivity(data, `Tạo ghi chú “${card.title}”`, 'Trong MIRA', { kind: 'note', ...ref })
+    entryId = logActivity(data, { text: `Tạo ghi chú “${card.title}”`, permission: 'Trong MIRA', undo: { kind: 'note', noteId }, origin: ref })
   })
-  toast('Đã tạo ghi chú', () => undoNote(ref))
+  toast('Đã tạo 1 ghi chú', () => undoEntry(entryId))
 }
 
-export function executeEmail(ref: MessageRef, fail: boolean) {
-  if (fail) {
+export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note') =>
+  patchCard(ref, kind, (card) => {
+    card.state = 'rejected'
+  })
+
+// Nội dung sheet S09. Chỉ gửi email mới cần bước này vì không hoàn tác được.
+export const describeEmail = (card: Extract<Card, { kind: 'email' }>): ActionSummary => ({
+  title: 'Gửi email này?',
+  rows: [
+    { label: 'Tới', value: card.to },
+    { label: 'Tiêu đề', value: card.subject },
+    { label: 'Nội dung', value: card.body },
+    { label: 'Quyền dùng', value: 'Gmail: gửi email thay bạn' },
+  ],
+  permission: 'gmail',
+  confirmLabel: 'Gửi',
+})
+
+export function executeEmail(ref: MessageRef) {
+  const sim = useSim.getState()
+  if (sim.sendFailure) {
+    sim.set({ sendFailure: false })
     patchCard(ref, 'email', (card) => {
       card.state = 'failed'
     })
@@ -195,7 +191,7 @@ export function executeEmail(ref: MessageRef, fail: boolean) {
   patchCard(ref, 'email', (card, data) => {
     card.state = 'sent'
     card.sentAt = clockNow()
-    logActivity(data, `Gửi email tới ${card.to}`, 'Gmail')
+    logActivity(data, { text: `Gửi email tới ${card.to}`, permission: 'Gmail', irreversible: true })
   })
   toast('Đã gửi email')
 }

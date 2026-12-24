@@ -1,38 +1,34 @@
-import { Check, CircleAlert, RefreshCw, Undo2 } from 'lucide-react'
+import { Check, CircleAlert } from 'lucide-react'
 import { useLocation } from 'react-router'
-import { cn } from '../../lib/utils'
+import { useSim } from '../../store/useSim'
 import { useToast } from '../../store/useToast'
 
+const ROOT = /^\/($|chat|space|memory|me$)/
+
+// Snackbar nổi cách mép trên thanh tab hoặc vùng hành động 12 px (D2.1.2).
 export function Toaster() {
   const toasts = useToast((state) => state.toasts)
   const dismiss = useToast((state) => state.dismiss)
-  const isChat = useLocation().pathname === '/'
+  const typing = useSim((state) => state.typing)
+  const { pathname } = useLocation()
+  const action = pathname === '/' ? 76 : pathname === '/chat/thread' ? 88 : pathname.startsWith('/me/automation/') ? 72 : 0
+  const tabbar = ROOT.test(pathname) && !typing ? 'var(--tabbar)' : 'var(--safe-bottom)'
   return (
-    <div
-      aria-live="polite"
-      className={cn(
-        'pointer-events-none fixed right-4 z-[60] flex w-[min(360px,calc(100vw-32px))] flex-col gap-2 md:right-6',
-        // Ở màn chat, toast 8 giây không được che nút Gửi/Dừng của ô nhập.
-        isChat ? 'top-16 md:bottom-[136px] md:top-auto' : 'bottom-4 md:bottom-6',
-      )}
-    >
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 z-[60] flex justify-center" style={{ bottom: `calc(${tabbar} + ${action + 12}px)` }}>
       {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className="toast-in pointer-events-auto flex min-h-12 items-center gap-2 rounded-ctl bg-primary px-4 py-2 text-on-primary shadow-float"
-        >
-          {toast.kind === 'success' ? <Check size={20} className="shrink-0" /> : <CircleAlert size={20} className="shrink-0" />}
-          <span className="t-small flex-1">{toast.text}</span>
+        <div key={toast.id} className="snack-in pointer-events-auto flex min-h-12 w-full max-w-[480px] items-center gap-2 rounded-ctl bg-snack-bg px-4 text-snack-text shadow-float">
+          {toast.kind === 'success' ? <Check size={20} className="shrink-0" aria-hidden="true" /> : <CircleAlert size={20} className="shrink-0" aria-hidden="true" />}
+          <span className="t-small flex-1 py-2">{toast.text}</span>
           {toast.action && (
             <button
               type="button"
-              className="t-button -my-1 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-ctl px-2 underline-offset-2 hover:underline focus-visible:outline-on-primary"
+              className="t-button -mr-2 min-h-11 shrink-0 rounded-full px-3 underline-offset-2 hover:underline focus-visible:outline-snack-text"
               onClick={() => {
                 toast.action?.run()
+                // Hoàn tác có thể đã hiện thông báo mới, chỉ đóng đúng thông báo này.
                 dismiss(toast.id)
               }}
             >
-              {toast.action.kind === 'undo' ? <Undo2 size={16} /> : <RefreshCw size={16} />}
               {toast.action.label}
             </button>
           )}

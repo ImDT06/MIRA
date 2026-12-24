@@ -1,4 +1,4 @@
-import { addDays } from '../../lib/utils'
+import { addDays, uid } from '../../lib/utils'
 import { notify } from '../../store/log'
 import { getData, updateData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
@@ -41,13 +41,14 @@ const syncMemoryCard = (data: UserData, memoryId: string, state: MemoryCard['sta
   }
 }
 
-export function approvePendingMemory(id: string) {
+export function approvePendingMemory(id: string, content?: string) {
   updateData((data) => {
     const memory = data.memories.find((item) => item.id === id)
     if (!memory) return
+    if (content) memory.content = content
     memory.status = 'active'
     memory.updatedAt = addDays(0)
-    syncMemoryCard(data, id, 'saved')
+    syncMemoryCard(data, id, 'saved', content)
     notifyMemorySaved(data, memory.content)
   })
   toast('Đã lưu vào Trí nhớ', () =>
@@ -75,7 +76,7 @@ export function editMemory(id: string, content: string) {
     memory.updatedAt = addDays(0)
     syncMemoryCard(data, id, 'saved', content)
   })
-  toast('Đã cập nhật trí nhớ', () =>
+  toast('Đã cập nhật ký ức', () =>
     updateData((data) => {
       const memory = data.memories.find((item) => item.id === id)
       if (memory && previous) memory.content = previous
@@ -89,7 +90,7 @@ export function deleteMemory(id: string) {
     data.memories = data.memories.filter((memory) => memory.id !== id)
     syncMemoryCard(data, id, 'deleted')
   })
-  toast('Đã xoá khỏi Trí nhớ')
+  toast('Đã xóa ký ức')
 }
 
 export function dismissMemory(ref: MessageRef) {
@@ -99,10 +100,24 @@ export function dismissMemory(ref: MessageRef) {
   })
 }
 
+export function addMemory(content: string, source = 'Bạn tự thêm') {
+  const today = addDays(0)
+  const id = uid()
+  updateData((data) => {
+    data.memories.unshift({ id, content, source, createdAt: today, updatedAt: today, status: 'active' })
+  })
+  return id
+}
+
+export const INTEREST_SOURCE = 'Lúc đăng ký'
+
+// Sở thích chỉ thành ký ức khi người dùng chủ động chọn lưu (FR-00).
+export const saveInterest = (interests: string) => addMemory(`Sở thích: ${interests.trim()}`, INTEREST_SOURCE)
+
 export function deleteAllMemories() {
   updateData((data) => {
     for (const memory of data.memories) syncMemoryCard(data, memory.id, 'deleted')
     data.memories = []
   })
-  toast('Đã xoá toàn bộ trí nhớ')
+  toast('Đã xóa toàn bộ trí nhớ')
 }

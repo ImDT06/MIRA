@@ -2,22 +2,45 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import { DEMO_EMAIL, defaultSettings, defaultWorkflows, demoAccount, emptyData, minhData } from './seed'
-import type { Account, ThemePref, UserData } from './types'
+import type { Account, Personality, ThemePref, UserData } from './types'
 
 interface AppState {
   accounts: Record<string, Account>
   currentEmail: string | null
   theme: ThemePref
-  sidebarCollapsed: boolean
-  toggleSidebar: () => void
   createAccount: (input: Pick<Account, 'name' | 'email' | 'password' | 'interests'>) => void
   login: (email: string) => void
   logout: () => void
   update: (recipe: (data: UserData) => void) => void
-  updateProfile: (patch: Partial<Pick<Account, 'name'>>) => void
+  updateProfile: (patch: Partial<Pick<Account, 'name' | 'welcomed'>>) => void
+  resetPassword: (email: string, password: string) => void
   setTheme: (theme: ThemePref) => void
   replaceDemoData: (data: UserData) => void
   resetAll: () => void
+}
+
+// Đổi tên trạng thái, tính cách và đường dẫn cũ sang cách gọi trong D3.
+const upgradeToV3 = (data: UserData) => {
+  const personality: Record<string, Personality> = { 'Điềm tĩnh': 'Nhẹ nhàng', 'Thân thiện': 'Vui vẻ' }
+  if (data.settings) data.settings.personality = personality[data.settings.personality] ?? data.settings.personality
+  for (const task of data.tasks) if ((task.status as string) === 'Đã huỷ') task.status = 'Đã hủy'
+  for (const memory of data.memories) {
+    if (memory.source === 'Từ trò chuyện') memory.source = 'Từ cuộc trò chuyện'
+    if (memory.source === 'Người dùng nhập tay khi đăng ký') memory.source = 'Lúc đăng ký'
+  }
+  for (const item of data.notifications ?? []) {
+    item.to = item.to.replace(/^\/today$/, '/').replace(/^\/(automation|connections|settings)/, '/me/$1')
+  }
+  // Dữ liệu hoàn tác cũ gắn với tin nhắn nên không dùng lại được.
+  for (const entry of data.activity) {
+    if (entry.undo && 'conversationId' in entry.undo) delete entry.undo
+    if (entry.permission === 'Gmail') entry.irreversible = true
+  }
+  for (const { messages } of data.conversations) {
+    for (const { card } of messages) {
+      if (card?.kind === 'reschedule' && (card.state as string) === 'kept') card.state = 'rejected'
+    }
+  }
 }
 
 const normalize = (email: string) => email.trim().toLowerCase()
@@ -28,15 +51,10 @@ export const useApp = create<AppState>()(
       accounts: { [demoAccount().email]: demoAccount() },
       currentEmail: null,
       theme: 'system',
-      sidebarCollapsed: false,
-      toggleSidebar: () =>
-        set((state) => {
-          state.sidebarCollapsed = !state.sidebarCollapsed
-        }),
       createAccount: (input) =>
         set((state) => {
           const email = normalize(input.email)
-          state.accounts[email] = { ...input, email, data: emptyData() }
+          state.accounts[email] = { ...input, email, welcomed: false, data: emptyData() }
           state.currentEmail = email
         }),
       login: (email) =>
@@ -54,6 +72,11 @@ export const useApp = create<AppState>()(
       updateProfile: (patch) =>
         set((state) => {
           if (state.currentEmail) Object.assign(state.accounts[state.currentEmail], patch)
+        }),
+      resetPassword: (email, password) =>
+        set((state) => {
+          const account = state.accounts[normalize(email)]
+          if (account) account.password = password
         }),
       setTheme: (theme) =>
         set((state) => {
@@ -74,11 +97,17 @@ export const useApp = create<AppState>()(
     })),
     {
       name: 'mira-demo',
-      version: 2,
+      version: 3,
       // Bản lưu cũ của tài khoản mẫu được thay bằng bộ dữ liệu mẫu mới; tài khoản tự đăng ký giữ nguyên.
       migrate: (persisted, version) => {
         const state = persisted as Partial<AppState>
-        if (version < 2 && state.accounts?.[DEMO_EMAIL]) state.accounts[DEMO_EMAIL].data = minhData()
+        if (version < 3) {
+          if (state.accounts?.[DEMO_EMAIL]) state.accounts[DEMO_EMAIL].data = minhData()
+          for (const account of Object.values(state.accounts ?? {})) {
+            account.welcomed ??= true
+            upgradeToV3(account.data)
+          }
+        }
         return state as AppState
       },
       // Câu trả lời đang chạy dở và trò chuyện tạm thời không được giữ lại sau khi tải lại trang.
@@ -87,6 +116,7 @@ export const useApp = create<AppState>()(
         for (const account of Object.values(state.accounts)) {
           const { data } = account
           data.habits ??= []
+          data.slowDate ??= null
           data.workflows ??= defaultWorkflows()
           data.notifications ??= []
           data.settings ??= defaultSettings()

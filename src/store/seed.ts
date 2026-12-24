@@ -7,7 +7,7 @@ export const DEMO_OTP = '123456'
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 
-// Bản tin sáng và Nhìn lại cuối ngày bật sẵn, Tổng kết cuối tuần tắt (FR-05, mục 8.5).
+// Bản tin sáng và Nhìn lại cuối ngày bật sẵn, Tổng kết cuối tuần tắt (FR-05, D3 mục 15).
 export const defaultWorkflows = (): Workflow[] => [
   {
     id: 'morning',
@@ -42,7 +42,7 @@ export const defaultWorkflows = (): Workflow[] => [
 ]
 
 export const defaultSettings = (): Settings => ({
-  personality: 'Điềm tĩnh',
+  personality: 'Nhẹ nhàng',
   notifications: true,
   language: 'Tiếng Việt',
   timezone: '(GMT+7) Hà Nội',
@@ -59,7 +59,7 @@ export const emptyData = (): UserData => ({
   activeConversationId: null,
   connections: { google: false, calendar: false, gmail: false },
   memoryEnabled: true,
-  slowMode: false,
+  slowDate: null,
   checkin: null,
   activity: [],
   workflows: defaultWorkflows(),
@@ -74,7 +74,6 @@ const pastChat = (title: string, daysAgo: number, lines: Array<[Message['role'],
   updatedAt: addDays(-daysAgo),
   temporary: false,
   ctx: {},
-  usedMemoryIds: [],
   messages: lines.map(([role, text]) => ({ id: uid(), role, text, status: 'done' })),
 })
 
@@ -89,7 +88,7 @@ export const minhData = (): UserData => {
     date.setHours(hour, minute, 0, 0)
     return date.toISOString()
   }
-  const memory = (content: string, daysAgo: number, source = 'Từ trò chuyện') => ({
+  const memory = (content: string, daysAgo: number, source = 'Từ cuộc trò chuyện') => ({
     id: uid(),
     content,
     source,
@@ -98,13 +97,16 @@ export const minhData = (): UserData => {
     status: 'active' as const,
   })
   const workflows = defaultWorkflows()
+  const vocabIds = [uid(), uid()]
+  const noteId = uid()
+  const leftoverId = uid()
   workflows[0].runs.push(
     {
       id: uid(),
       at: at(0, 7, 30),
       trigger: 'Theo lịch',
       status: 'Thành công',
-      summary: 'Lịch: Họp nhóm 09:00, Gặp thầy hướng dẫn 16:00.\nViệc: 3 việc hôm nay, ưu tiên “Nộp báo cáo thực tập”.\nNhắc nhở: 2 việc có hạn vào ngày mai.',
+      summary: 'Lịch: họp nhóm lúc 09:00 và gặp thầy hướng dẫn lúc 16:00.\nViệc: 3 việc hôm nay, ưu tiên “Nộp báo cáo thực tập”.\nNhắc nhở: 2 việc có hạn vào ngày mai.',
     },
     {
       id: uid(),
@@ -120,16 +122,18 @@ export const minhData = (): UserData => {
     trigger: 'Theo lịch',
     status: 'Thành công',
     summary: 'Đã xong: Gửi dàn ý cho thầy, Làm slide nhóm.\nCòn lại: Ôn từ vựng tuần 3.\nGợi ý ngày mai: làm báo cáo thực tập trước buổi họp.',
+    proposal: { items: [{ taskId: leftoverId, title: 'Ôn từ vựng tuần 3', from: addDays(-1), to: today }], state: 'pending' },
   })
   return {
     ...emptyData(),
     workflows,
     notifications: [
-      { id: uid(), at: at(0, 7, 30), kind: 'workflow', title: 'Bản tin buổi sáng đã sẵn sàng', body: 'Hôm nay có 2 sự kiện và 3 việc cần làm.', to: '/today', read: false },
-      { id: uid(), at: at(1, 21), kind: 'workflow', title: 'Nhìn lại cuối ngày đã sẵn sàng', body: 'Hôm qua bạn xong 2 việc, còn lại 1 việc.', to: '/automation/evening', read: true },
+      { id: uid(), at: at(0, 7, 30), kind: 'workflow', title: 'Bản tin buổi sáng đã sẵn sàng', body: 'Hôm nay có 3 việc, ưu tiên “Nộp báo cáo thực tập”.', to: '/', read: false },
+      { id: uid(), at: at(1, 21), kind: 'workflow', title: 'Nhìn lại cuối ngày đã sẵn sàng', body: 'Hôm qua bạn xong 2 việc, còn lại 1 việc.', to: '/me/automation/evening', read: true },
     ],
     connections: { google: true, calendar: true, gmail: false },
     memories: [
+      { ...memory('Thích học nhóm vào tối thứ Năm', 0), purpose: 'Để MIRA gợi ý lịch học nhóm phù hợp', status: 'pending' },
       memory('Chia nhỏ việc giúp bạn đỡ áp lực hơn', 6),
       memory('Hay lo trước buổi thuyết trình', 6),
       memory('Thích học từ vựng vào buổi sáng', 9),
@@ -138,29 +142,29 @@ export const minhData = (): UserData => {
       memory('Tối Chủ nhật thường gọi điện về nhà', 20),
     ],
     tasks: [
-      { id: uid(), title: 'Nộp báo cáo thực tập', due: today, priority: 'Cao', status: 'Cần làm' },
+      { id: uid(), title: 'Nộp báo cáo thực tập', due: today, time: '17:00', priority: 'Cao', status: 'Cần làm' },
       { id: uid(), title: 'Đọc tài liệu môn học', due: today, priority: 'Vừa', status: 'Cần làm' },
       { id: uid(), title: 'Dọn lại ghi chú tuần trước', due: today, priority: 'Thấp', status: 'Cần làm' },
       { id: uid(), title: 'Trả lời mail của nhóm đồ án', due: today, priority: 'Vừa', status: 'Đã xong' },
-      { id: uid(), title: 'Ôn từ vựng tuần 3', due: addDays(-1), priority: 'Thấp', status: 'Cần làm' },
+      { id: leftoverId, title: 'Ôn từ vựng tuần 3', due: addDays(-1), priority: 'Thấp', status: 'Cần làm', source: 'mira' },
       { id: uid(), title: 'Gửi dàn ý cho thầy', due: addDays(-1), priority: 'Cao', status: 'Đã xong' },
       { id: uid(), title: 'Làm slide nhóm', due: addDays(-1), priority: 'Vừa', status: 'Đã xong' },
       { id: uid(), title: 'Chuẩn bị bài thuyết trình đồ án', due: addDays(1), priority: 'Cao', status: 'Đang làm' },
       { id: uid(), title: 'Mua quà sinh nhật cho mẹ', due: addDays(1), priority: 'Vừa', status: 'Cần làm' },
-      { id: uid(), title: 'Viết thư xin học bổng', due: addDays(4), priority: 'Cao', status: 'Cần làm' },
-      { id: uid(), title: 'Đặt vé xe về quê', due: addDays(6), priority: 'Thấp', status: 'Cần làm' },
-      { id: uid(), title: 'Đăng ký câu lạc bộ tiếng Anh', due: addDays(-3), priority: 'Thấp', status: 'Đã huỷ' },
+      { id: uid(), title: 'Viết thư xin học bổng', due: addDays(4), priority: 'Cao', status: 'Cần làm', source: 'mira' },
+      { id: uid(), title: 'Đặt vé xe về quê', due: '', priority: 'Thấp', status: 'Cần làm' },
+      { id: uid(), title: 'Đăng ký câu lạc bộ tiếng Anh', due: addDays(-3), priority: 'Thấp', status: 'Đã hủy' },
     ],
     events: [
       { id: uid(), title: 'Họp nhóm', weekday: new Date().getDay(), date: today, start: '09:00', end: '10:00', source: 'google', recurring: false },
       { id: uid(), title: 'Gặp thầy hướng dẫn', weekday: new Date().getDay(), date: today, start: '16:00', end: '17:00', source: 'google', recurring: false },
-      { id: uid(), title: 'Thực tập', weekday: 2, start: '13:30', end: '17:30', source: 'google', recurring: true },
-      { id: uid(), title: 'Thực tập', weekday: 4, start: '13:30', end: '17:30', source: 'google', recurring: true },
+      { id: uid(), title: 'Thực tập', weekday: 2, start: '13:30', end: '15:30', source: 'google', recurring: true },
+      { id: uid(), title: 'Thực tập', weekday: 4, start: '13:30', end: '15:30', source: 'google', recurring: true },
       { id: uid(), title: 'Tương tác người–máy', weekday: 3, start: '10:00', end: '11:30', source: 'google', recurring: true },
       { id: uid(), title: 'Công nghệ phần mềm', weekday: 5, start: '10:00', end: '11:30', source: 'google', recurring: true },
-      { id: uid(), title: 'Ôn từ vựng', weekday: 1, start: '18:00', end: '19:00', source: 'mira', recurring: true },
-      { id: uid(), title: 'Ôn từ vựng', weekday: 3, start: '18:00', end: '19:00', source: 'mira', recurring: true },
-      { id: uid(), title: 'Chạy bộ', weekday: 6, start: '16:00', end: '17:00', source: 'user', recurring: true },
+      { id: vocabIds[0], title: 'Ôn từ vựng', weekday: 1, start: '18:00', end: '19:00', source: 'mira', recurring: true },
+      { id: vocabIds[1], title: 'Ôn từ vựng', weekday: 3, start: '18:00', end: '19:00', source: 'mira', recurring: true },
+      { id: uid(), title: 'Chạy bộ', weekday: 6, start: '17:30', end: '18:30', source: 'user', recurring: true },
       { id: uid(), title: 'Gọi điện về nhà', weekday: 0, start: '21:00', end: '21:30', source: 'user', recurring: true },
     ],
     notes: [
@@ -178,7 +182,7 @@ export const minhData = (): UserData => {
         createdAt: earlier,
         source: 'user',
       },
-      { id: uid(), title: 'Tóm tắt cuộc họp nhóm đồ án', body: 'An làm giao diện, Bình viết báo cáo, Minh chuẩn bị slide. Hạn nộp bản nháp vào thứ Sáu.', createdAt: addDays(-2), source: 'mira' },
+      { id: noteId, title: 'Tóm tắt cuộc họp nhóm đồ án', body: 'An làm giao diện, Bình viết báo cáo, Minh chuẩn bị slide. Hạn nộp bản nháp vào thứ Sáu.', createdAt: addDays(-3), source: 'mira' },
       { id: uid(), title: 'Từ vựng IELTS chủ đề giáo dục', body: 'curriculum, tuition, scholarship, undergraduate, assignment, plagiarism.', createdAt: addDays(-4), source: 'user' },
       { id: uid(), title: 'Hồ sơ học bổng cần chuẩn bị', body: 'Bảng điểm, thư giới thiệu của thầy, chứng chỉ IELTS và bài luận cá nhân.', createdAt: addDays(-8), source: 'mira' },
     ],
@@ -193,8 +197,8 @@ export const minhData = (): UserData => {
       { id: uid(), title: 'Ngủ trước 23:30', doneDates: [addDays(-2)] },
     ],
     activity: [
-      { id: uid(), at: at(2, 20, 15), text: 'Tạo 2 sự kiện “Ôn từ vựng” lặp hằng tuần', permission: 'Google Calendar: tạo sự kiện' },
-      { id: uid(), at: at(5, 9, 40), text: 'Thêm “Gặp thầy hướng dẫn” vào lịch', permission: 'Google Calendar: tạo sự kiện' },
+      { id: uid(), at: at(2, 20, 15), text: 'Tạo 2 sự kiện “Ôn từ vựng” lặp hằng tuần', permission: 'Google Calendar', undo: { kind: 'events', ids: vocabIds } },
+      { id: uid(), at: at(3, 10, 5), text: 'Tạo ghi chú “Tóm tắt cuộc họp nhóm đồ án”', permission: 'Trong MIRA', undo: { kind: 'note', noteId } },
     ],
     conversations: [
       pastChat('Tóm tắt họp nhóm đồ án', 2, [
@@ -228,5 +232,6 @@ export const demoAccount = (): Account => ({
   email: DEMO_EMAIL,
   password: DEMO_PASSWORD,
   interests: 'đọc sách',
+  welcomed: true,
   data: minhData(),
 })

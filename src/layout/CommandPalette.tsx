@@ -1,5 +1,5 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { Bookmark, Calendar, CornerDownLeft, ListChecks, MessageCircle, MoonStar, Plug, Plus, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, Bookmark, Calendar, CornerDownLeft, History, House, ListChecks, MessageCircle, MoonStar, Plug, Plus, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { selectConversation } from '../features/chat/engine'
@@ -15,7 +15,7 @@ interface Command {
   run: () => void
 }
 
-// Tìm không dấu: gõ "tu dong" vẫn ra "Tự động hoá".
+// Tìm không dấu: gõ "tu dong" vẫn ra "Tự động hóa".
 const fold = (value: string) =>
   value
     .normalize('NFD')
@@ -24,15 +24,17 @@ const fold = (value: string) =>
     .toLowerCase()
 
 const PAGES: Array<[string, string, LucideIcon]> = [
-  ['Hôm nay', '/today', Sun],
+  ['Trang chủ', '/', House],
+  ['Thông báo', '/notifications', Bell],
   ['Trí nhớ', '/memory', Bookmark],
   ['Việc', '/space/tasks', ListChecks],
   ['Lịch', '/space/calendar', Calendar],
   ['Ghi chú', '/space/notes', StickyNote],
   ['Mục tiêu và thói quen', '/space/goals', Target],
-  ['Tự động hoá', '/automation', Zap],
-  ['Kết nối & quyền', '/connections', Plug],
-  ['Cài đặt', '/settings', Settings],
+  ['Tự động hóa', '/me/automation', Zap],
+  ['Kết nối & quyền', '/me/connections', Plug],
+  ['Nhật ký', '/me/activity', History],
+  ['Cài đặt', '/me/settings', Settings],
 ]
 
 const LIMIT_PER_GROUP = 5
@@ -76,13 +78,13 @@ export function CommandPalette() {
         icon: Plus,
         run: () => {
           selectConversation(null)
-          navigate('/')
+          navigate('/chat/thread')
         },
       },
       { id: 'theme', group: 'Thao tác', label: dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối', icon: dark ? Sun : MoonStar, run: () => setTheme(dark ? 'light' : 'dark') },
       ...PAGES.map(([label, path, icon]) => ({ id: path, group: 'Đi đến', label, icon, run: go(path) })),
       ...conversations
-        .filter((c) => !c.temporary && c.messages.length > 0)
+        .filter((c) => !c.temporary && c.messages.some((message) => message.role === 'user'))
         .map((c) => ({
           id: `chat-${c.id}`,
           group: 'Cuộc trò chuyện',
@@ -90,7 +92,7 @@ export function CommandPalette() {
           icon: MessageCircle,
           run: () => {
             selectConversation(c.id)
-            navigate('/')
+            navigate('/chat/thread')
           },
         })),
       ...tasks.map((task) => ({ id: `task-${task.id}`, group: 'Việc', label: task.title, icon: ListChecks, run: go('/space/tasks') })),
