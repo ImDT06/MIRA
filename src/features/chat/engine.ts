@@ -78,13 +78,11 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
     if (message) {
       message.card = reply.card
       message.status = 'done'
+      message.usedMemoryIds = reply.usedMemoryIds
     }
     current.ctx = { ...current.ctx, ...reply.ctx }
     if (reply.card?.kind === 'email') current.ctx.emailMessageId = messageId
     current.updatedAt = addDays(0)
-    for (const id of reply.usedMemoryIds ?? []) {
-      if (!current.usedMemoryIds.includes(id)) current.usedMemoryIds.push(id)
-    }
     reply.effect?.(data, current)
   })
   if (running === control) running = null
@@ -97,11 +95,11 @@ const newConversation = (temporary: boolean): Conversation => ({
   temporary,
   messages: [],
   ctx: {},
-  usedMemoryIds: [],
 })
 
+// Trò chuyện tạm thời và cuộc trò chuyện chưa có tin nào của người dùng không được giữ lại.
 const dropTemporary = (data: UserData) => {
-  data.conversations = data.conversations.filter((c) => !c.temporary)
+  data.conversations = data.conversations.filter((c) => !c.temporary && c.messages.some((message) => message.role === 'user'))
 }
 
 export const selectConversation = (id: string | null) => {
@@ -126,6 +124,27 @@ export const setTemporaryChat = (enabled: boolean) => {
   })
 }
 
+// “Nói với MIRA” trên banner chậm lại: MIRA hỏi thăm trước, chưa nhắc tới việc (F6).
+export const startCareChat = () => {
+  selectConversation(null)
+  const conversation = newConversation(false)
+  conversation.messages.push({
+    id: uid(),
+    role: 'mira',
+    status: 'done',
+    text: 'Mình ở đây với bạn. Hôm nay bạn thấy trong người thế nào?\n\nBạn kể một chút cũng được, còn nếu chỉ muốn nghỉ thì mình cũng hiểu.',
+  })
+  updateData((data) => {
+    data.conversations.push(conversation)
+    data.activeConversationId = conversation.id
+  })
+}
+
+export const startChat = (text?: string) => {
+  selectConversation(null)
+  if (text) sendMessage(text)
+}
+
 export const sendMessage = (text: string, attachments: Attachment[] = []) => {
   const trimmed = text.trim()
   if ((!trimmed && attachments.length === 0) || running) return
@@ -145,7 +164,7 @@ export const sendMessage = (text: string, attachments: Attachment[] = []) => {
   updateData((data) => {
     const conversation = findConversation(data, id)
     if (!conversation) return
-    if (!conversation.temporary && conversation.messages.length === 0) conversation.title = (trimmed || attachments[0].name).slice(0, 48)
+    if (!conversation.temporary && !conversation.messages.some((message) => message.role === 'user')) conversation.title = (trimmed || attachments[0].name).slice(0, 48)
     conversation.messages.push({ id: uid(), role: 'user', text: trimmed, status: 'done', attachments: attachments.length ? attachments : undefined })
   })
   void runReply(id, trimmed, ctxBefore, attachments)
@@ -168,7 +187,7 @@ export const deleteConversation = (id: string) => {
     data.conversations = data.conversations.filter((c) => c.id !== id)
     if (wasActive) data.activeConversationId = null
   })
-  toast('Đã xoá cuộc trò chuyện', () =>
+  toast('Đã xóa cuộc trò chuyện', () =>
     updateData((data) => {
       data.conversations.splice(index, 0, removed)
     }),
@@ -180,7 +199,7 @@ export const regenerate = (conversationId: string, messageId: string, editedText
   if (running) return
   const conversation = findConversation(getData(), conversationId)
   const index = conversation?.messages.findIndex((message) => message.id === messageId) ?? -1
-  if (!conversation || index < 1) return
+  if (!conversation || index < 1 || conversation.messages[index - 1].role !== 'user') return
   const target = conversation.messages[index]
   const userMessage = conversation.messages[index - 1]
   const userText = editedText ?? userMessage.text

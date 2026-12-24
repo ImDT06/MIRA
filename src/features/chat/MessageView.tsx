@@ -1,37 +1,74 @@
-import { Check, CircleAlert, Copy, LoaderCircle, Pencil, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useState } from 'react'
+import { Bookmark, Check, CircleAlert, Copy, LoaderCircle, Pencil, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { LogoMark } from '../../components/Logo'
-import { Button, IconButton } from '../../components/ui/Button'
+import { Button } from '../../components/ui/Button'
+import { RowMenu, type RowMenuItem } from '../../components/ui/RowMenu'
 import { cn } from '../../lib/utils'
 import { useApp } from '../../store/useApp'
 import { toast } from '../../store/useToast'
 import type { Card, Message } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
-import { plainText, RichText } from './RichText'
 import { CardView } from './Cards'
 import { findConversation, regenerate } from './engine'
+import { plainText, RichText } from './RichText'
 
-export const isSettled = (card?: Card) =>
-  card &&
-  ((card.kind === 'memory' && (card.state === 'saved' || card.state === 'dismissed' || card.state === 'deleted')) ||
-    (card.kind === 'email' && card.state === 'sent') ||
-    (card.kind !== 'memory' && card.kind !== 'email' && card.state === 'done'))
+export const isSettled = (card?: Card) => card && card.state !== 'draft' && card.state !== 'proposed' && card.state !== 'editing' && card.state !== 'cancelled' && card.state !== 'failed'
 
 interface MessageViewProps {
   message: Message
   conversationId: string
-  latest: boolean
   busy: boolean
+  // Chỉ câu trả lời mới nhất và tin nhắn ngay trước nó mới tạo lại hoặc sửa được.
+  regenerable: boolean
   editable: boolean
   nextMessageId?: string
   onRequest: (messageId: string) => void
+  onShowMemories: (ids: string[]) => void
+}
+
+const copy = (text: string) => {
+  void navigator.clipboard?.writeText(text)
+  toast('Đã sao chép tin nhắn')
+}
+
+// Nhấn giữ (hoặc chuột phải) tin nhắn để mở menu; bàn phím và chuột có thêm nút “…”.
+function WithMenu({ items, align, children }: { items: RowMenuItem[]; align: 'start' | 'end'; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const cancel = () => clearTimeout(timer.current)
+  return (
+    <div className={cn('group flex max-w-full items-center gap-1', align === 'end' && 'flex-row-reverse')}>
+      <div
+        className="min-w-0 [@media(hover:none)]:select-none"
+        onPointerDown={(event) => {
+          if (event.pointerType === 'touch') timer.current = setTimeout(() => setOpen(true), 450)
+        }}
+        onPointerUp={cancel}
+        onPointerMove={cancel}
+        onPointerCancel={cancel}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          setOpen(true)
+        }}
+      >
+        {children}
+      </div>
+      <RowMenu
+        label="Thao tác với tin nhắn"
+        open={open}
+        onOpenChange={setOpen}
+        align={align}
+        items={items}
+        triggerClassName={cn('opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:pointer-events-none [@media(hover:none)]:-mx-11')}
+      />
+    </div>
+  )
 }
 
 function UserMessage({ message, conversationId, editable, nextMessageId }: Pick<MessageViewProps, 'message' | 'conversationId' | 'editable' | 'nextMessageId'>) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(message.text)
+  const [draft, setDraft] = useState<string | null>(null)
 
-  if (editing) {
+  if (draft !== null) {
     return (
       <div className="ml-auto w-full max-w-[80%]">
         <label htmlFor={`edit-${message.id}`} className="sr-only">
@@ -46,14 +83,14 @@ function UserMessage({ message, conversationId, editable, nextMessageId }: Pick<
           className="t-body block w-full resize-y rounded-card border-2 border-accent bg-bg-surface px-4 py-2.5"
         />
         <div className="mt-2 flex justify-end gap-2">
-          <Button variant="secondary" small onClick={() => setEditing(false)}>
-            Huỷ
+          <Button variant="secondary" small onClick={() => setDraft(null)}>
+            Hủy
           </Button>
           <Button
             small
             disabled={!draft.trim()}
             onClick={() => {
-              setEditing(false)
+              setDraft(null)
               if (nextMessageId) regenerate(conversationId, nextMessageId, draft.trim())
             }}
           >
@@ -65,47 +102,33 @@ function UserMessage({ message, conversationId, editable, nextMessageId }: Pick<
   }
 
   return (
-    <div className="message-in group relative flex flex-col items-end gap-1">
+    <div className="message-in flex flex-col items-end gap-2">
       {message.attachments && <AttachmentChips items={message.attachments} />}
-      {message.text && <p className="t-body max-w-[80%] whitespace-pre-line break-words rounded-[20px] bg-bg-muted px-4 py-2.5">{message.text}</p>}
       {message.text && (
-        <div className="-mr-3 flex opacity-0 transition-opacity duration-150 ease-out focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:top-full [@media(hover:none)]:-my-1 [@media(hover:none)]:opacity-100">
-          <IconButton
-            label="Sao chép tin nhắn"
-            onClick={() => {
-              void navigator.clipboard?.writeText(message.text)
-              toast('Đã sao chép')
-            }}
+        <div className="flex w-full max-w-[80%] justify-end">
+          <WithMenu
+            align="end"
+            items={[
+              { label: 'Sao chép', icon: Copy, onSelect: () => copy(message.text) },
+              ...(editable ? [{ label: 'Sửa rồi gửi lại', icon: Pencil, onSelect: () => setDraft(message.text) }] : []),
+            ]}
           >
-            <Copy size={16} />
-          </IconButton>
-          {editable && (
-            <IconButton
-              label="Sửa tin nhắn"
-              onClick={() => {
-                setDraft(message.text)
-                setEditing(true)
-              }}
-            >
-              <Pencil size={16} />
-            </IconButton>
-          )}
+            <p className="t-body whitespace-pre-line break-words rounded-[20px] bg-primary px-4 py-2.5 text-on-primary">{message.text}</p>
+          </WithMenu>
         </div>
       )}
     </div>
   )
 }
 
-export function MessageView({ message, conversationId, latest, busy, editable, nextMessageId, onRequest }: MessageViewProps) {
+export function MessageView({ message, conversationId, busy, regenerable, editable, nextMessageId, onRequest, onShowMemories }: MessageViewProps) {
   const update = useApp((state) => state.update)
 
-  if (message.role === 'user') {
-    return <UserMessage message={message} conversationId={conversationId} editable={editable} nextMessageId={nextMessageId} />
-  }
+  if (message.role === 'user') return <UserMessage message={message} conversationId={conversationId} editable={editable} nextMessageId={nextMessageId} />
 
   const streaming = message.status === 'streaming'
-  const finished = message.status === 'done'
   const target = { conversationId, messageId: message.id }
+  const memoryCount = message.usedMemoryIds?.length ?? 0
 
   const setFeedback = (value: 'up' | 'down') =>
     update((data) => {
@@ -113,96 +136,81 @@ export function MessageView({ message, conversationId, latest, busy, editable, n
       if (item) item.feedback = item.feedback === value ? undefined : value
     })
 
+  const menu: RowMenuItem[] = [
+    { label: 'Sao chép', icon: Copy, onSelect: () => copy(plainText(message.text)) },
+    { label: message.feedback === 'up' ? 'Bỏ đánh giá hữu ích' : 'Hữu ích', icon: ThumbsUp, onSelect: () => setFeedback('up') },
+    { label: message.feedback === 'down' ? 'Bỏ đánh giá chưa ổn' : 'Chưa ổn', icon: ThumbsDown, onSelect: () => setFeedback('down') },
+    ...(regenerable ? [{ label: 'Tạo lại', icon: RefreshCw, onSelect: () => regenerate(conversationId, message.id) }] : []),
+  ]
+
   return (
-    <div className="message-in group relative flex gap-2">
-      <span role="img" aria-label="MIRA" className="shrink-0">
+    <div className="message-in flex items-start gap-2">
+      <span role="img" aria-label="MIRA" className="mt-1 shrink-0">
         <LogoMark size={28} />
       </span>
-      <div className="flex min-w-0 max-w-[calc(100%-36px)] flex-1 flex-col items-start gap-2">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         {message.tool && (streaming || message.tool.finished) && (
-          <span className="t-caption inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-accent-strong">
-            {message.tool.finished ? (
-              <Check size={16} aria-hidden="true" />
-            ) : (
-              <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-            )}
+          <Chip tone={message.tool.finished ? 'success' : 'accent'}>
+            {message.tool.finished ? <Check size={14} aria-hidden="true" /> : <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
             {message.tool.finished ? message.tool.done : message.tool.running}
-          </span>
+          </Chip>
         )}
 
-        {message.text ? (
-          <RichText text={message.text} live={streaming} />
-        ) : (
-          streaming &&
-          !message.tool && (
-            <span className="inline-flex h-7 items-center gap-1" role="status" aria-label="MIRA đang trả lời">
-              {[0, 200, 400].map((delay) => (
-                <span key={delay} className="typing-dot size-2 rounded-full bg-text-secondary" style={{ animationDelay: `${delay}ms` }} />
-              ))}
-            </span>
-          )
+        {(message.text || (streaming && !message.tool)) && (
+          <div className="max-w-[88%]">
+            <WithMenu align="start" items={menu}>
+              <div className="rounded-[20px] border border-border-default bg-bg-surface px-4 py-2.5">
+                {message.text ? (
+                  <RichText text={message.text} live={streaming} />
+                ) : (
+                  <span className="inline-flex h-5 items-center gap-1" role="status" aria-label="MIRA đang trả lời">
+                    {[0, 200, 400].map((delay) => (
+                      <span key={delay} className="typing-dot size-2 rounded-full bg-text-secondary" style={{ animationDelay: `${delay}ms` }} />
+                    ))}
+                  </span>
+                )}
+              </div>
+            </WithMenu>
+          </div>
         )}
 
         {message.status === 'stopped' && <p className="t-caption text-text-secondary">Đã dừng</p>}
         {message.status === 'error' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="t-caption flex items-center gap-1 text-danger">
-              <CircleAlert size={16} aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2" role="alert">
+            <p className="t-small flex items-center gap-1.5 text-danger">
+              <CircleAlert size={18} className="shrink-0" aria-hidden="true" />
               Mất kết nối nên mình chưa trả lời xong.
             </p>
             <Button variant="secondary" small disabled={busy} onClick={() => regenerate(conversationId, message.id)}>
-              <RefreshCw size={20} />
+              <RefreshCw size={18} />
               Thử lại
             </Button>
           </div>
         )}
 
         {message.card && (
-          <div className="w-full max-w-[520px]">
+          <div className="w-full max-w-[480px]">
             <CardView card={message.card} target={target} onRequest={() => onRequest(message.id)} />
           </div>
         )}
 
-        {finished && (
-          <div
-            className={cn(
-              '-ml-3 flex transition-opacity duration-150 ease-out',
-              latest ? '-my-1' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:hover)]:absolute [@media(hover:hover)]:left-9 [@media(hover:hover)]:top-full [@media(hover:none)]:-my-1 [@media(hover:none)]:opacity-100',
-            )}
+        {memoryCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onShowMemories(message.usedMemoryIds ?? [])}
+            className="t-caption relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 font-semibold text-accent-strong before:absolute before:-inset-y-1.5 before:inset-x-0 hover:underline"
           >
-            <IconButton
-              label="Sao chép"
-              onClick={() => {
-                void navigator.clipboard?.writeText(plainText(message.text))
-                toast('Đã sao chép')
-              }}
-            >
-              <Copy size={16} />
-            </IconButton>
-            <IconButton
-              label="Thích"
-              aria-pressed={message.feedback === 'up'}
-              tone={message.feedback === 'up' ? 'active' : 'default'}
-              onClick={() => setFeedback('up')}
-            >
-              <ThumbsUp size={16} />
-            </IconButton>
-            <IconButton
-              label="Không thích"
-              aria-pressed={message.feedback === 'down'}
-              tone={message.feedback === 'down' ? 'active' : 'default'}
-              onClick={() => setFeedback('down')}
-            >
-              <ThumbsDown size={16} />
-            </IconButton>
-            {latest && !busy && !isSettled(message.card) && (
-              <IconButton label="Tạo lại" onClick={() => regenerate(conversationId, message.id)}>
-                <RefreshCw size={16} />
-              </IconButton>
-            )}
-          </div>
+            <Bookmark size={14} aria-hidden="true" />
+            Dùng {memoryCount} ký ức
+          </button>
         )}
       </div>
     </div>
   )
 }
+
+const Chip = ({ tone, children }: { tone: 'success' | 'accent'; children: ReactNode }) => (
+  <span role="status" className={cn('t-caption inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 font-semibold', tone === 'success' ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent-strong')}>
+    {children}
+  </span>
+)

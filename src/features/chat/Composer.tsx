@@ -1,14 +1,14 @@
-import { FileText, HardDrive, Image, Mic, Plus, Send, Square } from 'lucide-react'
+import { ArrowUp, FileText, HardDrive, Image, Plus, Square } from 'lucide-react'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { IconButton } from '../../components/ui/Button'
 import { FieldError } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
-import { sleep } from '../../lib/utils'
+import { useSim } from '../../store/useSim'
 import type { Attachment } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
 import { ACCEPT_FILES, ACCEPT_IMAGES, prepareFiles } from './attachments'
 import { sendMessage, stopReply } from './engine'
-import { SUGGESTIONS } from './script'
+import { HoldMic } from './HoldMic'
 
 export interface ComposerHandle {
   addFiles: (files: File[]) => void
@@ -46,6 +46,8 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
 
   useImperativeHandle(ref, () => ({ addFiles: (files) => void addFiles(files) }))
 
+  useEffect(() => () => useSim.getState().set({ typing: false }), [])
+
   const canSend = !busy && (text.trim().length > 0 || attachments.length > 0)
 
   const submit = () => {
@@ -54,15 +56,6 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
     setText('')
     setAttachments([])
     setErrors([])
-  }
-
-  // Bản demo mô phỏng giọng nói bằng một câu có sẵn, không dùng micro thật.
-  const listen = async () => {
-    setListening(true)
-    await sleep(1500)
-    setListening(false)
-    setText(SUGGESTIONS[0].prompt)
-    inputRef.current?.focus()
   }
 
   const pickerProps = {
@@ -77,40 +70,13 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
 
   return (
     <div>
-      <div className="rounded-[20px] border border-border-default bg-bg-surface p-2 shadow-card transition-[border-color,box-shadow] duration-150 ease-out hover:border-text-secondary focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
-        {attachments.length > 0 && (
-          <div className="px-1 pb-2 pt-1">
-            <AttachmentChips items={attachments} onRemove={(id) => setAttachments((current) => current.filter((item) => item.id !== id))} />
-          </div>
-        )}
-        <label htmlFor="chat-input" className="sr-only">
-          Nhắn cho MIRA
-        </label>
-        <textarea
-          id="chat-input"
-          ref={inputRef}
-          rows={1}
-          autoFocus={autoFocus}
-          value={text}
-          placeholder={listening ? 'Mình đang nghe…' : 'Nhắn cho MIRA…'}
-          className="t-body block w-full resize-none bg-transparent px-2 py-2 placeholder:text-text-secondary"
-          onChange={(event) => setText(event.target.value)}
-          onPaste={(event) => {
-            const files = [...event.clipboardData.files]
-            if (files.length) {
-              event.preventDefault()
-              void addFiles(files)
-            }
-          }}
-          onKeyDown={(event) => {
-            // Không gửi khi bộ gõ tiếng Việt đang ghép dấu.
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              submit()
-            }
-          }}
-        />
-        <div className="flex items-center gap-1">
+      {attachments.length > 0 && (
+        <div className="pb-2">
+          <AttachmentChips items={attachments} onRemove={(id) => setAttachments((current) => current.filter((item) => item.id !== id))} />
+        </div>
+      )}
+      <div className="flex items-end gap-2">
+        <div className="flex min-w-0 flex-1 items-end rounded-[24px] border border-border-default bg-bg-surface shadow-card transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
           <RowMenu
             label="Thêm ảnh hoặc tệp"
             icon={Plus}
@@ -124,20 +90,48 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
           />
           <input ref={imagePicker} accept={ACCEPT_IMAGES} aria-label="Chọn ảnh" {...pickerProps} />
           <input ref={filePicker} accept={ACCEPT_FILES} aria-label="Chọn tệp" {...pickerProps} />
-          <div className="ml-auto flex gap-1">
-            <IconButton label={listening ? 'Đang nghe' : 'Nói'} disabled={listening || busy} tone={listening ? 'active' : 'default'} onClick={listen}>
-              <Mic size={20} />
+          <label htmlFor="chat-input" className="sr-only">
+            Nhắn cho MIRA
+          </label>
+          <textarea
+            id="chat-input"
+            ref={inputRef}
+            rows={1}
+            autoFocus={autoFocus}
+            value={text}
+            placeholder={listening ? 'Mình đang nghe…' : 'Nhắn cho MIRA…'}
+            className="t-body my-3 block min-h-[1.375rem] min-w-0 flex-1 resize-none bg-transparent placeholder:text-text-secondary"
+            onFocus={() => useSim.getState().set({ typing: true })}
+            onBlur={() => useSim.getState().set({ typing: false })}
+            onChange={(event) => setText(event.target.value)}
+            onPaste={(event) => {
+              const files = [...event.clipboardData.files]
+              if (files.length) {
+                event.preventDefault()
+                void addFiles(files)
+              }
+            }}
+            onKeyDown={(event) => {
+              // Không gửi khi bộ gõ tiếng Việt đang ghép dấu.
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                submit()
+              }
+            }}
+          />
+          <HoldMic onListening={setListening} onText={setText} />
+        </div>
+        {/* Giữ focus ở ô nhập khi bấm gửi để bàn phím và thanh tab không nhảy. */}
+        <div className="pb-px" onMouseDown={(event) => event.preventDefault()}>
+          {busy ? (
+            <IconButton label="Dừng trả lời" tone="solid" className="size-12" onClick={stopReply}>
+              <Square size={18} />
             </IconButton>
-            {busy ? (
-              <IconButton label="Dừng trả lời" tone="solid" onClick={stopReply}>
-                <Square size={20} />
-              </IconButton>
-            ) : (
-              <IconButton label="Gửi" disabled={!canSend} tone="solid" onClick={submit}>
-                <Send size={20} />
-              </IconButton>
-            )}
-          </div>
+          ) : (
+            <IconButton label="Gửi" disabled={!canSend} tone="solid" className="size-12" onClick={submit}>
+              <ArrowUp size={22} />
+            </IconButton>
+          )}
         </div>
       </div>
       {errors.map((error) => (

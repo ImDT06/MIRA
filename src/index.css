@@ -1,60 +1,80 @@
 @import "tailwindcss";
 
-/* Token màu cho Sáng và Tối. */
+/* Bảng màu theo D2.2. Mỗi token giữ nguyên vai trò ở Sáng và Tối, chỉ đổi giá trị. */
 :root {
   color-scheme: light;
-  --bg-default: #f7f7f8;
+  --bg-default: #f7f6f2;
   --bg-surface: #ffffff;
-  --bg-muted: #efeff1;
-  --primary: #1c1c22;
+  --bg-muted: #e9e8e4;
+  --primary: #1f2a44;
+  --primary-pressed: #2e3a5c;
   --on-primary: #ffffff;
-  --accent: #5e52b8;
-  --accent-strong: #463c96;
-  --accent-soft: #eeecfa;
-  --text-primary: #1c1c22;
-  --text-secondary: #62626d;
-  --border-default: #e2e2e6;
-  --border-divider: #eeeef0;
-  --success: #2f6b4f;
-  --success-soft: #e3f1ea;
-  --warning: #8a5300;
-  --warning-soft: #fdf1de;
-  --danger: #a23b3b;
-  --danger-soft: #fbe7e4;
-  --overlay: rgb(24 24 27 / 0.42);
-  --brief-bg: #1f1d2e;
+  --navy-700: #3a4766;
+  --navy-soft: #dce1ec;
+  --accent: #5e55b8;
+  --accent-icon: #8e86d9;
+  --accent-deco: #ddd9f7;
+  --accent-soft: #eceafb;
+  --accent-strong: #1f2a44;
+  --text-primary: #1f2a44;
+  --text-secondary: #5f6673;
+  --border-default: #e4e2dc;
+  --success: #256b4d;
+  --success-soft: #e3f2ea;
+  --warning: #8a6412;
+  --warning-soft: #fbf0d4;
+  --danger: #b3261e;
+  --danger-soft: #fbe3e1;
+  --disabled-bg: #e9e8e4;
+  --disabled-text: #8a8f99;
+  --overlay: rgb(31 42 68 / 0.45);
+  --brief-bg: #1f2a44;
+  --brief-border: transparent;
   --brief-text: #ffffff;
-  --brief-muted: #c4c3d2;
-  --card-shadow: 0 1px 2px rgb(24 24 27 / 0.05), 0 1px 4px rgb(24 24 27 / 0.03);
-  --hover-shadow: 0 6px 18px rgb(24 24 27 / 0.11);
+  --brief-muted: #d5d9e3;
+  --brief-overline: #ddd9f7;
+  --brief-button: #3a4766;
+  --snack-bg: #1f2a44;
+  --snack-text: #ffffff;
+  --card-shadow: 0 1px 3px rgb(31 42 68 / 0.06);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-default: #111113;
-  --bg-surface: #1a1a1e;
-  --bg-muted: #27272c;
-  --primary: #ededf0;
-  --on-primary: #111113;
-  --accent: #a096f2;
-  --accent-strong: #c4bdf8;
-  --accent-soft: #2a2745;
-  --text-primary: #ededf0;
-  --text-secondary: #a1a1aa;
-  --border-default: #303036;
-  --border-divider: #242428;
-  --success: #6cc59a;
-  --warning: #f0b866;
-  --danger: #f08a8a;
-  --success-soft: #1d3a2e;
-  --warning-soft: #3d2e14;
-  --danger-soft: #43222a;
-  --overlay: rgb(0 0 0 / 0.6);
-  --brief-bg: #232136;
-  --brief-text: #f1f0f7;
-  --brief-muted: #aeadc2;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --hover-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+  --bg-default: #12172a;
+  --bg-surface: #1c2238;
+  --bg-muted: #2c3350;
+  --primary: #b8b2e8;
+  --primary-pressed: #ddd9f7;
+  --on-primary: #12172a;
+  --navy-700: #d5d9e3;
+  --navy-soft: #2c3350;
+  --accent: #b8b2e8;
+  --accent-icon: #8e86d9;
+  --accent-deco: #3a4766;
+  --accent-soft: #2a2550;
+  --accent-strong: #eceef3;
+  --text-primary: #eceef3;
+  --text-secondary: #a3aab8;
+  --border-default: #2c3350;
+  --success: #7bd0a6;
+  --success-soft: #173528;
+  --warning: #f2c46b;
+  --warning-soft: #3a2f14;
+  --danger: #f2a49e;
+  --danger-soft: #3b1a1a;
+  --disabled-bg: #2c3350;
+  --disabled-text: #8a8f99;
+  --overlay: rgb(0 0 0 / 0.45);
+  --brief-bg: #1c2238;
+  --brief-border: #2c3350;
+  --brief-text: #eceef3;
+  --brief-muted: #d5d9e3;
+  --brief-overline: #b8b2e8;
+  --brief-button: #3a4766;
+  --snack-bg: #3a4766;
+  --snack-text: #ffffff;
+  --card-shadow: none;
 }
 
 @theme inline {
@@ -63,119 +83,123 @@
   --color-bg-surface: var(--bg-surface);
   --color-bg-muted: var(--bg-muted);
   --color-primary: var(--primary);
+  --color-primary-pressed: var(--primary-pressed);
   --color-on-primary: var(--on-primary);
+  --color-navy-700: var(--navy-700);
+  --color-navy-soft: var(--navy-soft);
   --color-accent: var(--accent);
+  --color-accent-icon: var(--accent-icon);
+  --color-accent-deco: var(--accent-deco);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-border-default: var(--border-default);
-  --color-border-divider: var(--border-divider);
+  --color-border-divider: var(--border-default);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-disabled-bg: var(--disabled-bg);
+  --color-disabled-text: var(--disabled-text);
   --color-overlay: var(--overlay);
   --color-brief-bg: var(--brief-bg);
+  --color-brief-border: var(--brief-border);
   --color-brief-text: var(--brief-text);
   --color-brief-muted: var(--brief-muted);
+  --color-brief-overline: var(--brief-overline);
+  --color-brief-button: var(--brief-button);
+  --color-snack-bg: var(--snack-bg);
+  --color-snack-text: var(--snack-text);
 
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Be Vietnam Pro", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
 
+  /* Thẻ 18, sheet 24; nút, chip, ô nhập bo tròn hoàn toàn (D2.1.1). */
   --radius-tag: 8px;
   --radius-ctl: 12px;
-  --radius-card: 16px;
+  --radius-card: 18px;
   --radius-dlg: 24px;
-  --shadow-float: 0 12px 32px rgb(24 24 27 / 0.16), 0 0 0 1px rgb(24 24 27 / 0.04);
+  --shadow-float: 0 12px 32px rgb(18 23 42 / 0.18);
   --shadow-card: var(--card-shadow);
-  --shadow-hover: var(--hover-shadow);
 }
 
-/* Thang chữ gọn, nhẹ: tiêu đề 600 với tracking âm, nội dung 400, điều khiển 500. */
+/* Dùng rem (16 px = 1rem) để chữ phóng theo cài đặt cỡ chữ của người dùng, tối đa 200%.
+   Thang chữ theo D2.3; không đặt cỡ nào ngoài thang này. */
+@utility t-display {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+}
 @utility t-h1 {
-  font-size: 26px;
-  line-height: 34px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  @media (max-width: 767.98px) {
-    font-size: 24px;
-    line-height: 32px;
-  }
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
 }
 @utility t-h2 {
-  font-size: 22px;
-  line-height: 30px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  @media (max-width: 767.98px) {
-    font-size: 20px;
-    line-height: 28px;
-  }
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  font-weight: 700;
 }
-@utility t-h3 {
-  font-size: 17px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-@utility t-h4 {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-}
-@utility t-h5 {
-  font-size: 15px;
-  line-height: 22px;
+@utility t-title {
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 600;
 }
 @utility t-body {
-  font-size: 15px;
-  line-height: 24px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 400;
 }
 @utility t-small {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 400;
-}
-@utility t-caption {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-}
-@utility t-overline {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
 }
 @utility t-button {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+@utility t-caption {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+@utility t-overline {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+@utility t-tab {
+  /* Năm tab chia đều màn hẹp nên nhãn chỉ phóng tới 14 px, như cách iOS xử lý thanh tab. */
+  font-size: min(0.6875rem, 14px);
+  line-height: 1.25;
   font-weight: 500;
 }
 
 /* Phản hồi khi nhấn, dùng cho mọi nút. */
 @utility press {
-  transition-property: background-color, border-color, color, box-shadow, translate, scale, opacity;
+  transition-property: background-color, border-color, color, opacity, scale;
   transition-duration: 150ms;
   transition-timing-function: ease-out;
   &:active:not(:disabled) {
     scale: 0.97;
   }
 }
-/* Nhấc nhẹ khi hover, chỉ dùng cho thứ bấm được cả khối (thẻ ghi chú, gợi ý). */
-@utility lift {
-  transition-property: background-color, border-color, color, box-shadow, translate, scale;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    &:hover {
-      translate: 0 -2px;
-      box-shadow: var(--hover-shadow);
-    }
+
+/* Khoảng trống phía dưới cho thành phần nổi: thanh tab 54 px chỉ có trên điện thoại. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar: calc(54px + var(--safe-bottom));
+}
+@media (min-width: 768px) {
+  :root {
+    --tabbar: 0px;
   }
 }
 
@@ -190,8 +214,7 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 15px;
-    line-height: 24px;
-    font-feature-settings: "cv11", "ss03";
+    line-height: 22px;
     -webkit-font-smoothing: antialiased;
   }
   /* iOS tự phóng to khi focus ô nhập dưới 16 px. */
@@ -199,7 +222,7 @@
     input,
     textarea,
     select {
-      font-size: 16px !important;
+      font-size: 1rem !important;
     }
   }
   button:not(:disabled),
@@ -244,20 +267,30 @@
     transform: scale(0.98);
   }
 }
-@keyframes drawer-in {
+@keyframes bottom-in {
   from {
-    transform: translateX(-100%);
+    transform: translateY(100%);
   }
 }
-@keyframes drawer-out {
+@keyframes bottom-out {
   to {
-    transform: translateX(-100%);
+    transform: translateY(100%);
   }
 }
-@keyframes toast-in {
+@keyframes side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes side-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes snack-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(16px);
   }
 }
 @keyframes check-pop {
@@ -285,10 +318,25 @@
   animation: fade-out 200ms ease-out;
 }
 .page-enter {
-  animation: rise-in 220ms ease-out;
+  animation: fade-in 180ms ease-out;
 }
 .message-in {
   animation: rise-in 200ms ease-out;
+}
+/* Bottom sheet trượt lên 250 ms trên điện thoại; màn rộng là hộp giữa màn hình. */
+.bottom-sheet[data-state="open"] {
+  animation: bottom-in 250ms ease-out;
+}
+.bottom-sheet[data-state="closed"] {
+  animation: bottom-out 200ms ease-in;
+}
+@media (min-width: 768px) {
+  .bottom-sheet[data-state="open"] {
+    animation: dialog-in 200ms ease-out;
+  }
+  .bottom-sheet[data-state="closed"] {
+    animation: dialog-out 150ms ease-in;
+  }
 }
 .dialog-pop[data-state="open"] {
   animation: dialog-in 200ms ease-out;
@@ -296,21 +344,11 @@
 .dialog-pop[data-state="closed"] {
   animation: dialog-out 150ms ease-in;
 }
-@keyframes sheet-in {
-  from {
-    transform: translateX(100%);
-  }
+.side-sheet[data-state="open"] {
+  animation: side-in 220ms ease-out;
 }
-@keyframes sheet-out {
-  to {
-    transform: translateX(100%);
-  }
-}
-.sheet[data-state="open"] {
-  animation: sheet-in 220ms ease-out;
-}
-.sheet[data-state="closed"] {
-  animation: sheet-out 180ms ease-in;
+.side-sheet[data-state="closed"] {
+  animation: side-out 180ms ease-in;
 }
 .pop {
   transform-origin: var(--radix-popover-content-transform-origin);
@@ -321,14 +359,8 @@
 .pop[data-state="closed"] {
   animation: dialog-out 100ms ease-in;
 }
-.drawer[data-state="open"] {
-  animation: drawer-in 220ms ease-out;
-}
-.drawer[data-state="closed"] {
-  animation: drawer-out 180ms ease-in;
-}
-.toast-in {
-  animation: toast-in 200ms ease-out;
+.snack-in {
+  animation: snack-in 250ms ease-out;
 }
 .check-pop {
   animation: check-pop 200ms ease-out;
@@ -337,12 +369,29 @@
   animation: typing 1.2s ease-in-out infinite;
 }
 
+/* "Giảm chuyển động": thay trượt và phóng bằng mờ dần. */
 @media (prefers-reduced-motion: reduce) {
+  .bottom-sheet[data-state="open"],
+  .side-sheet[data-state="open"],
+  .dialog-pop[data-state="open"],
+  .pop[data-state="open"],
+  .message-in,
+  .snack-in {
+    animation: fade-in 150ms linear !important;
+  }
+  .bottom-sheet[data-state="closed"],
+  .side-sheet[data-state="closed"],
+  .dialog-pop[data-state="closed"],
+  .pop[data-state="closed"] {
+    animation: fade-out 150ms linear !important;
+  }
+  .check-pop,
+  .typing-dot {
+    animation: none !important;
+  }
   *,
   ::before,
   ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

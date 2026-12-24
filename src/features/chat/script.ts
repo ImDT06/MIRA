@@ -1,4 +1,5 @@
 import { addDays, fromMinutes, isEmail, toMinutes, uid, WEEKDAYS } from '../../lib/utils'
+import { isOpenTask, PRIORITY_RANK, visibleEvents } from '../../store/selectors'
 import type { Attachment, Card, ChatContext, Conversation, EmailCard, Slot, UserData } from '../../store/types'
 
 export interface Reply {
@@ -25,13 +26,13 @@ const findMemory = (data: UserData, conversation: Conversation, pattern: RegExp)
     ? data.memories.find((memory) => memory.status === 'active' && pattern.test(memory.content))
     : undefined
 
-export const slotLabel = (slot: Slot) => `${WEEKDAYS[slot.weekday]} ${slot.start}–${slot.end}`
+export const slotLabel = (slot: Slot) => `${WEEKDAYS[slot.weekday]} · ${slot.start}–${slot.end}`
 
 const pressureReply = (data: UserData, conversation: Conversation): Reply => {
   const chunking = findMemory(data, conversation, /chia nhỏ/i)
-  const greeting = { 'Điềm tĩnh': 'Nghe bạn đang phải gồng nhiều thật.', 'Thân thiện': 'Ôi, nghe mệt thật đó, cảm ơn bạn đã kể với mình.', 'Thẳng thắn': 'Deadline đang dồn thì mình xử lý từng việc.' }[data.settings.personality]
+  const greeting = { 'Nhẹ nhàng': 'Nghe bạn đang phải gồng nhiều thật.', 'Vui vẻ': 'Ôi, nghe mệt thật đó, cảm ơn bạn đã kể với mình.', 'Thẳng thắn': 'Deadline đang dồn thì mình xử lý từng việc.' }[data.settings.personality]
   const opening = chunking
-    ? `${greeting} Lần trước bạn đã vượt qua bằng cách chia nhỏ việc, mình thử lại cách đó nhé? Bạn kể mình nghe deadline nào đang đè nặng nhất.`
+    ? `${greeting} Lần trước bạn đã vượt qua bằng cách chia nhỏ việc, mình thử lại cách đó nhé?\n\nBạn kể mình nghe deadline nào đang đè nặng nhất.`
     : `${greeting} Bạn kể mình nghe deadline nào đang đè nặng nhất nhé, mình cùng gỡ từng phần.`
 
   const alreadyKnown = data.memories.some((memory) => /tập trung/i.test(memory.content))
@@ -41,26 +42,25 @@ const pressureReply = (data: UserData, conversation: Conversation): Reply => {
 
   const memoryId = uid()
   const content = 'Buổi chiều dễ mất tập trung'
-  const purpose = 'Để mình tránh xếp việc khó vào buổi chiều.'
+  const purpose = 'Để MIRA xếp việc khó vào buổi sáng'
   return {
-    text: `${opening} Bạn cũng hay nhắc là chiều đến khó tập trung, mình muốn ghi nhớ điều này nếu bạn đồng ý.`,
+    text: `${opening}\n\nBạn cũng hay nhắc là chiều đến khó tập trung, mình muốn ghi nhớ điều này nếu bạn đồng ý.`,
     usedMemoryIds: chunking ? [chunking.id] : [],
     card: {
       kind: 'memory',
       memoryId,
       content,
       purpose,
-      why: 'Bạn vừa chia sẻ về áp lực deadline và chuyện khó tập trung. Mình chưa lưu gì cả, việc này do bạn quyết định.',
       state: 'proposed',
     },
-    // Thẻ bị bỏ qua vẫn nằm ở mục “Đang chờ bạn duyệt”, không tự lưu.
+    // Thẻ bị bỏ qua vẫn nằm ở đầu màn Trí nhớ, không tự lưu.
     effect: (draft) => {
       const today = addDays(0)
       draft.memories.unshift({
         id: memoryId,
         content,
         purpose,
-        source: 'Từ trò chuyện',
+        source: 'Từ cuộc trò chuyện',
         createdAt: today,
         updatedAt: today,
         status: 'pending',
@@ -86,18 +86,19 @@ const scheduleReply = (text: string, data: UserData, conversation: Conversation)
 
   const free = [1, 3, 5, 2, 4, 6].filter(
     (weekday) =>
-      !data.events.some(
+      !visibleEvents(data).some(
         (event) =>
           event.weekday === weekday && toMinutes(event.start) < startMinutes + duration && toMinutes(event.end) > startMinutes,
       ),
   )
   const slots: Slot[] = free.map((weekday) => ({ id: uid(), weekday, start, end }))
 
-  const focusMemory = findMemory(data, conversation, /tập trung/i)
+  // Ký ức về buổi dễ tập trung chỉ giải thích được cho khung sáng, không gắn vào lựa chọn buổi khác.
+  const focusMemory = startMinutes < 12 * 60 ? findMemory(data, conversation, /tập trung/i) : undefined
   const reason = focusMemory ? `Mình nhớ “${focusMemory.content}”, nên chọn các khung còn trống vào buổi sáng.` : 'Đây là các khung còn trống trong tuần.'
 
   return {
-    text: `${reason} Bạn xem thử, thích khung nào thì giữ lại nhé.`,
+    text: `${reason} Bạn xem thử, bỏ hay thêm khung nào cũng được nhé.`,
     usedMemoryIds: focusMemory ? [focusMemory.id] : [],
     ctx: { awaiting: undefined },
     card: {
@@ -105,22 +106,49 @@ const scheduleReply = (text: string, data: UserData, conversation: Conversation)
       title: 'Ôn IELTS',
       slots: slots.slice(0, 3).sort((a, b) => a.weekday - b.weekday),
       alternatives: slots.slice(3).sort((a, b) => a.weekday - b.weekday),
-      why: focusMemory ? `Mình dựa vào điều đã ghi nhớ: “${focusMemory.content}”, cùng lịch trống của bạn.` : 'Mình dựa vào lịch trống và buổi học bạn vừa chọn.',
       state: 'draft',
     },
   }
 }
 
-const emailReply = (): Reply => ({
-  text: 'Mình soạn nháp ở dưới rồi. Mình chưa có email của thầy, bạn điền vào ô Tới hoặc nhắn địa chỉ cho mình nhé. Muốn đổi câu nào cứ nói.',
-  card: {
-    kind: 'email',
-    to: '',
-    subject: 'Xin dời buổi họp sang thứ Sáu',
-    body: 'Em chào thầy,\n\nTuần này em có việc đột xuất nên không thể tham dự buổi họp như đã hẹn. Em xin phép dời buổi họp sang thứ Sáu nếu thầy thuận tiện.\n\nEm cảm ơn thầy.',
-    state: 'draft',
-  },
-})
+const EMAIL_IDEA = /dời|hoãn|nghỉ|cảm ơn|hỏi|báo|nộp|nhắc|mời|xin/
+
+// Thiếu người nhận hoặc ý chính thì hỏi lại trước khi tạo thẻ nháp (P1 FR-02).
+const emailReply = (original: string, draft: ChatContext['emailDraft'] = {}, followUp = false): Reply => {
+  const to = original.match(/[^\s,;]+@[^\s,;]+\.[^\s,;]+/)?.[0].replace(/\.$/, '') ?? draft.to
+  const rest = original.replace(/[^\s,;]+@[^\s,;]+/, '').trim()
+  const idea = draft.idea ?? (EMAIL_IDEA.test(rest.toLowerCase()) || (followUp && !to && rest.length > 3) ? rest : undefined)
+
+  if (!to || !idea) {
+    const question =
+      !to && !idea
+        ? 'Bạn muốn **gửi cho ai** (địa chỉ email), và **ý chính** là gì?'
+        : !to
+          ? 'Mình nắm được ý chính rồi. Bạn cho mình xin **địa chỉ email người nhận** nhé.'
+          : 'Mình có địa chỉ rồi. **Ý chính** bạn muốn nói là gì?'
+    return { text: question, ctx: { awaiting: 'email-detail', emailDraft: { to, idea } } }
+  }
+
+  const teacher = /thầy|cô/.exec(idea.toLowerCase())?.[0]
+  const greeting = teacher ? `Em chào ${teacher},` : 'Chào bạn,'
+  const closing = teacher ? `Em cảm ơn ${teacher}.` : 'Cảm ơn bạn.'
+  const postpone = /dời|hoãn/.test(idea.toLowerCase())
+  const self = teacher ? 'Em' : 'Mình'
+  const middle = postpone
+    ? `Tuần này ${self.toLowerCase()} có việc đột xuất nên không thể tham dự buổi họp như đã hẹn. ${self} xin phép dời buổi họp sang thứ Sáu nếu ${teacher ?? 'bạn'} thuận tiện.`
+    : `${self} viết thư này về việc: ${idea.replace(/^soạn( giúp mình)?( một)?( mail| email| thư)?( cho)?\s*/i, '')}.`
+  return {
+    text: 'Mình soạn nháp ở dưới rồi, chưa gửi đi đâu cả. Bạn sửa thẳng trên thẻ hoặc nhắn mình đổi câu nào cũng được.',
+    ctx: { awaiting: undefined, emailDraft: undefined },
+    card: {
+      kind: 'email',
+      to,
+      subject: postpone ? 'Xin dời buổi họp sang thứ Sáu' : `Về việc ${idea.replace(/^soạn( giúp mình)?( một)?( mail| email| thư)?( cho)?\s*/i, '').slice(0, 48)}`,
+      body: `${greeting}\n\n${middle}\n\n${closing}`,
+      state: 'draft',
+    },
+  }
+}
 
 const editEmailReply = (text: string, messageId: string): Reply | null => {
   const address = text.match(/[^\s,;]+@[^\s,;]+/)?.[0]
@@ -145,13 +173,14 @@ const editEmailReply = (text: string, messageId: string): Reply | null => {
 const exhaustedReply = (data: UserData): Reply => {
   const today = addDays(0)
   const tomorrow = addDays(1)
-  const rank = { Cao: 0, Vừa: 1, Thấp: 2 }
   const open = data.tasks
-    .filter((task) => task.due === today && (task.status === 'Cần làm' || task.status === 'Đang làm'))
-    .sort((a, b) => rank[a.priority] - rank[b.priority])
-  const movable = open.slice(1)
+    .filter((task) => task.due === today && isOpenTask(task))
+    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
+  // Chỉ dựa vào hạn và mức ưu tiên đã có: việc quan trọng luôn được giữ lại.
+  const movable = open.filter((task) => task.priority !== 'Cao')
+  const kept = open.filter((task) => task.priority === 'Cao')
   const setSlow: Reply['effect'] = (draft) => {
-    draft.slowMode = true
+    draft.slowDate = addDays(0)
   }
 
   if (movable.length === 0) {
@@ -161,12 +190,12 @@ const exhaustedReply = (data: UserData): Reply => {
     }
   }
   return {
-    text: `Mình nghe rồi, hôm nay mình đi chậm lại nhé. Mình giữ **“${open[0].title}”** vì đó là việc quan trọng nhất, và đề xuất dời **${movable.length} việc** chưa gấp sang mai.\n\nNếu cảm giác này kéo dài, nghỉ ngơi hoặc nói chuyện với người bạn tin tưởng sẽ giúp nhẹ hơn nhiều.`,
+    text: `Mình nghe rồi, hôm nay mình đi chậm lại nhé. ${kept.length ? `Mình giữ “${kept[0].title}” vì đó là việc quan trọng, và đề xuất` : 'Mình đề xuất'} dời **${movable.length} việc** chưa gấp sang mai.\n\nNếu cảm giác này kéo dài, nghỉ ngơi hoặc nói chuyện với người bạn tin tưởng sẽ giúp nhẹ hơn nhiều.`,
     effect: setSlow,
     card: {
       kind: 'reschedule',
       items: movable.map((task) => ({ taskId: task.id, title: task.title, from: task.due, to: tomorrow })),
-      why: `Các việc này có mức ưu tiên thấp hơn “${open[0].title}” và chưa cần xong trong hôm nay.`,
+      keep: kept.map((task) => (task.time ? `${task.title} (${task.time})` : task.title)).join(', ') || undefined,
       state: 'draft',
     },
   }
@@ -184,7 +213,7 @@ const noteReply = (original: string): Reply => {
 // Kịch bản theo các luồng F3–F6; thứ tự kiểm tra ưu tiên câu trả lời nối tiếp cuộc trò chuyện đang dở.
 export function buildReply(original: string, data: UserData, conversation: Conversation, attachments: Attachment[] = []): Reply {
   const text = original.toLowerCase()
-  const { awaiting, emailMessageId } = conversation.ctx
+  const { awaiting, emailMessageId, emailDraft } = conversation.ctx
   const attachmentReply: Reply = {
     text: `Mình đã nhận ${attachments.map((item) => `“${item.name}”`).join(', ')}. Bản demo này chưa đọc được nội dung tệp, nên bạn cho mình biết bạn muốn làm gì với nó nhé.`,
   }
@@ -192,12 +221,16 @@ export function buildReply(original: string, data: UserData, conversation: Conve
   if (attachments.length > 0 && !text.trim()) return attachmentReply
 
   if (awaiting === 'ielts-detail') return scheduleReply(text, data, conversation)
+  if (awaiting === 'email-detail') {
+    if (/^(thôi|hủy|không cần)/.test(text)) return { text: 'Được, mình dừng soạn email nhé.', ctx: { awaiting: undefined, emailDraft: undefined } }
+    return emailReply(original, emailDraft, true)
+  }
   if (emailMessageId) {
     const edit = editEmailReply(text, emailMessageId)
     if (edit) return edit
   }
   if (/ghi lại|ghi chú/.test(text)) return noteReply(original)
-  if (/soạn.*(mail|thư)|(mail|email).*(thầy|cô)/.test(text)) return emailReply()
+  if (/soạn.*(mail|thư)|(gửi|viết).*(mail|thư)|(mail|email).*(thầy|cô)/.test(text)) return emailReply(original)
   if (/ielts|lịch ôn|xếp.*lịch/.test(text)) return askScheduleDetail(data)
   if (/kiệt sức|quá tải|mệt/.test(text)) return exhaustedReply(data)
   if (/áp lực|deadline|căng thẳng|\blo\b/.test(text)) return pressureReply(data, conversation)

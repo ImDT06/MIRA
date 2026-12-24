@@ -1,250 +1,283 @@
-import { CalendarDays, Check, ChevronLeft, CircleAlert, Clock, Moon, Play, RefreshCw, Sun, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, CircleAlert, Clock, Moon, Play, RefreshCw, Sun, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
-import { Card, Checkbox, Chip, PageHeader, Tag, Toggle } from '../../components/ui/Controls'
+import { Card, Checkbox, Chip, Tag, Toggle } from '../../components/ui/Controls'
 import { Dialog } from '../../components/ui/Dialog'
 import { FieldError, TimeField } from '../../components/ui/Field'
-import { cn, dateTimeLabel, sleep, WEEKDAYS_SHORT } from '../../lib/utils'
+import { ActionBar, Screen, SectionHeading } from '../../layout/Screen'
+import { cn, dateTimeLabel, sleep, WEEKDAYS, WEEKDAYS_SHORT } from '../../lib/utils'
 import { getData, updateData, useData } from '../../store/useApp'
 import { useToast, toast } from '../../store/useToast'
 import type { Workflow, WorkflowContent, WorkflowId, WorkflowRun } from '../../store/types'
-import { runWorkflow, scheduleLabel, WEEK_ORDER } from './run'
+import { CardActions, RescheduleRows, StateCard } from '../chat/Cards'
+import { confirmProposal, rejectProposal, runWorkflow, scheduleLabel, WEEK_ORDER } from './run'
 
 const ICONS: Record<WorkflowId, LucideIcon> = { morning: Sun, evening: Moon, weekly: CalendarDays }
 const CONTENTS: WorkflowContent[] = ['Lịch', 'Việc', 'Nhắc nhở']
 
-const setEnabled = (id: WorkflowId, enabled: boolean) => {
+export const setWorkflowEnabled = (id: WorkflowId, enabled: boolean) =>
   updateData((data) => {
     const workflow = data.workflows.find((item) => item.id === id)
     if (workflow) workflow.enabled = enabled
   })
-  toast(enabled ? 'Đã bật quy trình' : 'Đã tắt quy trình')
+
+const toggleWorkflow = ({ id, title }: Workflow, enabled: boolean) => {
+  setWorkflowEnabled(id, enabled)
+  toast(`Đã ${enabled ? 'bật' : 'tắt'} ${title}`)
 }
 
-async function runNow(id: WorkflowId) {
-  await sleep(900)
-  if (runWorkflow(id)) toast(getData().settings.notifications ? 'Đã chạy xong, kết quả ở phần Thông báo' : 'Đã chạy xong, kết quả ở lịch sử chạy')
-  else useToast.getState().show({ text: 'Lần chạy này bị lỗi', kind: 'error' })
-}
-
-function RunButton({ id, small, label = 'Chạy ngay', disabled }: { id: WorkflowId; small?: boolean; label?: string; disabled?: boolean }) {
+function RunButton({ workflow, retry, disabled }: { workflow: Workflow; retry?: boolean; disabled?: boolean }) {
   const [running, setRunning] = useState(false)
+  const run = async () => {
+    setRunning(true)
+    await sleep(900)
+    const ok = runWorkflow(workflow.id)
+    setRunning(false)
+    if (ok) toast(`${workflow.title} đã xong, xem ở ${getData().settings.notifications ? 'Thông báo' : 'Lịch sử chạy'}`)
+    else useToast.getState().show({ text: `${workflow.title} chưa chạy được`, kind: 'error' })
+  }
   return (
-    <Button
-      variant="secondary"
-      small={small}
-      loading={running}
-      disabled={disabled}
-      onClick={async () => {
-        setRunning(true)
-        await runNow(id)
-        setRunning(false)
-      }}
-    >
-      {label === 'Chạy ngay' ? <Play size={20} /> : <RefreshCw size={20} />}
-      {label}
+    <Button variant="secondary" small loading={running} disabled={disabled} onClick={run}>
+      {retry ? <RefreshCw size={18} /> : <Play size={18} />}
+      {retry ? 'Chạy lại' : 'Chạy ngay'}
+      <span className="sr-only">: {workflow.title}</span>
     </Button>
   )
 }
 
-function StatusTag({ run }: { run: WorkflowRun }) {
-  return run.status === 'Thành công' ? (
-    <Tag tone="success">
-      <Check size={16} aria-hidden="true" />
-      Thành công
-    </Tag>
-  ) : (
-    <Tag tone="danger">
-      <CircleAlert size={16} aria-hidden="true" />
-      Lỗi
-    </Tag>
-  )
-}
+const waiting = (run?: WorkflowRun) => run?.proposal?.state === 'pending'
 
-// S13
+const PendingTag = () => (
+  <Tag tone="warning">
+    <Clock size={14} aria-hidden="true" />
+    Đang chờ xác nhận
+  </Tag>
+)
+
+const ReadOnlyNote = () => <p className="t-caption text-text-secondary">MIRA chỉ đọc và tóm tắt, không tự thay đổi gì</p>
+
+// S21
 export function AutomationPage() {
   const workflows = useData((data) => data.workflows)
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-8 pt-2 md:px-8">
-      <PageHeader title="Tự động hoá" description="MIRA chỉ đọc và tóm tắt, không tự thay đổi dữ liệu của bạn." />
+    <Screen title="Tự động hóa" back="/me">
       <ul className="flex flex-col gap-3">
         {workflows.map((workflow) => {
           const Icon = ICONS[workflow.id]
           const lastRun = workflow.runs[0]
           return (
             <li key={workflow.id}>
-              <Card className="p-0">
-                <div className="flex items-start gap-3 px-4 pt-3">
-                  <span
-                    className={cn('mt-1 inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', workflow.enabled ? 'bg-accent-soft text-accent-strong' : 'bg-bg-muted text-text-secondary')}
-                    aria-hidden="true"
-                  >
+              <Card className="p-4">
+                <div className="flex items-start gap-3">
+                  <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', workflow.enabled ? 'bg-accent-soft text-accent-strong' : 'bg-bg-muted text-text-secondary')} aria-hidden="true">
                     <Icon size={20} />
                   </span>
-                  <div className="min-w-0 flex-1 pt-1">
-                    <Link to={`/automation/${workflow.id}`} className="t-h5 rounded-tag transition-colors duration-150 ease-out hover:text-accent">
+                  <Link to={`/me/automation/${workflow.id}`} className="group -my-0.5 min-w-0 flex-1 rounded-tag py-0.5">
+                    <span className="t-title flex items-center gap-1 group-hover:text-accent">
                       {workflow.title}
-                    </Link>
-                    <p className="t-small text-text-secondary">{workflow.description}</p>
-                  </div>
-                  <Toggle hideLabel label={workflow.enabled ? 'Đang bật' : 'Đang tắt'} srSuffix={workflow.title} checked={workflow.enabled} onChange={(enabled) => setEnabled(workflow.id, enabled)} />
+                      <ChevronRight size={18} className="shrink-0 text-text-secondary" aria-hidden="true" />
+                    </span>
+                    <span className="t-small block text-text-secondary">{scheduleLabel(workflow)}</span>
+                  </Link>
+                  <Toggle hideLabel label={workflow.enabled ? 'Đang bật' : 'Đang tắt'} srSuffix={workflow.title} checked={workflow.enabled} onChange={(enabled) => toggleWorkflow(workflow, enabled)} />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border-divider px-4 py-2">
-                  <div className="t-caption min-w-0 flex-1 basis-52 text-text-secondary">
-                    <p className="flex items-center gap-1">
-                      <Clock size={14} className="shrink-0" aria-hidden="true" />
-                      {workflow.enabled ? scheduleLabel(workflow) : `Đang tắt · ${scheduleLabel(workflow)}`}
-                    </p>
-                    {lastRun && (
-                      <p className={cn('mt-0.5', lastRun.status === 'Lỗi' && 'text-danger')}>
-                        Lần gần nhất: {dateTimeLabel(lastRun.at)} · {lastRun.status}
+                <p className="t-small mt-3">{workflow.description}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 basis-40">
+                    {waiting(lastRun) ? (
+                      <Link to={`/me/automation/${workflow.id}?run=${lastRun.id}`} className="inline-flex min-h-11 items-center">
+                        <PendingTag />
+                      </Link>
+                    ) : lastRun?.status === 'Lỗi' ? (
+                      <p className="t-small flex items-center gap-1 text-danger">
+                        <CircleAlert size={16} aria-hidden="true" />
+                        Lỗi · {dateTimeLabel(lastRun.at)}
                       </p>
+                    ) : (
+                      lastRun && <p className="t-small text-text-secondary">Lần gần nhất: {dateTimeLabel(lastRun.at)}</p>
                     )}
                   </div>
-                  <Link to={`/automation/${workflow.id}`} className="t-button press inline-flex h-10 items-center rounded-ctl px-3 text-accent hover:bg-accent-soft">
-                    Cấu hình
-                    <span className="sr-only">: {workflow.title}</span>
-                  </Link>
-                  <RunButton id={workflow.id} small />
+                  <RunButton workflow={workflow} retry={lastRun?.status === 'Lỗi'} />
+                </div>
+                <div className="mt-3 border-t border-border-default pt-3">
+                  <ReadOnlyNote />
                 </div>
               </Card>
             </li>
           )
         })}
       </ul>
-    </div>
+    </Screen>
   )
 }
 
 function ConfigRow({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid gap-x-4 gap-y-1 py-4 first:pt-0 md:grid-cols-[120px_1fr] md:items-center">
-      <p className="t-h5">{title}</p>
-      <div>{children}</div>
+    <div role="group" aria-label={title}>
+      <p className="t-small mb-1.5 font-medium" aria-hidden="true">
+        {title}
+      </p>
+      {children}
     </div>
   )
 }
 
-function ConfigForm({ workflow }: { workflow: Workflow }) {
-  const [time, setTime] = useState(workflow.time)
-  const [days, setDays] = useState(workflow.days)
-  const [contents, setContents] = useState(workflow.contents)
-  const [error, setError] = useState('')
-
-  const dirty =
-    time !== workflow.time ||
-    [...days].sort().join() !== [...workflow.days].sort().join() ||
-    [...contents].sort().join() !== [...workflow.contents].sort().join()
-
-  const save = () => {
-    if (days.length === 0) return setError('Bạn chọn ít nhất một ngày chạy nhé.')
-    if (contents.length === 0) return setError('Bạn chọn ít nhất một nội dung nhé.')
-    if (!time) return setError('Bạn chọn giờ chạy nhé.')
-    setError('')
-    updateData((data) => {
-      const target = data.workflows.find((item) => item.id === workflow.id)
-      if (target) Object.assign(target, { time, days, contents, enabled: true })
-    })
-    toast(workflow.enabled ? 'Đã lưu cấu hình' : 'Đã lưu và bật quy trình')
-  }
-
+function RunResult({ workflow, run, onClose }: { workflow: Workflow; run: WorkflowRun; onClose: () => void }) {
+  const { proposal } = run
   return (
-    <Card className="p-4">
-      <div className="divide-y divide-border-divider">
-        <ConfigRow title="Giờ chạy">
-          <TimeField label="Giờ chạy" className="max-w-[200px] [&>label]:sr-only" value={time} onChange={(event) => setTime(event.target.value)} />
-        </ConfigRow>
-        <ConfigRow title="Ngày chạy">
-          <div role="group" aria-label="Ngày chạy" className="flex flex-wrap gap-2">
-            {WEEK_ORDER.map((day) => (
-              <Chip key={day} selected={days.includes(day)} className="min-w-11 justify-center px-3" onClick={() => setDays(days.includes(day) ? days.filter((item) => item !== day) : [...days, day])}>
-                {WEEKDAYS_SHORT[day]}
-              </Chip>
-            ))}
-          </div>
-        </ConfigRow>
-        <ConfigRow title="Nội dung gồm">
-          <div role="group" aria-label="Nội dung gồm" className="flex flex-wrap gap-x-6">
-            {CONTENTS.map((content) => (
-              <Checkbox
-                key={content}
-                label={content}
-                checked={contents.includes(content)}
-                onChange={(checked) => setContents(checked ? [...contents, content] : contents.filter((item) => item !== content))}
-              />
-            ))}
-          </div>
-        </ConfigRow>
-      </div>
-      {error && <FieldError>{error}</FieldError>}
-      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border-divider pt-4">
-        <RunButton id={workflow.id} disabled={dirty} />
-        {dirty && <span className="t-caption min-w-0 flex-1 text-text-secondary">Lưu thay đổi trước khi chạy thử nhé.</span>}
-        <Button className="ml-auto" onClick={save} disabled={workflow.enabled && !dirty}>
-          {workflow.enabled ? 'Lưu' : 'Lưu và bật'}
-        </Button>
-      </div>
-    </Card>
+    <Dialog open onClose={onClose} title={workflow.title}>
+      <p className="t-small text-text-secondary">
+        {dateTimeLabel(run.at)} · {run.trigger}
+      </p>
+      <p className="t-body mt-2 whitespace-pre-line">{run.summary}</p>
+      {proposal && (
+        <div className="mt-4">
+          {proposal.state === 'rejected' ? (
+            <StateCard state="muted" overline="Đã từ chối" title="Giữ nguyên kế hoạch" description="Mình không dời việc nào." />
+          ) : (
+            <StateCard
+              state={proposal.state === 'done' ? 'done' : 'pending'}
+              overline={proposal.state === 'done' ? 'Đã thực hiện' : 'Xem trước'}
+              title={proposal.state === 'done' ? `Đã dời ${proposal.items.length} việc` : `Dời ${proposal.items.length} việc chưa xong`}
+              description={proposal.state === 'done' ? undefined : 'Việc trong MIRA · không cần quyền ngoài'}
+            >
+              <RescheduleRows items={proposal.items} />
+              {proposal.state === 'pending' && (
+                <CardActions>
+                  <Button small onClick={() => confirmProposal(workflow.id, run.id, proposal.items)}>
+                    Xác nhận
+                  </Button>
+                  <Button variant="secondary" small onClick={() => rejectProposal(workflow.id, run.id)}>
+                    Từ chối
+                  </Button>
+                </CardActions>
+              )}
+            </StateCard>
+          )}
+        </div>
+      )}
+    </Dialog>
   )
 }
 
-// S14
-export function WorkflowConfigPage() {
-  const { id } = useParams()
-  const workflow = useData((data) => data.workflows.find((item) => item.id === id))
-  const [viewing, setViewing] = useState<string | null>(null)
-  if (!workflow) return <Navigate to="/automation" replace />
-  const viewed = workflow.runs.find((run) => run.id === viewing)
+function RunTag({ run }: { run: WorkflowRun }) {
+  if (waiting(run)) return <PendingTag />
+  const failed = run.status === 'Lỗi'
+  const Icon = failed ? CircleAlert : Check
+  return (
+    <Tag tone={failed ? 'danger' : 'success'}>
+      <Icon size={14} aria-hidden="true" />
+      {failed ? 'Lỗi' : 'Đã chạy'}
+    </Tag>
+  )
+}
+
+function RunHistory({ workflow }: { workflow: Workflow }) {
+  const [params, setParams] = useSearchParams()
+  const viewed = workflow.runs.find((run) => run.id === params.get('run'))
+  const view = (id?: string) => setParams(id ? { run: id } : {}, { replace: true })
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-8 pt-2 md:px-8">
-      <PageHeader
-        title={workflow.title}
-        description={workflow.description}
-        back={
-          <Link to="/automation" className="t-small -ml-1 inline-flex min-h-11 items-center gap-1 rounded-tag font-medium text-text-secondary hover:text-text-primary">
-            <ChevronLeft size={16} aria-hidden="true" />
-            Tự động hoá
-          </Link>
-        }
-        actions={<Toggle label={workflow.enabled ? 'Đang bật' : 'Đang tắt'} srSuffix={workflow.title} checked={workflow.enabled} onChange={(enabled) => setEnabled(workflow.id, enabled)} />}
-      />
-
-      <ConfigForm workflow={workflow} />
-
-      <Card className="p-4">
-        <h2 className="t-h3">Lịch sử chạy</h2>
-        {workflow.runs.length === 0 ? (
-          <p className="t-small mt-1 text-text-secondary">Quy trình này chưa chạy lần nào.</p>
-        ) : (
-          <ul className="mt-1 divide-y divide-border-divider">
+    <section aria-labelledby="history-heading">
+      <SectionHeading id="history-heading" title="Lịch sử chạy" />
+      {workflow.runs.length === 0 ? (
+        <p className="t-small mt-1 text-text-secondary">Chưa có lần chạy nào. Bạn bấm “Chạy ngay” để xem thử nhé.</p>
+      ) : (
+        <Card className="mt-2 px-4">
+          <ul className="divide-y divide-border-default">
             {workflow.runs.map((run) => (
-              <li key={run.id} className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 py-2')}>
-                <div className="min-w-0 flex-1 basis-40">
-                  <p className="t-small">{dateTimeLabel(run.at)}</p>
-                  <p className="t-caption text-text-secondary">{run.trigger}</p>
+              <li key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <div className="min-w-0 flex-1 basis-36">
+                  <p className="t-title tabular-nums">{dateTimeLabel(run.at)}</p>
+                  <p className="t-small mb-1 text-text-secondary">{run.trigger}</p>
+                  <RunTag run={run} />
                 </div>
-                <StatusTag run={run} />
                 {run.status === 'Lỗi' ? (
-                  <RunButton id={workflow.id} small label="Chạy lại" />
+                  <RunButton workflow={workflow} retry />
                 ) : (
-                  <Button variant="text" small onClick={() => setViewing(run.id)}>
-                    Xem kết quả
+                  <Button variant="text" small className="-mr-4" onClick={() => view(run.id)}>
+                    Xem
+                    <span className="sr-only"> kết quả {dateTimeLabel(run.at)}</span>
                   </Button>
                 )}
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-
-      {viewed && (
-        <Dialog open onClose={() => setViewing(null)} title="Kết quả lần chạy">
-          <p className="t-caption text-text-secondary">{dateTimeLabel(viewed.at)} · {viewed.trigger}</p>
-          <p className="t-body mt-2 whitespace-pre-line">{viewed.summary}</p>
-        </Dialog>
+        </Card>
       )}
-    </div>
+      {viewed && <RunResult workflow={workflow} run={viewed} onClose={() => view()} />}
+    </section>
   )
+}
+
+const sameSet = (a: Array<string | number>, b: Array<string | number>) => [...a].sort().join() === [...b].sort().join()
+
+// S22
+function ConfigScreen({ workflow }: { workflow: Workflow }) {
+  const [time, setTime] = useState(workflow.time)
+  const [days, setDays] = useState(workflow.days)
+  const [contents, setContents] = useState(workflow.contents)
+
+  const dirty = time !== workflow.time || !sameSet(days, workflow.days) || !sameSet(contents, workflow.contents)
+  const error = days.length === 0 ? 'Bạn chọn ít nhất một ngày chạy nhé.' : contents.length === 0 ? 'Bạn chọn ít nhất một nội dung nhé.' : ''
+  const canSave = !error && (dirty || !workflow.enabled)
+
+  const save = () => {
+    updateData((data) => {
+      const target = data.workflows.find((item) => item.id === workflow.id)
+      if (target) Object.assign(target, { time, days, contents, enabled: true })
+    })
+    toast(workflow.enabled ? 'Đã lưu cấu hình' : `Đã bật ${workflow.title}`)
+  }
+
+  return (
+    <Screen
+      title={workflow.title}
+      back="/me/automation"
+      footer={
+        <ActionBar>
+          {error ? <FieldError>{error}</FieldError> : !canSave && <p className="t-caption text-center text-text-secondary">Bạn chưa đổi gì nên chưa cần lưu.</p>}
+          <Button onClick={save} disabled={!canSave}>
+            {workflow.enabled ? 'Lưu' : 'Lưu và bật'}
+          </Button>
+        </ActionBar>
+      }
+    >
+      <div>
+        <p className="t-body">{workflow.description}</p>
+        <ReadOnlyNote />
+      </div>
+      <Toggle label={workflow.enabled ? 'Đang bật' : 'Đang tắt'} srSuffix={workflow.title} checked={workflow.enabled} onChange={(enabled) => toggleWorkflow(workflow, enabled)} />
+      <TimeField label="Giờ chạy" value={time} onChange={(event) => setTime(event.target.value)} />
+      <ConfigRow title="Ngày chạy">
+        <div className="grid grid-cols-7 gap-1">
+          {WEEK_ORDER.map((day) => (
+            <Chip key={day} aria-label={WEEKDAYS[day]} selected={days.includes(day)} className="justify-center !px-0" onClick={() => setDays(days.includes(day) ? days.filter((item) => item !== day) : [...days, day])}>
+              {WEEKDAYS_SHORT[day]}
+            </Chip>
+          ))}
+        </div>
+      </ConfigRow>
+      <ConfigRow title="Nội dung gồm">
+        <div className="flex flex-wrap gap-x-6">
+          {CONTENTS.map((content) => (
+            <Checkbox key={content} label={content} checked={contents.includes(content)} onChange={(checked) => setContents(checked ? [...contents, content] : contents.filter((item) => item !== content))} />
+          ))}
+        </div>
+      </ConfigRow>
+      <div className="flex flex-wrap items-center gap-3">
+        <RunButton workflow={workflow} disabled={dirty} />
+        {dirty && <p className="t-caption min-w-0 flex-1 text-text-secondary">Lưu thay đổi trước khi chạy thử nhé.</p>}
+      </div>
+      <RunHistory workflow={workflow} />
+    </Screen>
+  )
+}
+
+export function WorkflowConfigPage() {
+  const { id } = useParams()
+  const workflow = useData((data) => data.workflows.find((item) => item.id === id))
+  if (!workflow) return <Navigate to="/me/automation" replace />
+  return <ConfigScreen key={workflow.id} workflow={workflow} />
 }

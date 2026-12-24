@@ -1,26 +1,27 @@
+import { cn } from '../lib/utils'
+
+// Avatar MIRA: ngôi sao bốn cánh trên nền navy, theo mockup trong D3.
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={className}>
-      <rect width="48" height="48" rx="14.4" fill="#5E52B8" />
-      <path
-        d="M12 34V14l12 14 12-14v20"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-on-primary', className)} style={{ width: size, height: size }} aria-hidden="true">
+      <Sparkle size={size * 0.5} />
+    </span>
+  )
+}
+
+export function Sparkle({ size = 20, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M12 2c1.300 6 4 8.700 10 10-6 1.300-8.700 4-10 10-1.300-6-4-8.700-10-10 6-1.300 8.700-4 10-10Z" />
     </svg>
   )
 }
 
 export function Logo({ size = 32 }: { size?: number }) {
   return (
-    <span className="inline-flex items-center" style={{ gap: size * 0.25 }} role="img" aria-label="MIRA">
+    <span className="inline-flex items-center gap-2" role="img" aria-label="MIRA">
       <LogoMark size={size} />
-      <span className="font-semibold tracking-[-0.01em] text-text-primary" style={{ fontSize: size * 0.68, lineHeight: 1 }}>
-        MIRA
-      </span>
+      <span className="t-h2">MIRA</span>
     </span>
   )
 }

@@ -3,15 +3,14 @@ import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cn } from '../../lib/utils'
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'text' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger'
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    'bg-primary text-on-primary hover:bg-[color-mix(in_srgb,var(--primary)_88%,var(--accent))] hover:shadow-hover active:bg-[color-mix(in_srgb,var(--primary)_92%,black)]',
-  accent: 'bg-accent text-on-primary hover:bg-accent-strong hover:shadow-hover active:bg-accent-strong',
-  secondary: 'bg-bg-surface text-text-primary border border-border-default hover:border-text-secondary hover:bg-bg-muted active:bg-bg-muted',
+  primary: 'bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed',
+  secondary: 'border border-text-primary bg-bg-surface text-text-primary hover:bg-accent-soft active:bg-accent-soft',
   text: 'text-accent hover:bg-accent-soft active:bg-accent-soft',
-  danger: 'bg-bg-surface text-danger border border-danger hover:bg-danger-soft active:bg-danger-soft',
+  // Hành động xóa: chữ đỏ trên nền trắng, không tô đỏ cả nút (D2.2).
+  danger: 'border border-border-default bg-bg-surface text-danger hover:bg-danger-soft active:bg-danger-soft',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,10 +28,9 @@ export function Button({ variant = 'primary', small, loading, className, childre
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        't-button press relative inline-flex items-center justify-center gap-2 rounded-ctl px-4',
-        small ? 'h-10' : 'h-11',
-        VARIANTS[variant],
-        disabled && !loading && 'opacity-40 pointer-events-none',
+        't-button press relative inline-flex items-center justify-center gap-2 rounded-full px-4 py-2',
+        small ? 'min-h-11' : 'min-h-12',
+        disabled && !loading ? 'pointer-events-none bg-disabled-bg text-disabled-text' : VARIANTS[variant],
         loading && 'pointer-events-none',
         className,
       )}
@@ -46,8 +44,9 @@ export function Button({ variant = 'primary', small, loading, className, childre
 
 const ICON_TONES = {
   default: 'text-text-secondary hover:bg-bg-muted hover:text-text-primary',
-  active: 'text-accent hover:bg-accent-soft',
-  solid: 'bg-primary text-on-primary hover:bg-[color-mix(in_srgb,var(--primary)_88%,var(--accent))] hover:shadow-hover',
+  active: 'bg-accent-soft text-accent-strong',
+  outline: 'border border-border-default bg-bg-surface text-text-primary hover:bg-accent-soft',
+  solid: 'bg-primary text-on-primary hover:bg-primary-pressed',
 }
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -56,7 +55,7 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>
 }
 
-export function IconButton({ label, tone = 'default', className, children, ref, ...props }: IconButtonProps) {
+export function IconButton({ label, tone = 'default', className, children, ref, disabled, ...props }: IconButtonProps) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
@@ -64,9 +63,10 @@ export function IconButton({ label, tone = 'default', className, children, ref, 
           ref={ref}
           type="button"
           aria-label={label}
+          disabled={disabled}
           className={cn(
-            'press inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40 disabled:pointer-events-none',
-            ICON_TONES[tone],
+            'press inline-flex size-11 shrink-0 items-center justify-center rounded-full',
+            disabled ? 'pointer-events-none bg-disabled-bg text-disabled-text' : ICON_TONES[tone],
             className,
           )}
           {...props}
@@ -75,7 +75,7 @@ export function IconButton({ label, tone = 'default', className, children, ref, 
         </button>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content sideOffset={4} collisionPadding={8} className="t-caption pointer-events-none z-[80] max-w-64 rounded-tag bg-primary px-2 py-1 text-on-primary shadow-float">
+        <Tooltip.Content sideOffset={4} collisionPadding={8} className="t-caption pointer-events-none z-[80] max-w-64 rounded-tag bg-snack-bg px-2 py-1 text-snack-text shadow-float">
           {label}
         </Tooltip.Content>
       </Tooltip.Portal>

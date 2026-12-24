@@ -47,7 +47,7 @@ export function RichText({ text, live }: { text: string; live?: boolean }) {
       {parse(text).map((block, index) => {
         if (block.kind === 'h') {
           return (
-            <h3 key={index} className="t-h5 mt-1.5">
+            <h3 key={index} className="t-title mt-1.5">
               {inline(block.text)}
             </h3>
           )

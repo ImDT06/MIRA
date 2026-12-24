@@ -24,7 +24,7 @@ const withFocusMemory = () => {
   data.memories.unshift({
     id: uid(),
     content: 'Sau 15:00 dễ mất tập trung',
-    source: 'Từ trò chuyện',
+    source: 'Từ cuộc trò chuyện',
     createdAt: today,
     updatedAt: today,
     status: 'active',
@@ -32,9 +32,14 @@ const withFocusMemory = () => {
   return data
 }
 
-const withGoogleFullAccess = () => {
+// F8 cần cả hai loại mục trong Nhật ký: hoàn tác được và không hoàn tác được.
+const withFullHistory = () => {
   const data = minhData()
   data.connections = { google: true, calendar: true, gmail: true }
+  const at = new Date()
+  at.setDate(at.getDate() - 1)
+  at.setHours(16, 40, 0, 0)
+  data.activity.unshift({ id: uid(), at: at.toISOString(), text: 'Gửi email tới thay@truong.edu.vn', permission: 'Gmail', irreversible: true })
   return data
 }
 
@@ -44,19 +49,20 @@ const withIeltsGoal = () => {
   return data
 }
 
-// Mỗi luồng bắt đầu từ đúng trạng thái dữ liệu được ghi trong tab User Flow.
+// Chín luồng ở D3 mục 9, mỗi luồng bắt đầu từ đúng màn và dữ liệu của nó.
 const FLOWS: FlowPreset[] = [
-  { code: 'F1', label: 'Đăng ký lần đầu', path: '/login' },
-  { code: 'F2', label: 'Bắt đầu ngày mới', path: '/today', data: minhData },
-  { code: 'F3', label: 'Chia sẻ áp lực, lưu trí nhớ', path: '/', data: minhData },
-  { code: 'F4', label: 'Xếp lịch ôn IELTS', path: '/', data: withFocusMemory },
-  { code: 'F5', label: 'Soạn và gửi email', path: '/', data: minhData },
+  { code: 'F1', label: 'Đăng ký lần đầu và check-in', path: '/login' },
+  { code: 'F2', label: 'Bắt đầu ngày mới', path: '/notifications', data: minhData },
+  { code: 'F3', label: 'Chia sẻ áp lực và lưu trí nhớ', path: '/chat/thread', data: minhData },
+  { code: 'F4', label: 'Biến mục tiêu thành lịch', path: '/chat/thread', data: withFocusMemory },
+  { code: 'F5', label: 'Soạn và gửi email', path: '/chat/thread', data: minhData },
   { code: 'F6', label: 'Một ngày kiệt sức', path: '/', data: minhData },
-  { code: 'F7', label: 'Bật Tổng kết cuối tuần', path: '/automation', data: withIeltsGoal },
-  { code: 'F8', label: 'Kiểm soát dữ liệu và quyền', path: '/memory', data: withGoogleFullAccess },
+  { code: 'F7', label: 'Bật Tổng kết cuối tuần', path: '/me', data: withIeltsGoal },
+  { code: 'F8', label: 'Kiểm soát dữ liệu và quyền', path: '/memory', data: withFullHistory },
+  { code: 'F9', label: 'Quên mật khẩu', path: '/login' },
 ]
 
-// Dùng ở màn đăng nhập; khi đã đăng nhập, bảng này mở từ menu tài khoản.
+// Dùng ở màn đăng nhập; khi đã đăng nhập, bảng này mở từ tab Tôi.
 export function DemoButton() {
   return (
     <IconButton label="Bảng điều khiển demo" onClick={() => useSim.getState().set({ demoOpen: true })}>
@@ -94,7 +100,8 @@ export function DemoPanel() {
     if (data) store.replaceDemoData(data())
     else store.logout()
     selectConversation(null)
-    go(path)
+    // Chờ màn đăng nhập tự chuyển về Trang chủ xong rồi mới mở màn bắt đầu của luồng.
+    setTimeout(() => go(path))
   }
 
   const loadEmpty = () => {
@@ -113,10 +120,10 @@ export function DemoPanel() {
     <RadixDialog.Root open={sim.demoOpen} onOpenChange={(demoOpen) => sim.set({ demoOpen })}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fade fixed inset-0 z-[55] bg-overlay" />
-        <RadixDialog.Content aria-describedby={undefined} className="sheet fixed inset-y-0 right-0 z-[56] w-[min(360px,calc(100vw-32px))] overflow-y-auto bg-bg-surface p-4 shadow-float">
+        <RadixDialog.Content aria-describedby={undefined} className="side-sheet fixed inset-y-0 right-0 z-[56] w-[min(360px,calc(100vw-32px))] overflow-y-auto bg-bg-surface p-4 shadow-float">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <RadixDialog.Title className="t-h4">Bảng điều khiển demo</RadixDialog.Title>
+              <RadixDialog.Title className="t-title">Bảng điều khiển demo</RadixDialog.Title>
               <p className="t-caption text-text-secondary">Không thuộc sản phẩm. Ctrl+Shift+D để mở, đóng.</p>
             </div>
             <RadixDialog.Close asChild>
@@ -130,7 +137,7 @@ export function DemoPanel() {
           <div className="mt-1 flex flex-col gap-1">
             {FLOWS.map((flow) => (
               <Button key={flow.code} variant="secondary" small className="w-full justify-start" onClick={() => startFlow(flow)}>
-                <span className="t-caption text-accent">{flow.code}</span>
+                <span className="t-caption w-5 text-accent">{flow.code}</span>
                 {flow.label}
               </Button>
             ))}
@@ -172,11 +179,11 @@ export function DemoPanel() {
             <Checkbox label="Mất kết nối khi MIRA trả lời" checked={sim.chatError} onChange={(chatError) => sim.set({ chatError })} />
             <Checkbox label="Gửi email thất bại" checked={sim.sendFailure} onChange={(sendFailure) => sim.set({ sendFailure })} />
             <Checkbox label="Khung giờ bị trùng khi tạo lịch" checked={sim.scheduleConflict} onChange={(scheduleConflict) => sim.set({ scheduleConflict })} />
-            <Checkbox label="Workflow chạy lỗi" checked={sim.workflowFailure} onChange={(workflowFailure) => sim.set({ workflowFailure })} />
+            <Checkbox label="Tự động hóa chạy lỗi" checked={sim.workflowFailure} onChange={(workflowFailure) => sim.set({ workflowFailure })} />
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="text" small onClick={() => go('/ui')}>
+            <Button variant="text" small onClick={() => go('/me/ui')}>
               Xem thành phần
             </Button>
             <Button variant="danger" small onClick={reset}>

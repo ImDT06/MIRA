@@ -18,7 +18,8 @@ export const useToast = create<ToastState>((set, get) => ({
   toasts: [],
   show: (toast) => {
     const id = uid()
-    set({ toasts: [...get().toasts, { ...toast, id }] })
+    // Mỗi lúc chỉ một thông báo để không che nội dung.
+    set({ toasts: [{ ...toast, id }] })
     // Thông báo có nút Hoàn tác hiện 8 giây thay vì 4 giây.
     setTimeout(() => get().dismiss(id), toast.action?.kind === 'undo' ? 8000 : 4000)
   },

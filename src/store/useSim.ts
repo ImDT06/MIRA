@@ -5,6 +5,8 @@ interface SimState {
   page: 'normal' | 'loading' | 'error'
   demoOpen: boolean
   paletteOpen: boolean
+  // Đang gõ trong Trò chuyện thì ẩn thanh tab.
+  typing: boolean
   chatError: boolean
   sendFailure: boolean
   scheduleConflict: boolean
@@ -16,6 +18,7 @@ export const useSim = create<SimState>((set) => ({
   page: 'normal',
   demoOpen: false,
   paletteOpen: false,
+  typing: false,
   chatError: false,
   sendFailure: false,
   scheduleConflict: false,

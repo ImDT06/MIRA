@@ -4,9 +4,11 @@ import { Button } from '../components/ui/Button'
 import { Card, Checkbox, Chip, Segmented, Tag, Toggle } from '../components/ui/Controls'
 import { Dialog } from '../components/ui/Dialog'
 import { Field, PasswordField, TextareaField } from '../components/ui/Field'
+import { StateCard } from '../features/chat/Cards'
+import { Screen } from '../layout/Screen'
 import { toast } from '../store/useToast'
 
-// Trang đối chiếu các thành phần ở Phụ lục B, mở từ bảng điều khiển demo.
+// Trang đối chiếu các thành phần trong D2, mở từ bảng điều khiển demo.
 export function ComponentsPage() {
   const [toggle, setToggle] = useState(true)
   const [check, setCheck] = useState(true)
@@ -15,34 +17,38 @@ export function ComponentsPage() {
   const [dialog, setDialog] = useState(false)
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pb-8 pt-2 md:px-8">
-      <h1 className="t-h1">Thành phần giao diện</h1>
-      <Card>
-        <h2 className="t-h3">Nút</h2>
+    <Screen title="Thành phần giao diện" back="/me" wide>
+      <Card className="grid gap-3 p-4 md:grid-cols-3">
+        <h2 className="t-h2 md:col-span-3">Ba trạng thái nội dung</h2>
+        <StateCard state="proposal" overline="Đề xuất ghi nhớ" title="Đề xuất, chưa lưu" />
+        <StateCard state="pending" overline="Xem trước" title="Đang chờ xác nhận" />
+        <StateCard state="done" overline="Đã thực hiện" title="Đã thực hiện" />
+      </Card>
+      <Card className="p-4">
+        <h2 className="t-h2">Nút</h2>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button>
             <Plus size={20} />
-            Primary
+            Nút chính
           </Button>
-          <Button variant="accent">Accent</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="text">Text</Button>
-          <Button variant="danger">Danger</Button>
+          <Button variant="secondary">Nút phụ</Button>
+          <Button variant="text">Nút chữ</Button>
+          <Button variant="danger">Xóa</Button>
           <Button small>Nút nhỏ</Button>
           <Button disabled>Vô hiệu</Button>
           <Button loading>Đang tải</Button>
         </div>
       </Card>
-      <Card className="grid gap-4 md:grid-cols-2">
-        <h2 className="t-h3 md:col-span-2">Ô nhập</h2>
+      <Card className="grid gap-4 p-4 md:grid-cols-2">
+        <h2 className="t-h2 md:col-span-2">Ô nhập</h2>
         <Field label="Bình thường" placeholder="Chữ gợi ý" />
         <Field label="Lỗi" defaultValue="abc" error="Email chưa đúng dạng. Ví dụ: ten@email.com" />
         <Field label="Vô hiệu" defaultValue="Không sửa được" disabled />
         <PasswordField label="Mật khẩu" defaultValue="mira1234" />
         <TextareaField label="Nhiều dòng" className="md:col-span-2" placeholder="Chữ gợi ý" />
       </Card>
-      <Card>
-        <h2 className="t-h3">Chip, nhãn, công tắc, ô tích</h2>
+      <Card className="p-4">
+        <h2 className="t-h2">Chip, nhãn, công tắc, ô tích</h2>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {['Tất cả', 'Cần làm', 'Đã xong'].map((option) => (
             <Chip key={option} selected={chip === option} onClick={() => setChip(option)}>
@@ -53,9 +59,9 @@ export function ComponentsPage() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Tag tone="success">Đã lưu</Tag>
           <Tag tone="warning">Đang chờ xác nhận</Tag>
-          <Tag tone="danger">Cao</Tag>
-          <Tag tone="accent">MIRA soạn</Tag>
-          <Tag>Thấp</Tag>
+          <Tag tone="danger">Lỗi</Tag>
+          <Tag tone="accent">MIRA tạo</Tag>
+          <Tag>Chưa kết nối</Tag>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-6">
           <Toggle label="Công tắc" checked={toggle} onChange={setToggle} />
@@ -63,8 +69,8 @@ export function ComponentsPage() {
           <Checkbox label="Ô tích" checked={check} onChange={setCheck} />
         </div>
       </Card>
-      <Card>
-        <h2 className="t-h3">Thanh tab, hộp thoại, thông báo nhanh</h2>
+      <Card className="p-4">
+        <h2 className="t-h2">Thanh tab, hộp thoại, thông báo nhanh</h2>
         <div className="mt-3">
           <Segmented
             label="Ví dụ thanh tab"
@@ -81,10 +87,10 @@ export function ComponentsPage() {
             Mở hộp thoại
           </Button>
           <Button variant="secondary" onClick={() => toast('Đã lưu thay đổi')}>
-            Toast
+            Thông báo nhanh
           </Button>
           <Button variant="secondary" onClick={() => toast('Đã tạo 3 sự kiện', () => undefined)}>
-            Toast có Hoàn tác
+            Có nút Hoàn tác
           </Button>
         </div>
       </Card>
@@ -95,14 +101,14 @@ export function ComponentsPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setDialog(false)}>
-              Huỷ
+              Hủy
             </Button>
             <Button onClick={() => setDialog(false)}>Xác nhận</Button>
           </>
         }
       >
-        <p className="t-body">Đóng bằng nút Huỷ, phím Esc hoặc bấm ra ngoài.</p>
+        <p className="t-body">Đóng bằng nút Hủy, phím Esc hoặc bấm ra ngoài.</p>
       </Dialog>
-    </div>
+    </Screen>
   )
 }

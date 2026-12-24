@@ -20,10 +20,15 @@ interface RowMenuProps {
   side?: 'top' | 'bottom'
   align?: 'start' | 'end'
   triggerClassName?: string
+  // Điều khiển từ ngoài khi menu còn mở bằng nhấn giữ.
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function RowMenu({ label, items, icon: Icon = Ellipsis, side = 'bottom', align = 'end', triggerClassName }: RowMenuProps) {
-  const [open, setOpen] = useState(false)
+export function RowMenu({ label, items, icon: Icon = Ellipsis, side = 'bottom', align = 'end', triggerClassName, open: controlled, onOpenChange }: RowMenuProps) {
+  const [internal, setInternal] = useState(false)
+  const open = controlled ?? internal
+  const setOpen = onOpenChange ?? setInternal
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
@@ -38,7 +43,7 @@ export function RowMenu({ label, items, icon: Icon = Ellipsis, side = 'bottom', 
               key={itemLabel}
               type="button"
               disabled={disabled}
-              className={cn('t-small flex h-11 w-full items-center gap-2 rounded-tag px-2 text-left transition-colors duration-150 ease-out hover:bg-bg-muted disabled:pointer-events-none disabled:opacity-40', danger && 'text-danger hover:bg-danger-soft')}
+              className={cn('t-small flex h-11 w-full items-center gap-2 rounded-tag px-2 text-left transition-colors duration-150 ease-out hover:bg-bg-muted disabled:pointer-events-none disabled:text-disabled-text', danger && 'text-danger hover:bg-danger-soft')}
               onClick={() => {
                 setOpen(false)
                 onSelect()
