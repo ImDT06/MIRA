@@ -28,6 +28,7 @@ src/
 │  ├─ memory/                     S10, S11
 │  ├─ space/                      S12 Việc, S14 Lịch, Ghi chú, S18–S19 Mục tiêu & thói quen
 │  ├─ me/                         S20 Tôi
+│  ├─ jobs/                       Việc MIRA làm nền và tin MIRA chủ động nhắn (thêm so với D3)
 │  ├─ automation/                 S21, S22
 │  ├─ permissions/                S09, S23–S25
 │  └─ settings/                   S27
@@ -38,11 +39,11 @@ src/
 
 Ba trạng thái nội dung (đề xuất, đang chờ xác nhận, đã thực hiện) dùng chung `StateCard` trong `features/chat/Cards.tsx`.
 
-Khi nối backend, phần cần thay nằm chủ yếu ở `store/`, `features/*/actions.ts`, `features/automation/run.ts` và `features/chat/engine.ts`, `script.ts`.
+Khi nối backend, phần cần thay nằm chủ yếu ở `store/`, `features/*/actions.ts`, `features/automation/run.ts`, `features/jobs/` và `features/chat/engine.ts`, `script.ts`.
 
 ## Bảng điều khiển demo
 
-Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl+Shift+D. Dùng để nhảy tới điểm bắt đầu của luồng F1–F9, đổi Sáng/Tối, bật trạng thái đang tải/lỗi, mô phỏng mất kết nối, gửi email thất bại, trùng giờ, tự động hóa lỗi, và đặt lại toàn bộ dữ liệu.
+Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl+Shift+D. Dùng để nhảy tới điểm bắt đầu của luồng F1–F9 và hai luồng thêm N1, N2, cho MIRA nhắn trước ngay, đổi Sáng/Tối, bật trạng thái đang tải/lỗi, mô phỏng mất kết nối, gửi email thất bại, trùng giờ, tự động hóa lỗi, việc nền lỗi, và đặt lại toàn bộ dữ liệu.
 
 ## Chỗ nhóm cần chốt trong tài liệu
 
@@ -54,11 +55,15 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 
 ## Có thêm so với tài liệu
 
+- **MIRA đang làm** (Tôi → MIRA đang làm, luồng N2): giao việc nhiều bước, xem tiến độ, dừng hoặc làm lại. Mọi thẻ đang chờ quyết định từ Trò chuyện và Tự động hóa được gom về đây. MIRA vẫn không tự lưu hay gửi gì khi chưa được xác nhận.
+- **MIRA chủ động nhắn trước** (luồng N1): nhắn khi hạn của việc quan trọng sát lịch hẹn, khi việc quan trọng của ngày mai có thể chuẩn bị trước, hoặc khi có việc quá hạn. Mỗi tin ghi rõ lý do. Mức nhắn và giờ yên lặng nằm trong Cài đặt; nhiều nhất một tin mỗi giờ, và khi đang “chậm lại” chỉ nhắn chuyện gấp.
+
 Đính kèm và kéo thả ảnh/tệp vào chat; đánh giá, tạo lại và sửa tin nhắn trong menu nhấn giữ; tìm nhanh Ctrl+K; chọn giao diện Sáng/Tối/Theo máy và ngôn ngữ trong Cài đặt; nút “Điền sẵn” ở màn đăng nhập.
 
 ## Giới hạn của bản demo
 
 - Lịch chạy tự động chỉ hoạt động khi app đang mở; mở app trong vòng 2 giờ sau giờ hẹn thì chạy bù. Không có thông báo đẩy của hệ điều hành.
+- Việc nền và tin chủ động cũng chỉ chạy khi app đang mở. Có ba việc giao được, các bước và kết quả là kịch bản có dùng ghi chú và ký ức đang lưu.
 - Google, Gmail và OTP đều là mô phỏng, không có email hay sự kiện nào được gửi ra ngoài.
 - Nút mic chỉ mô phỏng: giữ rồi thả thì điền sẵn một câu mẫu.
 - Tính cách MIRA mới đổi câu mở đầu trong kịch bản chia sẻ áp lực. Ngôn ngữ và múi giờ chỉ được lưu, chưa có tác dụng.

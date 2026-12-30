@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { WelcomeSheet } from '../features/auth/WelcomeSheet'
 import { useWorkflowSchedule } from '../features/automation/run'
+import { useBackgroundWork } from '../features/jobs/background'
 import { useAccount } from '../store/useApp'
 import { useSim } from '../store/useSim'
 import { CommandPalette } from './CommandPalette'
@@ -27,6 +28,7 @@ export function AppShell() {
   const account = useAccount()
   const typing = useTyping()
   useWorkflowSchedule()
+  useBackgroundWork()
 
   // Trò chuyện và Không gian giữ khung khi đổi màn bên trong.
   const pageKey = /^\/(chat|space)/.exec(pathname)?.[0] ?? pathname

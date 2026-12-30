@@ -44,6 +44,9 @@ export const defaultWorkflows = (): Workflow[] => [
 export const defaultSettings = (): Settings => ({
   personality: 'Nhẹ nhàng',
   notifications: true,
+  proactive: 'Đầy đủ',
+  quietFrom: '22:30',
+  quietTo: '07:00',
   language: 'Tiếng Việt',
   timezone: '(GMT+7) Hà Nội',
 })
@@ -63,6 +66,8 @@ export const emptyData = (): UserData => ({
   checkin: null,
   activity: [],
   workflows: defaultWorkflows(),
+  jobs: [],
+  nudges: { lastAt: null, sent: [] },
   notifications: [],
   settings: defaultSettings(),
 })

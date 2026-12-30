@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const WIDE = '(min-width: 1024px)'
+export const WIDE = '(min-width: 1024px)'
 
 // Màn rộng đủ chỗ cho bố cục hai cột (D2.1.1 mục 4).
 export function useWide() {

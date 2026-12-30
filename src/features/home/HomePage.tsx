@@ -1,4 +1,4 @@
-import { ArrowUp, Bell, CalendarDays, Moon, Sun } from 'lucide-react'
+import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, Moon, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Sparkle } from '../../components/Logo'
@@ -16,6 +16,7 @@ import type { CalendarEvent, Mood, Task, Workflow } from '../../store/types'
 import { summarize } from '../automation/run'
 import { startCareChat, startChat } from '../chat/engine'
 import { HoldMic } from '../chat/HoldMic'
+import { useWorkSummary } from '../jobs/summary'
 import { setTaskDone } from '../space/taskActions'
 
 const MAX_ITEMS = 4
@@ -106,6 +107,23 @@ function SlowBanner() {
         </Button>
       </div>
     </section>
+  )
+}
+
+// Một dòng dẫn sang màn “MIRA đang làm”, chỉ hiện khi có việc đang chạy hoặc đang chờ.
+function WorkStrip() {
+  const { running, waiting } = useWorkSummary()
+  if (!running && !waiting) return null
+  const Icon = running ? LoaderCircle : ListTodo
+  return (
+    <Link to="/me/jobs" state={{ from: 'home' }} className="press flex min-h-14 items-center gap-3 rounded-card border border-border-default bg-bg-surface px-4 py-2 shadow-card hover:bg-accent-soft">
+      <Icon size={20} className={running ? 'shrink-0 animate-spin text-accent' : 'shrink-0 text-accent'} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="t-title block">{running ? `MIRA đang làm ${running} việc` : 'MIRA chờ bạn quyết định'}</span>
+        {waiting > 0 && <span className="t-small block text-text-secondary">{waiting} mục chờ bạn xem</span>}
+      </span>
+      <ChevronRight size={20} className="shrink-0 text-text-secondary" aria-hidden="true" />
+    </Link>
   )
 }
 
@@ -289,6 +307,7 @@ export function HomePage() {
     >
       {today.slow ? <SlowBanner /> : !checkedIn && <CheckinCard />}
       {brief && hasData && <BriefCard workflow={brief} today={today} />}
+      <WorkStrip />
 
       <section aria-labelledby="today-heading">
         <SectionHeading

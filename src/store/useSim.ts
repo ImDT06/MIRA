@@ -11,6 +11,7 @@ interface SimState {
   sendFailure: boolean
   scheduleConflict: boolean
   workflowFailure: boolean
+  jobFailure: boolean
   set: (patch: Partial<Omit<SimState, 'set'>>) => void
 }
 
@@ -23,5 +24,6 @@ export const useSim = create<SimState>((set) => ({
   sendFailure: false,
   scheduleConflict: false,
   workflowFailure: false,
+  jobFailure: false,
   set: (patch) => set(patch),
 }))

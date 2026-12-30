@@ -8,6 +8,7 @@ import { AutomationPage, WorkflowConfigPage } from './features/automation/Automa
 import { ChatPage } from './features/chat/ChatPage'
 import { HomePage } from './features/home/HomePage'
 import { NotificationsPage } from './features/home/NotificationsPage'
+import { JobsPage } from './features/jobs/JobsPage'
 import { MePage } from './features/me/MePage'
 import { MemoryPage } from './features/memory/MemoryPage'
 import { ActivityPage } from './features/permissions/ActivityPage'
@@ -56,6 +57,7 @@ export function App() {
             </Route>
             <Route path="memory" element={<MemoryPage />} />
             <Route path="me" element={<MePage />} />
+            <Route path="me/jobs" element={<JobsPage />} />
             <Route path="me/automation" element={<AutomationPage />} />
             <Route path="me/automation/:id" element={<WorkflowConfigPage />} />
             <Route path="me/connections" element={<ConnectionsPage />} />

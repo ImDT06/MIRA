@@ -119,7 +119,9 @@ export const useApp = create<AppState>()(
           data.slowDate ??= null
           data.workflows ??= defaultWorkflows()
           data.notifications ??= []
-          data.settings ??= defaultSettings()
+          data.settings = { ...defaultSettings(), ...data.settings }
+          data.jobs ??= []
+          data.nudges ??= { lastAt: null, sent: [] }
           data.conversations = data.conversations.filter((c) => !c.temporary)
           if (!data.conversations.some((c) => c.id === data.activeConversationId)) data.activeConversationId = null
           for (const conversation of data.conversations) {
