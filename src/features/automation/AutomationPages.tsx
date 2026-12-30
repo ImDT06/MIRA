@@ -123,38 +123,44 @@ function ConfigRow({ title, children }: { title: string; children: ReactNode }) 
   )
 }
 
-function RunResult({ workflow, run, onClose }: { workflow: Workflow; run: WorkflowRun; onClose: () => void }) {
+// Đề xuất dời việc của một lần chạy, dùng chung với màn “MIRA đang làm”.
+export function RunProposal({ workflowId, run }: { workflowId: WorkflowId; run: WorkflowRun }) {
   const { proposal } = run
+  if (!proposal) return null
+  if (proposal.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title="Giữ nguyên kế hoạch" description="Mình không dời việc nào." />
+  const done = proposal.state === 'done'
+  return (
+    <StateCard
+      state={done ? 'done' : 'pending'}
+      overline={done ? 'Đã thực hiện' : 'Xem trước'}
+      title={done ? `Đã dời ${proposal.items.length} việc` : `Dời ${proposal.items.length} việc chưa xong`}
+      description={done ? undefined : 'Việc trong MIRA · không cần quyền ngoài'}
+    >
+      <RescheduleRows items={proposal.items} />
+      {!done && (
+        <CardActions>
+          <Button small onClick={() => confirmProposal(workflowId, run.id, proposal.items)}>
+            Xác nhận
+          </Button>
+          <Button variant="secondary" small onClick={() => rejectProposal(workflowId, run.id)}>
+            Từ chối
+          </Button>
+        </CardActions>
+      )}
+    </StateCard>
+  )
+}
+
+function RunResult({ workflow, run, onClose }: { workflow: Workflow; run: WorkflowRun; onClose: () => void }) {
   return (
     <Dialog open onClose={onClose} title={workflow.title}>
       <p className="t-small text-text-secondary">
         {dateTimeLabel(run.at)} · {run.trigger}
       </p>
       <p className="t-body mt-2 whitespace-pre-line">{run.summary}</p>
-      {proposal && (
+      {run.proposal && (
         <div className="mt-4">
-          {proposal.state === 'rejected' ? (
-            <StateCard state="muted" overline="Đã từ chối" title="Giữ nguyên kế hoạch" description="Mình không dời việc nào." />
-          ) : (
-            <StateCard
-              state={proposal.state === 'done' ? 'done' : 'pending'}
-              overline={proposal.state === 'done' ? 'Đã thực hiện' : 'Xem trước'}
-              title={proposal.state === 'done' ? `Đã dời ${proposal.items.length} việc` : `Dời ${proposal.items.length} việc chưa xong`}
-              description={proposal.state === 'done' ? undefined : 'Việc trong MIRA · không cần quyền ngoài'}
-            >
-              <RescheduleRows items={proposal.items} />
-              {proposal.state === 'pending' && (
-                <CardActions>
-                  <Button small onClick={() => confirmProposal(workflow.id, run.id, proposal.items)}>
-                    Xác nhận
-                  </Button>
-                  <Button variant="secondary" small onClick={() => rejectProposal(workflow.id, run.id)}>
-                    Từ chối
-                  </Button>
-                </CardActions>
-              )}
-            </StateCard>
-          )}
+          <RunProposal workflowId={workflow.id} run={run} />
         </div>
       )}
     </Dialog>

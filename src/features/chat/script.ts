@@ -1,5 +1,6 @@
 import { addDays, fromMinutes, isEmail, toMinutes, uid, WEEKDAYS } from '../../lib/utils'
 import { isOpenTask, PRIORITY_RANK, visibleEvents } from '../../store/selectors'
+import { createJob, PLANS } from '../jobs/plans'
 import type { Attachment, Card, ChatContext, Conversation, EmailCard, Slot, UserData } from '../../store/types'
 
 export interface Reply {
@@ -16,6 +17,7 @@ export const SUGGESTIONS = [
   { label: 'Xếp lịch ôn IELTS', prompt: 'Xếp giúp mình lịch ôn IELTS' },
   { label: 'Soạn email', prompt: 'Soạn giúp mình mail xin thầy dời buổi họp sang thứ Sáu' },
   { label: 'Hôm nay mình kiệt sức', prompt: 'Hôm nay mình kiệt sức quá' },
+  { label: 'Giao MIRA làm dàn ý', prompt: 'Chuẩn bị giúp mình dàn ý thuyết trình đồ án' },
 ]
 
 // Chỉ dùng trí nhớ đã được duyệt, và không dùng khi tắt trí nhớ hoặc đang ở trò chuyện tạm thời.
@@ -210,6 +212,26 @@ const noteReply = (original: string): Reply => {
   }
 }
 
+// Việc cần nhiều bước thì MIRA làm ở nền, xong mới gửi kết quả vào cuộc trò chuyện này.
+const jobReply = (text: string, data: UserData, conversation: Conversation): Reply | null => {
+  // Đang kể chuyện mệt mỏi thì lắng nghe trước, không nhảy vào làm việc.
+  if (/áp lực|căng thẳng|kiệt sức|quá tải|mệt|\blo\b/.test(text)) return null
+  const plan = PLANS.find((item) => item.match.test(text))
+  if (!plan) return null
+  if (conversation.temporary) return { text: 'Trò chuyện tạm thời không được lưu nên mình không làm nền ở đây được. Bạn tắt **Tạm thời** rồi nhờ lại mình nhé.' }
+  if (data.jobs.some((job) => job.planId === plan.id && job.status === 'running' && data.conversations.some((item) => item.id === job.conversationId))) {
+    return { text: `Mình đang làm **${plan.title}** rồi, xong mình nhắn bạn ngay nhé.` }
+  }
+  const job = createJob(plan.id, conversation.id, data)
+  return {
+    text: 'Mình nhận việc này rồi. Bạn cứ làm việc khác hoặc rời màn này, xong mình nhắn nhé.',
+    card: { kind: 'job', planId: plan.id, jobId: job.id },
+    effect: (draft) => {
+      draft.jobs.unshift(job)
+    },
+  }
+}
+
 // Kịch bản theo các luồng F3–F6; thứ tự kiểm tra ưu tiên câu trả lời nối tiếp cuộc trò chuyện đang dở.
 export function buildReply(original: string, data: UserData, conversation: Conversation, attachments: Attachment[] = []): Reply {
   const text = original.toLowerCase()
@@ -230,6 +252,8 @@ export function buildReply(original: string, data: UserData, conversation: Conve
     if (edit) return edit
   }
   if (/ghi lại|ghi chú/.test(text)) return noteReply(original)
+  const job = jobReply(text, data, conversation)
+  if (job) return job
   if (/soạn.*(mail|thư)|(gửi|viết).*(mail|thư)|(mail|email).*(thầy|cô)/.test(text)) return emailReply(original)
   if (/ielts|lịch ôn|xếp.*lịch/.test(text)) return askScheduleDetail(data)
   if (/kiệt sức|quá tải|mệt/.test(text)) return exhaustedReply(data)
@@ -237,6 +261,6 @@ export function buildReply(original: string, data: UserData, conversation: Conve
   if (/^(chào|xin chào|hello|hi)\b/.test(text)) return { text: 'Chào bạn. Hôm nay mình giúp gì được cho bạn?' }
   if (attachments.length > 0) return attachmentReply
   return {
-    text: 'Mình nghe bạn rồi. Bản demo này mình chỉ trả lời theo kịch bản, nên bạn thử một trong các việc sau nhé:\n\n- Chia sẻ **áp lực deadline**\n- Nhờ **xếp lịch ôn IELTS**\n- **Soạn mail** cho thầy\n- Kể rằng hôm nay bạn **kiệt sức**',
+    text: 'Mình nghe bạn rồi. Bản demo này mình chỉ trả lời theo kịch bản, nên bạn thử một trong các việc sau nhé:\n\n- Chia sẻ **áp lực deadline**\n- Nhờ **xếp lịch ôn IELTS**\n- **Soạn mail** cho thầy\n- Kể rằng hôm nay bạn **kiệt sức**\n- Giao mình **chuẩn bị dàn ý thuyết trình**',
   }
 }

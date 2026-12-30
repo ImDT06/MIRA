@@ -112,11 +112,36 @@ export interface EmailCard {
   subject: string
   body: string
   toError?: string
-  state: 'draft' | 'cancelled' | 'sent' | 'failed'
+  state: 'draft' | 'cancelled' | 'sent' | 'failed' | 'discarded'
   sentAt?: string
 }
 
-export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard
+export type PlanId = 'slides' | 'scholarship' | 'group-mail'
+
+// Chưa có jobId là lời đề nghị, có rồi thì thẻ hiện tiến độ của việc đó.
+export interface JobCard {
+  kind: 'job'
+  planId: PlanId
+  jobId?: string
+  dismissed?: boolean
+}
+
+export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard
+
+// Việc MIRA làm ở nền. Kết quả là một tin nhắn có thẻ chờ xác nhận.
+export interface Job {
+  id: string
+  planId: PlanId
+  title: string
+  steps: string[]
+  // Số bước đã xong.
+  step: number
+  status: 'running' | 'stopped' | 'failed' | 'ready'
+  createdAt: string
+  updatedAt: string
+  conversationId: string
+  resultId?: string
+}
 
 export interface ChatContext {
   awaiting?: 'ielts-detail' | 'email-detail'
@@ -142,6 +167,9 @@ export interface Message {
   card?: Card
   usedMemoryIds?: string[]
   feedback?: 'up' | 'down'
+  // Chỉ có ở tin MIRA chủ động gửi: thời điểm và lý do nhắn.
+  at?: string
+  reason?: string
   ctxBefore?: ChatContext
 }
 
@@ -150,6 +178,7 @@ export interface Conversation {
   title: string
   updatedAt: string
   temporary: boolean
+  unread?: boolean
   messages: Message[]
   ctx: ChatContext
 }
@@ -199,7 +228,7 @@ export interface Workflow {
 export interface AppNotification {
   id: string
   at: string
-  kind: 'workflow' | 'memory' | 'permission' | 'error'
+  kind: 'workflow' | 'memory' | 'permission' | 'error' | 'message' | 'job'
   title: string
   body: string
   to: string
@@ -208,9 +237,15 @@ export interface AppNotification {
 
 export type Personality = 'Vui vẻ' | 'Nhẹ nhàng' | 'Thẳng thắn'
 
+export type Proactive = 'Tắt' | 'Chỉ việc gấp' | 'Đầy đủ'
+
 export interface Settings {
   personality: Personality
   notifications: boolean
+  // Mức MIRA được chủ động nhắn trước, và khoảng giờ không nhắn.
+  proactive: Proactive
+  quietFrom: string
+  quietTo: string
   language: string
   timezone: string
 }
@@ -232,6 +267,9 @@ export interface UserData {
   checkin: { date: string; mood: Mood | null } | null
   activity: Activity[]
   workflows: Workflow[]
+  jobs: Job[]
+  // Lần MIRA nhắn trước gần nhất và những chuyện đã nhắn hôm nay.
+  nudges: { lastAt: string | null; sent: string[] }
   notifications: AppNotification[]
   settings: Settings
 }

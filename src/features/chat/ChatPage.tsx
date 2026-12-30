@@ -1,17 +1,17 @@
-import { ArrowDown, BatteryLow, CalendarPlus, ChevronLeft, HeartHandshake, Mail, Upload, type LucideIcon } from 'lucide-react'
+import { ArrowDown, BatteryLow, ListTodo, CalendarPlus, ChevronLeft, HeartHandshake, Mail, Upload, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { LogoMark } from '../../components/Logo'
 import { IconButton } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { cn, dueLabel } from '../../lib/utils'
-import { useAccount, useData } from '../../store/useApp'
+import { getData, updateData, useAccount, useData } from '../../store/useApp'
 import { useToast } from '../../store/useToast'
-import { ActionConfirm } from '../permissions/ActionConfirm'
-import { describeEmail, executeEmail, patchCard } from './actions'
+import { useWide } from '../../lib/hooks'
 import { ChatList } from './ChatList'
 import { Composer, type ComposerHandle } from './Composer'
-import { sendMessage, setTemporaryChat } from './engine'
+import { EmailConfirm } from './EmailConfirm'
+import { findConversation, selectConversation, sendMessage, setTemporaryChat } from './engine'
 import { isSettled, MessageView } from './MessageView'
 import { SUGGESTIONS } from './script'
 
@@ -20,6 +20,7 @@ const SUGGESTION_ICONS: Record<string, LucideIcon> = {
   'Xếp lịch ôn IELTS': CalendarPlus,
   'Soạn email': Mail,
   'Hôm nay mình kiệt sức': BatteryLow,
+  'Giao MIRA làm dàn ý': ListTodo,
 }
 
 function NewChat({ temporary }: { temporary: boolean }) {
@@ -74,7 +75,7 @@ function UsedMemories({ ids, onClose }: { ids: string[]; onClose: () => void }) 
 }
 
 // S08
-function Thread() {
+function Thread({ visible }: { visible: boolean }) {
   const conversations = useData((data) => data.conversations)
   const activeId = useData((data) => data.activeConversationId)
   const [requesting, setRequesting] = useState<string | null>(null)
@@ -91,6 +92,16 @@ function Thread() {
   const lastMessage = messages[messages.length - 1]
   const busy = lastMessage?.status === 'streaming'
   const temporary = conversation?.temporary ?? false
+
+  const unread = conversation?.unread ?? false
+  useEffect(() => {
+    if (!visible || !unread || !activeId) return
+    updateData((data) => {
+      const current = findConversation(data, activeId)
+      if (current) current.unread = false
+      for (const item of data.notifications) if (item.kind === 'message' && item.to.endsWith(`?c=${activeId}`)) item.read = true
+    })
+  }, [visible, unread, activeId])
 
   const jumpToLatest = () => {
     const element = scrollRef.current
@@ -210,19 +221,7 @@ function Thread() {
 
       {shownMemories && <UsedMemories ids={shownMemories} onClose={() => setShownMemories(null)} />}
       {requested?.card?.kind === 'email' && conversation && (
-        <ActionConfirm
-          summary={describeEmail(requested.card)}
-          onConfirm={() => {
-            executeEmail({ conversationId: conversation.id, messageId: requested.id })
-            setRequesting(null)
-          }}
-          onCancel={() => {
-            patchCard({ conversationId: conversation.id, messageId: requested.id }, 'email', (card) => {
-              card.state = 'cancelled'
-            })
-            setRequesting(null)
-          }}
-        />
+        <EmailConfirm card={requested.card} target={{ conversationId: conversation.id, messageId: requested.id }} onClose={() => setRequesting(null)} />
       )}
     </div>
   )
@@ -231,13 +230,23 @@ function Thread() {
 // Điện thoại hiện từng màn; màn rộng hiện hai cột danh sách và hội thoại (D2.1.1 mục 4).
 export function ChatPage() {
   const isThread = useLocation().pathname === '/chat/thread'
+  const wide = useWide()
+  const [params, setParams] = useSearchParams()
+  // Liên kết từ thông báo mở thẳng một cuộc trò chuyện.
+  const linked = params.get('c')
+  useEffect(() => {
+    if (!linked) return
+    const { conversations, activeConversationId } = getData()
+    if (linked !== activeConversationId && conversations.some((c) => c.id === linked)) selectConversation(linked)
+    setParams({}, { replace: true })
+  }, [linked, setParams])
   return (
     <div className="flex h-full">
       <div className={cn('h-full w-full lg:w-[340px] lg:shrink-0 lg:border-r lg:border-border-default', isThread && 'max-lg:hidden')}>
         <ChatList />
       </div>
       <div className={cn('h-full min-w-0 flex-1', !isThread && 'max-lg:hidden')}>
-        <Thread />
+        <Thread visible={isThread || wide} />
       </div>
     </div>
   )

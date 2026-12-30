@@ -4,12 +4,12 @@ import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, Segmented, SettingRow, Tag, Toggle } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
-import { Field, SelectField } from '../../components/ui/Field'
+import { Field, SelectField, TimeField } from '../../components/ui/Field'
 import { Screen, SectionHeading } from '../../layout/Screen'
 import { cn } from '../../lib/utils'
 import { updateData, useAccount, useApp, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
-import type { Personality, Settings, ThemePref } from '../../store/types'
+import type { Personality, Proactive, Settings, ThemePref } from '../../store/types'
 import { stopReply } from '../chat/engine'
 import { deleteAllMemories, INTEREST_SOURCE, saveInterest } from '../memory/actions'
 
@@ -211,6 +211,33 @@ function LogoutButton() {
   )
 }
 
+const PROACTIVE_HINTS: Record<Proactive, string> = {
+  Tắt: 'MIRA chỉ trả lời khi bạn nhắn.',
+  'Chỉ việc gấp': 'MIRA chỉ nhắn khi hạn của việc quan trọng sát với lịch hẹn.',
+  'Đầy đủ': 'MIRA nhắn cả khi có việc nên chuẩn bị trước hoặc đã quá hạn, nhiều nhất một tin mỗi giờ.',
+}
+
+function ProactiveSection({ settings }: { settings: Settings }) {
+  return (
+    <Card className="p-4">
+      <p className="t-small mb-1.5 font-medium">MIRA chủ động nhắn trước</p>
+      <Segmented
+        label="MIRA chủ động nhắn trước"
+        value={settings.proactive}
+        onChange={(value) => setSetting('proactive', value as Proactive)}
+        options={(Object.keys(PROACTIVE_HINTS) as Proactive[]).map((value) => ({ value, label: value }))}
+      />
+      <p className="t-small mt-2 text-text-secondary">{PROACTIVE_HINTS[settings.proactive]}</p>
+      {settings.proactive !== 'Tắt' && (
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <TimeField label="Yên lặng từ" value={settings.quietFrom} onChange={(event) => setSetting('quietFrom', event.target.value)} />
+          <TimeField label="Đến" value={settings.quietTo} onChange={(event) => setSetting('quietTo', event.target.value)} />
+        </div>
+      )}
+    </Card>
+  )
+}
+
 // S27
 export function SettingsPage() {
   const settings = useData((data) => data.settings)
@@ -226,6 +253,7 @@ export function SettingsPage() {
           <Toggle hideLabel label="Thông báo từ MIRA" checked={settings.notifications} onChange={(value) => setSetting('notifications', value)} />
         </SettingRow>
       </Card>
+      <ProactiveSection settings={settings} />
       <SectionHeading title="Hiển thị" />
       <DisplaySection settings={settings} />
       <SectionHeading title="Quyền riêng tư" />

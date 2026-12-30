@@ -165,6 +165,13 @@ export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'n
     card.state = 'rejected'
   })
 
+export const discardEmail = (ref: MessageRef) =>
+  patchCard(ref, 'email', (card, data) => {
+    card.state = 'discarded'
+    const conversation = findConversation(data, ref.conversationId)
+    if (conversation?.ctx.emailMessageId === ref.messageId) conversation.ctx.emailMessageId = undefined
+  })
+
 // Nội dung sheet S09. Chỉ gửi email mới cần bước này vì không hoàn tác được.
 export const describeEmail = (card: Extract<Card, { kind: 'email' }>): ActionSummary => ({
   title: 'Gửi email này?',

@@ -3,12 +3,14 @@ import { FlaskConical, Moon, Monitor, RotateCcw, Sun, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { selectConversation, stopReply } from '../features/chat/engine'
+import { holdNudges, sendNudge } from '../features/jobs/nudges'
 import { Button, IconButton } from '../components/ui/Button'
 import { Checkbox, Segmented } from '../components/ui/Controls'
 import { addDays, uid } from '../lib/utils'
 import { emptyData, minhData } from '../store/seed'
 import { useApp } from '../store/useApp'
 import { useSim } from '../store/useSim'
+import { useToast } from '../store/useToast'
 import type { ThemePref, UserData } from '../store/types'
 
 interface FlowPreset {
@@ -16,6 +18,8 @@ interface FlowPreset {
   label: string
   path: string
   data?: () => UserData
+  // Chạy sau khi đã mở màn bắt đầu.
+  after?: () => void
 }
 
 const withFocusMemory = () => {
@@ -62,6 +66,12 @@ const FLOWS: FlowPreset[] = [
   { code: 'F9', label: 'Quên mật khẩu', path: '/login' },
 ]
 
+// Hai luồng thêm ngoài D3: MIRA nhắn trước và MIRA làm việc nền.
+const EXTRA_FLOWS: FlowPreset[] = [
+  { code: 'N1', label: 'MIRA chủ động nhắn trước', path: '/', data: minhData, after: () => setTimeout(() => sendNudge(true), 1500) },
+  { code: 'N2', label: 'Giao việc cho MIRA làm nền', path: '/me/jobs', data: minhData },
+]
+
 // Dùng ở màn đăng nhập; khi đã đăng nhập, bảng này mở từ tab Tôi.
 export function DemoButton() {
   return (
@@ -76,6 +86,7 @@ export function DemoPanel() {
   const theme = useApp((state) => state.theme)
   const setTheme = useApp((state) => state.setTheme)
   const sim = useSim()
+  const signedIn = useApp((state) => state.currentEmail !== null)
 
   // Ctrl+Shift+D mở hoặc đóng bảng.
   useEffect(() => {
@@ -94,14 +105,23 @@ export function DemoPanel() {
     navigate(path)
   }
 
-  const startFlow = ({ data, path }: FlowPreset) => {
+  const startFlow = ({ data, path, after }: FlowPreset) => {
     stopReply()
     const store = useApp.getState()
     if (data) store.replaceDemoData(data())
     else store.logout()
     selectConversation(null)
+    holdNudges()
     // Chờ màn đăng nhập tự chuyển về Trang chủ xong rồi mới mở màn bắt đầu của luồng.
-    setTimeout(() => go(path))
+    setTimeout(() => {
+      go(path)
+      after?.()
+    })
+  }
+
+  const nudgeNow = () => {
+    sim.set({ demoOpen: false })
+    if (!sendNudge(true)) useToast.getState().show({ text: 'Không còn chuyện gì mới để MIRA nhắn', kind: 'error' })
   }
 
   const loadEmpty = () => {
@@ -135,7 +155,7 @@ export function DemoPanel() {
 
           <p className="t-overline mt-4 text-text-secondary">Bắt đầu luồng</p>
           <div className="mt-1 flex flex-col gap-1">
-            {FLOWS.map((flow) => (
+            {[...FLOWS, ...EXTRA_FLOWS].map((flow) => (
               <Button key={flow.code} variant="secondary" small className="w-full justify-start" onClick={() => startFlow(flow)}>
                 <span className="t-caption w-5 text-accent">{flow.code}</span>
                 {flow.label}
@@ -180,9 +200,15 @@ export function DemoPanel() {
             <Checkbox label="Gửi email thất bại" checked={sim.sendFailure} onChange={(sendFailure) => sim.set({ sendFailure })} />
             <Checkbox label="Khung giờ bị trùng khi tạo lịch" checked={sim.scheduleConflict} onChange={(scheduleConflict) => sim.set({ scheduleConflict })} />
             <Checkbox label="Tự động hóa chạy lỗi" checked={sim.workflowFailure} onChange={(workflowFailure) => sim.set({ workflowFailure })} />
+            <Checkbox label="Việc nền bị lỗi giữa chừng" checked={sim.jobFailure} onChange={(jobFailure) => sim.set({ jobFailure })} />
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
+            {signedIn && (
+              <Button variant="secondary" small onClick={nudgeNow}>
+                MIRA nhắn trước ngay
+              </Button>
+            )}
             <Button variant="text" small onClick={() => go('/me/ui')}>
               Xem thành phần
             </Button>

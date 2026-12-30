@@ -1,5 +1,5 @@
 import { Check, CircleAlert } from 'lucide-react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useSim } from '../../store/useSim'
 import { useToast } from '../../store/useToast'
 
@@ -11,6 +11,7 @@ export function Toaster() {
   const dismiss = useToast((state) => state.dismiss)
   const typing = useSim((state) => state.typing)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const action = pathname === '/' ? 76 : pathname === '/chat/thread' ? 88 : pathname.startsWith('/me/automation/') ? 72 : 0
   const tabbar = ROOT.test(pathname) && !typing ? 'var(--tabbar)' : 'var(--safe-bottom)'
   return (
@@ -24,7 +25,8 @@ export function Toaster() {
               type="button"
               className="t-button -mr-2 min-h-11 shrink-0 rounded-full px-3 underline-offset-2 hover:underline focus-visible:outline-snack-text"
               onClick={() => {
-                toast.action?.run()
+                toast.action?.run?.()
+                if (toast.action?.to) navigate(toast.action.to)
                 // Hoàn tác có thể đã hiện thông báo mới, chỉ đóng đúng thông báo này.
                 dismiss(toast.id)
               }}

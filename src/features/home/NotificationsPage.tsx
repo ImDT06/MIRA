@@ -1,4 +1,4 @@
-import { Bell, Bookmark, CircleAlert, ShieldCheck, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, Bookmark, CircleAlert, ListTodo, MessageCircle, ShieldCheck, Zap, type LucideIcon } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState } from '../../components/ui/Controls'
@@ -7,7 +7,7 @@ import { cn, dateTimeLabel } from '../../lib/utils'
 import { updateData, useData } from '../../store/useApp'
 import type { AppNotification } from '../../store/types'
 
-const ICONS: Record<AppNotification['kind'], LucideIcon> = { workflow: Zap, memory: Bookmark, permission: ShieldCheck, error: CircleAlert }
+const ICONS: Record<AppNotification['kind'], LucideIcon> = { workflow: Zap, memory: Bookmark, permission: ShieldCheck, error: CircleAlert, message: MessageCircle, job: ListTodo }
 
 const markRead = (id?: string) =>
   updateData((data) => {

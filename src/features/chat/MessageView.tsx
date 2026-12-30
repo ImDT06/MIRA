@@ -3,16 +3,18 @@ import { useRef, useState, type ReactNode } from 'react'
 import { LogoMark } from '../../components/Logo'
 import { Button } from '../../components/ui/Button'
 import { RowMenu, type RowMenuItem } from '../../components/ui/RowMenu'
-import { cn } from '../../lib/utils'
+import { cn, dateTimeLabel } from '../../lib/utils'
 import { useApp } from '../../store/useApp'
 import { toast } from '../../store/useToast'
-import type { Card, Message } from '../../store/types'
+import type { Card, JobCard, Message } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
 import { CardView } from './Cards'
 import { findConversation, regenerate } from './engine'
 import { plainText, RichText } from './RichText'
 
-export const isSettled = (card?: Card) => card && card.state !== 'draft' && card.state !== 'proposed' && card.state !== 'editing' && card.state !== 'cancelled' && card.state !== 'failed'
+export const isSettled = (card?: Card) => card && (card.kind === 'job' || isDecided(card))
+
+const isDecided = (card: Exclude<Card, JobCard>) => card.state !== 'draft' && card.state !== 'proposed' && card.state !== 'editing' && card.state !== 'cancelled' && card.state !== 'failed'
 
 interface MessageViewProps {
   message: Message
@@ -174,6 +176,12 @@ export function MessageView({ message, conversationId, busy, regenerable, editab
           </div>
         )}
 
+        {message.at && (
+          <p className="t-caption text-text-secondary">
+            {dateTimeLabel(message.at)}
+            {message.reason && ` · Mình nhắn vì: ${message.reason.charAt(0).toLowerCase()}${message.reason.slice(1)}`}
+          </p>
+        )}
         {message.status === 'stopped' && <p className="t-caption text-text-secondary">Đã dừng</p>}
         {message.status === 'error' && (
           <div className="flex flex-wrap items-center gap-2" role="alert">

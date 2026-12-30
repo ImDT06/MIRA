@@ -10,7 +10,7 @@ import { Screen } from '../../layout/Screen'
 import { addDays, cn, dueLabel } from '../../lib/utils'
 import { useData } from '../../store/useApp'
 import type { Conversation } from '../../store/types'
-import { deleteConversation, renameConversation, selectConversation } from './engine'
+import { deleteConversation, FEED_ID, isKept, renameConversation, selectConversation } from './engine'
 import { plainText } from './RichText'
 
 function RenameDialog({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
@@ -57,17 +57,19 @@ export function ChatList() {
   const saved = useMemo(
     () =>
       conversations
-        .filter((c) => !c.temporary && c.messages.some((message) => message.role === 'user'))
+        .filter((c) => isKept(c) && c.messages.length > 0)
         .reverse()
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [conversations],
   )
   const groups = useMemo(() => {
     const term = query.trim().toLowerCase()
-    const matched = saved.filter((c) => !term || c.title.toLowerCase().includes(term))
+    const found = saved.filter((c) => !term || c.title.toLowerCase().includes(term))
+    const matched = found.filter((c) => c.id !== FEED_ID)
     const today = addDays(0)
     const weekAgo = addDays(-7)
     return [
+      { label: 'Từ MIRA', items: found.filter((c) => c.id === FEED_ID) },
       { label: 'Hôm nay', items: matched.filter((c) => c.updatedAt === today) },
       { label: '7 ngày qua', items: matched.filter((c) => c.updatedAt !== today && c.updatedAt >= weekAgo) },
       { label: 'Cũ hơn', items: matched.filter((c) => c.updatedAt < weekAgo) },
@@ -114,7 +116,10 @@ export function ChatList() {
                   <li key={conversation.id} className={cn('-mx-2 flex items-center rounded-ctl hover:bg-bg-muted/60', active && 'lg:bg-accent-soft lg:hover:bg-accent-soft')}>
                     <button type="button" aria-current={active || undefined} onClick={() => open(conversation.id)} className="min-w-0 flex-1 rounded-ctl py-2.5 pl-2 text-left">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className="t-title truncate">{conversation.title}</span>
+                        <span className="t-title flex min-w-0 items-center gap-2">
+                          <span className="truncate">{conversation.title}</span>
+                          {conversation.unread && <span role="img" aria-label="Có tin mới" className="size-2.5 shrink-0 rounded-full bg-accent-icon" />}
+                        </span>
                         <span className="t-caption shrink-0 text-text-secondary">{dueLabel(conversation.updatedAt)}</span>
                       </span>
                       <span className="t-small mt-0.5 block truncate text-text-secondary">{plainText(last.text).replace(/^- /gm, '').replace(/\s+/g, ' ')}</span>

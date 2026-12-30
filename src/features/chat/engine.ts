@@ -1,9 +1,13 @@
+import { WIDE } from '../../lib/hooks'
 import { addDays, sleep, uid } from '../../lib/utils'
 import { getData, updateData } from '../../store/useApp'
 import { useSim } from '../../store/useSim'
 import { toast } from '../../store/useToast'
 import type { Attachment, ChatContext, Conversation, Message, UserData } from '../../store/types'
 import { buildReply } from './script'
+
+// Luồng tin nhắn do MIRA chủ động gửi, luôn chỉ có một.
+export const FEED_ID = 'mira'
 
 export const findConversation = (data: UserData, id: string | null) => data.conversations.find((c) => c.id === id)
 
@@ -97,9 +101,26 @@ const newConversation = (temporary: boolean): Conversation => ({
   ctx: {},
 })
 
-// Trò chuyện tạm thời và cuộc trò chuyện chưa có tin nào của người dùng không được giữ lại.
+export const openFeed = (data: UserData) => {
+  let feed = findConversation(data, FEED_ID)
+  if (!feed) {
+    data.conversations.push({ ...newConversation(false), id: FEED_ID, title: 'MIRA nhắn bạn' })
+    feed = data.conversations[data.conversations.length - 1]
+  }
+  feed.updatedAt = addDays(0)
+  return feed
+}
+
+// Người dùng đang mở đúng cuộc trò chuyện này; màn rộng hiện hội thoại ngay cạnh danh sách.
+export const isViewing = (id: string) =>
+  getData().activeConversationId === id && (location.pathname === '/chat/thread' || (location.pathname === '/chat' && matchMedia(WIDE).matches))
+
+export const isKept = (conversation: Conversation) =>
+  conversation.id === FEED_ID || (!conversation.temporary && conversation.messages.some((message) => message.role === 'user'))
+
+// Trò chuyện tạm thời và cuộc trò chuyện chưa có tin nào của người dùng không được giữ lại, trừ luồng tin của MIRA.
 const dropTemporary = (data: UserData) => {
-  data.conversations = data.conversations.filter((c) => !c.temporary && c.messages.some((message) => message.role === 'user'))
+  data.conversations = data.conversations.filter(isKept)
 }
 
 export const selectConversation = (id: string | null) => {
@@ -164,7 +185,7 @@ export const sendMessage = (text: string, attachments: Attachment[] = []) => {
   updateData((data) => {
     const conversation = findConversation(data, id)
     if (!conversation) return
-    if (!conversation.temporary && !conversation.messages.some((message) => message.role === 'user')) conversation.title = (trimmed || attachments[0].name).slice(0, 48)
+    if (!conversation.temporary && id !== FEED_ID && !conversation.messages.some((message) => message.role === 'user')) conversation.title = (trimmed || attachments[0].name).slice(0, 48)
     conversation.messages.push({ id: uid(), role: 'user', text: trimmed, status: 'done', attachments: attachments.length ? attachments : undefined })
   })
   void runReply(id, trimmed, ctxBefore, attachments)

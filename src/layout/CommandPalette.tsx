@@ -1,8 +1,8 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { Bell, Bookmark, Calendar, CornerDownLeft, History, House, ListChecks, MessageCircle, MoonStar, Plug, Plus, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, Bookmark, Calendar, CornerDownLeft, History, House, ListChecks, ListTodo, MessageCircle, MoonStar, Plug, Plus, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { selectConversation } from '../features/chat/engine'
+import { isKept, selectConversation } from '../features/chat/engine'
 import { cn } from '../lib/utils'
 import { useApp, useData } from '../store/useApp'
 import { useSim } from '../store/useSim'
@@ -31,6 +31,7 @@ const PAGES: Array<[string, string, LucideIcon]> = [
   ['Lịch', '/space/calendar', Calendar],
   ['Ghi chú', '/space/notes', StickyNote],
   ['Mục tiêu và thói quen', '/space/goals', Target],
+  ['MIRA đang làm', '/me/jobs', ListTodo],
   ['Tự động hóa', '/me/automation', Zap],
   ['Kết nối & quyền', '/me/connections', Plug],
   ['Nhật ký', '/me/activity', History],
@@ -84,7 +85,7 @@ export function CommandPalette() {
       { id: 'theme', group: 'Thao tác', label: dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối', icon: dark ? Sun : MoonStar, run: () => setTheme(dark ? 'light' : 'dark') },
       ...PAGES.map(([label, path, icon]) => ({ id: path, group: 'Đi đến', label, icon, run: go(path) })),
       ...conversations
-        .filter((c) => !c.temporary && c.messages.some((message) => message.role === 'user'))
+        .filter(isKept)
         .map((c) => ({
           id: `chat-${c.id}`,
           group: 'Cuộc trò chuyện',

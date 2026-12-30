@@ -8,16 +8,18 @@ import { Field, TextareaField } from '../../components/ui/Field'
 import { cn, dueLabel, isEmail } from '../../lib/utils'
 import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot } from '../../store/types'
 import { useData } from '../../store/useApp'
+import { JobCardView } from '../jobs/JobProgress'
 import { dismissMemory, saveMemory } from '../memory/actions'
-import { addIeltsGoal, executeNote, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
+import { addIeltsGoal, discardEmail, executeNote, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
 import { slotLabel } from './script'
 
-type ShellState = 'proposal' | 'pending' | 'done' | 'muted'
+type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
 const SHELL: Record<ShellState, string> = {
   proposal: 'border-dashed border-accent bg-accent-soft',
   pending: 'border-[1.5px] border-text-primary bg-bg-surface shadow-card',
   done: 'border-border-default bg-bg-surface shadow-card',
+  active: 'border-border-default bg-bg-surface shadow-card',
   muted: 'border-border-default bg-bg-surface',
 }
 
@@ -328,6 +330,8 @@ function EmailCardView({ card, target, onRequest }: { card: EmailCard; target: M
     )
   }
 
+  if (card.state === 'discarded') return <StateCard state="muted" overline="Đã bỏ nháp" title={card.subject} description="Mình không gửi email này." />
+
   const edit = (key: 'to' | 'subject' | 'body') => (event: { target: { value: string } }) =>
     patchCard(target, 'email', (current) => {
       current[key] = event.target.value
@@ -363,6 +367,9 @@ function EmailCardView({ card, target, onRequest }: { card: EmailCard; target: M
           <Mail size={18} />
           {card.state === 'failed' ? 'Gửi lại' : 'Gửi'}
         </Button>
+        <Button variant="secondary" small onClick={() => discardEmail(target)}>
+          Bỏ nháp
+        </Button>
       </CardActions>
     </StateCard>
   )
@@ -380,5 +387,7 @@ export function CardView({ card, target, onRequest }: { card: Card; target: Mess
       return <NoteCardView card={card} target={target} />
     case 'email':
       return <EmailCardView card={card} target={target} onRequest={onRequest} />
+    case 'job':
+      return <JobCardView card={card} target={target} />
   }
 }
