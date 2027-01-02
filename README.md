@@ -115,6 +115,8 @@ Ba trạng thái nội dung (đề xuất, đang chờ xác nhận, đã thực 
 
 Khi nối backend, phần cần thay nằm chủ yếu ở `store/`, `features/*/actions.ts`, `features/automation/run.ts`, `features/jobs/` và `features/chat/engine.ts`, `script.ts`.
 
+Ghi chú bàn giao cho người làm tiếp: [docs/HANDOFF.md](docs/HANDOFF.md).
+
 ## Bảng điều khiển demo
 
 Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl+Shift+D. Dùng để nhảy tới điểm bắt đầu của luồng F1–F9 và hai luồng thêm N1, N2, cho MIRA nhắn trước ngay, đổi Sáng/Tối, bật trạng thái đang tải/lỗi, mô phỏng mất kết nối, gửi email thất bại, trùng giờ, tự động hóa lỗi, việc nền lỗi, và đặt lại toàn bộ dữ liệu.
@@ -132,7 +134,7 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 - **MIRA đang làm** (Tôi → MIRA đang làm, luồng N2): giao việc nhiều bước, xem tiến độ, dừng hoặc làm lại. Mọi thẻ đang chờ quyết định từ Trò chuyện và Tự động hóa được gom về đây. MIRA vẫn không tự lưu hay gửi gì khi chưa được xác nhận.
 - **MIRA chủ động nhắn trước** (luồng N1): nhắn khi hạn của việc quan trọng sát lịch hẹn, khi việc quan trọng của ngày mai có thể chuẩn bị trước, hoặc khi có việc quá hạn. Mỗi tin ghi rõ lý do. Mức nhắn và giờ yên lặng nằm trong Cài đặt; nhiều nhất một tin mỗi giờ, và khi đang “chậm lại” chỉ nhắn chuyện gấp.
 
-- **Live**: chế độ nói chuyện trực tiếp như các trợ lý AI hiện nay (ChatGPT Voice, Gemini Live).
+- **Live**: chế độ nói chuyện trực tiếp như các trợ lý AI hiện nay (Gemini Live, ChatGPT Voice): dải sáng tím nhiều lớp mây dâng từ đáy màn, phản ứng theo giọng nói và trạng thái.
 
 Đính kèm và kéo thả ảnh/tệp vào chat; đánh giá, tạo lại và sửa tin nhắn trong menu nhấn giữ; tìm nhanh Ctrl+K; chọn giao diện Sáng/Tối/Theo máy và ngôn ngữ trong Cài đặt; nút “Dùng tài khoản demo” ở màn đăng nhập.
 
