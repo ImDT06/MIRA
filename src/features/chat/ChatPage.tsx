@@ -159,7 +159,7 @@ function Thread({ visible }: { visible: boolean }) {
             aria-checked={temporary}
             title="Trò chuyện tạm thời: không dùng ký ức, không đề xuất lưu, không lưu lịch sử"
             onClick={() => setTemporaryChat(!temporary)}
-            className={cn('t-small press min-h-11 shrink-0 rounded-full border px-4 font-semibold', temporary ? 'border-accent bg-accent-soft text-accent-strong' : 'border-border-default bg-bg-surface')}
+            className={cn('t-small press min-h-11 shrink-0 rounded-full border px-4 font-semibold', temporary ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-bg-surface')}
           >
             Tạm thời{temporary && ': bật'}
           </button>

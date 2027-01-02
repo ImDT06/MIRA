@@ -52,11 +52,45 @@ function Items({ vertical }: { vertical?: boolean }) {
   })
 }
 
+// Thanh tab nổi hình viên thuốc. Một viên nén lớn trượt ngang tới tab đang chọn; chỉ icon của tab đó tô tím.
 export function TabBar() {
+  const { pathname } = useLocation()
+  const unread = useData((data) => data.conversations.some((conversation) => conversation.unread))
+  const activeIndex = NAV.findIndex(({ match }) => match(pathname))
   return (
-    <nav aria-label="Điều hướng chính" className="flex shrink-0 border-t border-border-default bg-bg-surface px-2 pb-[var(--safe-bottom)] md:hidden">
-      <Items />
-    </nav>
+    <div className="shrink-0 bg-bg-default px-4 pb-[calc(var(--safe-bottom)+10px)] pt-2 md:hidden">
+      <nav aria-label="Điều hướng chính" className="relative mx-auto flex h-16 max-w-[420px] rounded-full border border-border-default bg-bg-surface p-1.5 shadow-float">
+        {activeIndex >= 0 && (
+          <span
+            aria-hidden="true"
+            className="tab-pill absolute inset-y-1.5 left-1.5 rounded-full border border-border-default bg-bg-muted"
+            style={{ width: `calc((100% - 12px) / ${NAV.length})`, transform: `translateX(${activeIndex * 100}%)` }}
+          />
+        )}
+        {NAV.map(({ to, label, icon: Icon }, index) => {
+          const active = index === activeIndex
+          const dot = to === '/chat' && unread
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-label={dot ? `${label}, có tin mới` : label}
+              title={label}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'relative z-10 flex min-w-0 flex-1 items-center justify-center rounded-full transition-colors duration-200 ease-out',
+                active ? 'text-accent' : 'text-text-secondary hover:text-text-primary',
+              )}
+            >
+              <span className="relative inline-flex">
+                <Icon size={24} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
+                {dot && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-bg-surface bg-accent" />}
+              </span>
+            </Link>
+          )
+        })}
+      </nav>
+    </div>
   )
 }
 

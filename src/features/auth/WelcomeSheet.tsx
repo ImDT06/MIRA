@@ -28,7 +28,7 @@ export function WelcomeSheet() {
       <p className="t-body mt-1 text-text-secondary">Hiểu bạn trước, giúp bạn sau.</p>
 
       {interests && (
-        <section aria-labelledby="interest-heading" className="mt-4 rounded-card border border-dashed border-accent bg-accent-soft p-4">
+        <section aria-labelledby="interest-heading" className="mt-4 rounded-card bg-accent-soft p-4">
           <h2 id="interest-heading" className="t-title">
             Bạn có muốn mình nhớ sở thích “{interests}” không?
           </h2>
