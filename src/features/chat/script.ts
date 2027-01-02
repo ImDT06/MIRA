@@ -21,6 +21,8 @@ export interface Reply {
   open?: string
   // Email cần mở bước xác nhận cuối.
   email?: MessageRef
+  // Kịch bản không hiểu câu này; engine sẽ hỏi Gemini, không được thì mới dùng text.
+  unknown?: boolean
 }
 
 export const SUGGESTIONS = [
@@ -320,6 +322,7 @@ export function buildReply(original: string, data: UserData, conversation: Conve
   if (/^(chào|xin chào|hello|hi)\b/.test(text)) return { text: 'Chào bạn. Hôm nay mình giúp gì được cho bạn?' }
   if (attachments.length > 0) return attachmentReply
   return {
+    unknown: true,
     text: `Mình chưa hiểu câu này. Bạn thử nhắn như các ví dụ sau nhé:\n\n${HELP}`,
   }
 }

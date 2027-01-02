@@ -38,7 +38,7 @@ Tài khoản mẫu: `minh@mira.demo` / `mira1234`
 
 MIRA là trợ lý AI cá nhân theo hướng trò chuyện. Người dùng nhắn với MIRA như nhắn cho một người bạn; MIRA ghi nhớ những điều quan trọng khi được đồng ý, và khi cần thì bắt tay vào làm: tạo việc, đặt lịch, ghi chú, nhắc nhở. Mọi hành động quan trọng đều có bản xem trước và chỉ thực hiện sau khi người dùng xác nhận.
 
-Repo này là **prototype front-end** theo bộ tài liệu của nhóm: P1 (Product Description), D1, D2.1–D2.4 và D3 (Đặc tả giải pháp thiết kế). Không có backend hay AI thật: dữ liệu lưu trong localStorage của trình duyệt, MIRA trả lời theo kịch bản.
+Repo này là **prototype front-end** theo bộ tài liệu của nhóm: P1 (Product Description), D1, D2.1–D2.4 và D3 (Đặc tả giải pháp thiết kế). Dữ liệu lưu trong localStorage của trình duyệt. MIRA làm theo kịch bản với các lệnh đã biết, và hỏi Gemini khi gặp câu ngoài kịch bản (nếu có API key).
 
 ## Tính năng chính
 
@@ -90,6 +90,8 @@ npm run dev
 
 Tài khoản mẫu: `minh@mira.demo` / `mira1234`. Mã OTP khi đăng ký hoặc quên mật khẩu: `123456`.
 
+Để MIRA trả lời bằng Gemini, tạo file `.env.local` ở thư mục gốc với dòng `GEMINI_API_KEY=...` (lấy key tại [Google AI Studio](https://aistudio.google.com/apikey)). Khi deploy, thêm biến cùng tên trong Vercel. Không có key thì app vẫn chạy, MIRA dùng câu trả lời mẫu. Không đặt key vào biến `VITE_...` vì sẽ lộ ra trình duyệt.
+
 Khung thiết kế là 390 × 844. Trên máy tính, mở công cụ giả lập điện thoại của trình duyệt để xem đúng bản mobile; từ 768 px thanh đáy chuyển thành thanh điều hướng dọc, từ 1024 px Trang chủ, Trò chuyện và Trí nhớ có hai cột (D2.1.1 mục 4).
 
 ## Cài như app trên điện thoại
@@ -104,6 +106,7 @@ Mở bản online, rồi thêm vào màn hình chính. Mở từ icon MIRA thì 
 ```
 docs/                             Ảnh chụp màn hình, hệ thống thiết kế, nguyên tắc thiết kế
 public/                           Favicon
+api/                              Vercel Function gọi Gemini, giữ API key ở server
 src/
 ├─ App.tsx, main.tsx, index.css   Định tuyến, điểm vào, token màu và chữ
 ├─ components/                    Dùng chung, không biết gì về nghiệp vụ
@@ -158,7 +161,7 @@ Mở từ màn Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctr
 
 - Lịch chạy tự động chỉ hoạt động khi app đang mở; mở app trong vòng 2 giờ sau giờ hẹn thì chạy bù. Không có thông báo đẩy của hệ điều hành.
 - Việc nền và tin chủ động cũng chỉ chạy khi app đang mở. Có ba việc giao được, các bước và kết quả là kịch bản có dùng ghi chú và ký ức đang lưu.
-- MIRA hiểu lệnh bằng quy tắc, không phải mô hình ngôn ngữ: câu nói quá khác các mẫu thì MIRA đưa ví dụ để bạn nhắn lại.
+- MIRA hiểu lệnh bằng quy tắc. Câu ngoài các mẫu thì Gemini trả lời, chỉ để trò chuyện: chưa tạo được việc, lịch hay email, và không thấy dữ liệu việc, lịch, ký ức. Nội dung cuộc trò chuyện đó (20 tin gần nhất) được gửi tới Google; trò chuyện tạm thời và Live thì không gửi.
 - Google, Gmail và OTP đều là mô phỏng, không có email hay sự kiện nào được gửi ra ngoài.
 - Nút mic trong ô chat chỉ mô phỏng: giữ rồi thả thì điền sẵn một câu mẫu.
 - Live dùng Web Speech API của trình duyệt: nhận giọng nói tiếng Việt hoạt động trên Chrome và Edge (cần mạng), đọc to dùng giọng có sẵn trên máy. Trình duyệt không hỗ trợ thì Live hiện câu gợi ý để chạm và ô gõ. Câu trả lời vẫn theo kịch bản, camera chỉ hiện hình xem trước, MIRA chưa nhìn được hình.
