@@ -12,6 +12,7 @@ import { isOpenTask, PRIORITY_RANK } from '../../store/selectors'
 import { updateData, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
 import type { Priority, Task, TaskStatus } from '../../store/types'
+import { WorkList } from '../jobs/WorkList'
 import { SpaceScreen } from './SpaceScreen'
 import { removeTask, setTaskDone } from './taskActions'
 import { collapseClass, useCompleteTask } from './useCompleteTask'
@@ -159,6 +160,7 @@ export function TasksPage() {
 
   return (
     <SpaceScreen tab="tasks" addLabel="Thêm việc" onAdd={create}>
+      <WorkList suggest />
       {tasks.length === 0 ? (
         <EmptyState icon={<ListChecks />} text="Chưa có việc nào. Bạn tự thêm hoặc nhờ MIRA trong Trò chuyện nhé." action={<Button onClick={create}>Thêm việc</Button>} />
       ) : (

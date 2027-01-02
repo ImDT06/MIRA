@@ -1,7 +1,10 @@
-import { addDays, fromMinutes, isEmail, toMinutes, uid, WEEKDAYS } from '../../lib/utils'
+import { addDays, dueLabel, fromMinutes, isEmail, toMinutes, uid, WEEKDAYS } from '../../lib/utils'
 import { isOpenTask, PRIORITY_RANK, visibleEvents } from '../../store/selectors'
+import { agentReply, dateFor, decisionOf, eventTimeReply, HELP } from '../agent/intents'
+import { capitalize, cut, DAY_PHRASE, fold, parseDay, parseTimes, TIME_PHRASE } from '../agent/language'
 import { createJob, PLANS } from '../jobs/plans'
-import type { Attachment, Card, ChatContext, Conversation, EmailCard, Slot, UserData } from '../../store/types'
+import type { Attachment, Card, ChatContext, Conversation, EmailCard, Mood, Slot, UserData } from '../../store/types'
+import type { MessageRef } from './actions'
 
 export interface Reply {
   text: string
@@ -10,6 +13,14 @@ export interface Reply {
   ctx?: ChatContext
   usedMemoryIds?: string[]
   effect?: (data: UserData, conversation: Conversation) => void
+  // Việc MIRA làm ngay theo lời người dùng, chạy trước khi câu trả lời hiện ra.
+  act?: () => void
+  // Câu gợi ý để trả lời nhanh, chạm hay gõ đều được.
+  replies?: string[]
+  // Màn cần mở sau khi trả lời.
+  open?: string
+  // Email cần mở bước xác nhận cuối.
+  email?: MessageRef
 }
 
 export const SUGGESTIONS = [
@@ -100,7 +111,7 @@ const scheduleReply = (text: string, data: UserData, conversation: Conversation)
   const reason = focusMemory ? `Mình nhớ “${focusMemory.content}”, nên chọn các khung còn trống vào buổi sáng.` : 'Đây là các khung còn trống trong tuần.'
 
   return {
-    text: `${reason} Bạn xem thử, bỏ hay thêm khung nào cũng được nhé.`,
+    text: `${reason} Bạn bỏ hay thêm khung nào cũng được, ổn thì nhắn “ok” nhé.`,
     usedMemoryIds: focusMemory ? [focusMemory.id] : [],
     ctx: { awaiting: undefined },
     card: {
@@ -140,7 +151,7 @@ const emailReply = (original: string, draft: ChatContext['emailDraft'] = {}, fol
     ? `Tuần này ${self.toLowerCase()} có việc đột xuất nên không thể tham dự buổi họp như đã hẹn. ${self} xin phép dời buổi họp sang thứ Sáu nếu ${teacher ?? 'bạn'} thuận tiện.`
     : `${self} viết thư này về việc: ${idea.replace(/^soạn( giúp mình)?( một)?( mail| email| thư)?( cho)?\s*/i, '')}.`
   return {
-    text: 'Mình soạn nháp ở dưới rồi, chưa gửi đi đâu cả. Bạn sửa thẳng trên thẻ hoặc nhắn mình đổi câu nào cũng được.',
+    text: 'Mình soạn nháp ở dưới rồi, chưa gửi đi đâu cả. Bạn sửa thẳng trên thẻ, hoặc nhắn “thêm lời xin lỗi”, “gửi đi”, “bỏ nháp”.',
     ctx: { awaiting: undefined, emailDraft: undefined },
     card: {
       kind: 'email',
@@ -157,7 +168,7 @@ const editEmailReply = (text: string, messageId: string): Reply | null => {
   const addApology = /xin lỗi|báo muộn/.test(text)
   if (!(address && isEmail(address)) && !addApology) return null
   return {
-    text: 'Mình đã cập nhật bản nháp ở trên. Bạn xem lại rồi bấm Gửi khi thấy ổn nhé.',
+    text: 'Mình đã cập nhật bản nháp ở trên. Ổn thì nhắn “gửi đi” nhé.',
     effect: (_, conversation) => {
       const card = conversation.messages.find((message) => message.id === messageId)?.card as EmailCard | undefined
       if (!card) return
@@ -203,57 +214,31 @@ const exhaustedReply = (data: UserData): Reply => {
   }
 }
 
-// Đọc giờ kiểu nói thường: “5 giờ chiều”, “17h30”, “9:15 sáng”.
-const parseTime = (text: string) => {
-  const match = /(\d{1,2})\s*(?:giờ|h|:)\s*(\d{2})?\s*(sáng|trưa|chiều|tối)?/.exec(text)
-  if (!match) return undefined
-  let hour = Number(match[1])
-  const minute = Number(match[2] ?? 0)
-  if ((match[3] === 'chiều' || match[3] === 'tối') && hour < 12) hour += 12
-  if (hour > 23 || minute > 59) return undefined
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
-}
-
-const parseDue = (text: string) => (/ngày kia|ngày mốt/.test(text) ? addDays(2) : /\bmai\b/.test(text) ? addDays(1) : /hôm nay|\bnay\b|chiều nay|tối nay|sáng nay/.test(text) || parseTime(text) ? addDays(0) : '')
-
 const taskReply = (original: string): Reply => {
-  const text = original.toLowerCase()
-  const title = original
-    .replace(/^(nhắc|nhớ nhắc)\s+(mình|tôi|em|tớ)\s*/i, '')
-    .replace(/^(thêm|tạo)\s+(việc|task|công việc)\s*:?\s*/i, '')
-    .replace(/\b(vào\s+)?(lúc\s+)?\d{1,2}\s*(giờ|h|:)\s*(\d{2})?\s*(sáng|trưa|chiều|tối)?/i, '')
-    .replace(/\b(chiều nay|tối nay|sáng nay|hôm nay|ngày mai|ngày kia|ngày mốt|mai|nay)\b/gi, '')
-    .replace(/\b(nhé|nha|giúp mình|giùm|với)\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/[\s,.]+$/, '')
-    .trim()
-  const clean = title.charAt(0).toUpperCase() + title.slice(1)
-  const time = parseTime(text)
+  const text = fold(original)
+  const [time] = parseTimes(text)
+  const day = parseDay(text)
+  const title = cut(
+    original,
+    /^(nho nhac|nhac|them|tao)( giup minh| giup| cho minh)?( viec| task| cong viec)?( minh| toi| em| to)?\b/,
+    TIME_PHRASE,
+    DAY_PHRASE,
+    /\b(nhe|nha|giup minh|gium)\b/,
+    /\b(quan trong|gap|khan cap|khan)$/,
+  )
+  const due = time || day ? dateFor(day, time) : ''
+  const at = [due && dueLabel(due).toLowerCase(), time].filter(Boolean).join(', ')
   return {
-    text: 'Mình chuẩn bị việc này, bạn xác nhận là mình thêm vào danh sách ngay.',
-    card: { kind: 'task', title: clean || 'Việc mới', due: parseDue(text), time, priority: /quan trọng|gấp|khẩn/.test(text) ? 'Cao' : 'Vừa', state: 'draft' },
+    text: `Mình chuẩn bị việc này${at ? `, hạn ${at}` : ''}. Nhắn “ok” là mình thêm ngay.`,
+    card: { kind: 'task', title: capitalize(title) || 'Việc mới', due, time, priority: /\b(quan trong|gap|khan)\b/.test(text) ? 'Cao' : 'Vừa', state: 'draft' },
   }
-}
-
-// Tóm tắt nhanh hôm nay từ dữ liệu thật trong MIRA.
-const todayReply = (data: UserData): Reply => {
-  const today = addDays(0)
-  const tasks = data.tasks.filter((task) => task.due === today && isOpenTask(task)).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
-  const weekday = new Date().getDay()
-  const events = visibleEvents(data).filter((event) => event.weekday === weekday).sort((a, b) => a.start.localeCompare(b.start))
-  if (!tasks.length && !events.length) return { text: 'Hôm nay bạn chưa có việc hay lịch nào. Một ngày thoáng, bạn muốn dành cho việc gì?' }
-  const lines = [
-    ...events.map((event) => `- **${event.start}** ${event.title}`),
-    ...tasks.map((task) => `- ${task.title}${task.time ? ` (hạn ${task.time})` : ''}${task.priority === 'Cao' ? ' · quan trọng' : ''}`),
-  ]
-  return { text: `Hôm nay bạn có ${events.length} lịch và ${tasks.length} việc:\n\n${lines.join('\n')}${tasks[0] ? `\n\nMình gợi ý bắt đầu với “${tasks[0].title}”.` : ''}` }
 }
 
 const noteReply = (original: string): Reply => {
   const body = (original.split(':').slice(1).join(':') || original).trim()
   const sentence = body.charAt(0).toUpperCase() + body.slice(1)
   return {
-    text: 'Mình chuẩn bị ghi chú này cho bạn, bạn xác nhận là mình tạo ngay.',
+    text: 'Mình chuẩn bị ghi chú này. Nhắn “ok” là mình lưu ngay.',
     card: { kind: 'note', title: sentence.slice(0, 40), body: sentence, state: 'draft' },
   }
 }
@@ -278,6 +263,17 @@ const jobReply = (text: string, data: UserData, conversation: Conversation): Rep
   }
 }
 
+// Nhắn rằng mình mệt hay căng thẳng cũng là một lần check-in trong ngày.
+const withMood = (mood: Mood, reply: Reply): Reply => ({
+  ...reply,
+  effect: (data, conversation) => {
+    data.checkin = { date: addDays(0), mood }
+    reply.effect?.(data, conversation)
+  },
+})
+
+const SCHEDULE_DETAIL = /\d|sáng|trưa|chiều|tối|tiếng|nào cũng|tùy|sao cũng|mặc định/
+
 // Kịch bản theo các luồng F3–F6; thứ tự kiểm tra ưu tiên câu trả lời nối tiếp cuộc trò chuyện đang dở.
 export function buildReply(original: string, data: UserData, conversation: Conversation, attachments: Attachment[] = []): Reply {
   const text = original.toLowerCase()
@@ -288,7 +284,17 @@ export function buildReply(original: string, data: UserData, conversation: Conve
 
   if (attachments.length > 0 && !text.trim()) return attachmentReply
 
-  if (awaiting === 'ielts-detail') return scheduleReply(text, data, conversation)
+  if (awaiting === 'event-time') {
+    const event = eventTimeReply(original, conversation.ctx.eventDraft)
+    if (event) return event
+    if (decisionOf(original) === 'no') return { text: 'Được, mình không đặt lịch này.', ctx: { awaiting: undefined, eventDraft: undefined } }
+  }
+  if (awaiting === 'ielts-detail') {
+    if (decisionOf(original) === 'no') return { text: 'Được, khi nào cần xếp lịch bạn nhắn mình nhé.', ctx: { awaiting: undefined } }
+    // Người dùng chuyển sang chuyện khác giữa chừng thì làm theo câu mới, không ép trả lời tiếp.
+    const other = SCHEDULE_DETAIL.test(text) ? null : agentReply(original, data, conversation)
+    return other ?? scheduleReply(text, data, conversation)
+  }
   if (awaiting === 'email-detail') {
     if (/^(thôi|hủy|không cần)/.test(text)) return { text: 'Được, mình dừng soạn email nhé.', ctx: { awaiting: undefined, emailDraft: undefined } }
     return emailReply(original, emailDraft, true)
@@ -297,18 +303,22 @@ export function buildReply(original: string, data: UserData, conversation: Conve
     const edit = editEmailReply(text, emailMessageId)
     if (edit) return edit
   }
-  if (/ghi lại|ghi chú/.test(text)) return noteReply(original)
-  if (/^(nhắc|nhớ nhắc)\s|^(thêm|tạo)\s+(việc|task|công việc)/.test(text)) return taskReply(original)
-  if (/hôm nay (có gì|làm gì|thế nào)|lịch hôm nay|việc hôm nay/.test(text)) return todayReply(data)
+  // Email đang chờ gửi vẫn nhận “bỏ nháp”, “gửi đi” qua agentReply.
+  if (emailMessageId && /^bỏ( bản)? nháp/.test(text)) return agentReply('thôi', data, conversation)!
+  const agent = agentReply(original, data, conversation)
+  if (agent) return agent
+  const plain = fold(original).trim()
+  if (/^(ghi lai|ghi chu|tao ghi chu|them ghi chu|luu ghi chu)\b/.test(plain) || /ghi lại|ghi chú/.test(text)) return noteReply(original)
+  if (/^(nhac|nho nhac)\b|^(them|tao)( giup minh)? (viec|task|cong viec)\b/.test(plain)) return taskReply(original)
   const job = jobReply(text, data, conversation)
   if (job) return job
   if (/soạn.*(mail|thư)|(gửi|viết).*(mail|thư)|(mail|email).*(thầy|cô)/.test(text)) return emailReply(original)
   if (/ielts|lịch ôn|xếp.*lịch/.test(text)) return askScheduleDetail(data)
-  if (/kiệt sức|quá tải|mệt/.test(text)) return exhaustedReply(data)
-  if (/áp lực|deadline|căng thẳng|\blo\b/.test(text)) return pressureReply(data, conversation)
+  if (/kiệt sức|quá tải|mệt/.test(text)) return withMood('Mệt', exhaustedReply(data))
+  if (/áp lực|deadline|căng thẳng|\blo\b/.test(text)) return withMood('Căng thẳng', pressureReply(data, conversation))
   if (/^(chào|xin chào|hello|hi)\b/.test(text)) return { text: 'Chào bạn. Hôm nay mình giúp gì được cho bạn?' }
   if (attachments.length > 0) return attachmentReply
   return {
-    text: 'Mình nghe bạn rồi. Bản demo này hiểu được một số việc, bạn thử nhé:\n\n- **Nhắc mình** nộp báo cáo lúc 5 giờ chiều\n- **Hôm nay có gì?**\n- **Ghi chú:** ý tưởng cho đồ án\n- Nhờ **xếp lịch ôn IELTS** hoặc **soạn mail** cho thầy\n- Kể rằng bạn đang **áp lực** hay **kiệt sức**',
+    text: `Mình chưa hiểu câu này. Bạn thử nhắn như các ví dụ sau nhé:\n\n${HELP}`,
   }
 }

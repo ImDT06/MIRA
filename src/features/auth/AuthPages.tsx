@@ -30,7 +30,7 @@ function AuthFrame({ back, children }: { back?: string; children: ReactNode }) {
       <aside className="live-bg relative hidden w-[44%] max-w-[620px] flex-col justify-between overflow-hidden p-10 text-white lg:flex">
         <div className="flex items-center gap-3">
           <MiraOrb size={36} />
-          <span className="text-2xl font-bold tracking-tight">MIRA</span>
+          <span className="text-2xl font-semibold tracking-tight">MIRA</span>
         </div>
         <div>
           <MiraOrb size={168} className="mb-10" />
@@ -258,7 +258,7 @@ export function LoginPage() {
           ) : (
             <>
               <button type="button" onClick={() => setStep('email')} className="press mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-bg-muted py-1 pl-1.5 pr-3 hover:bg-[color-mix(in_oklab,var(--bg-muted),var(--text-primary)_6%)]" title="Đổi email">
-                <span className="t-caption inline-flex size-8 items-center justify-center rounded-full bg-accent font-semibold text-on-accent" aria-hidden="true">
+                <span className="t-caption inline-flex size-8 items-center justify-center rounded-full bg-accent font-medium text-on-accent" aria-hidden="true">
                   {email.charAt(0).toUpperCase()}
                 </span>
                 <span className="t-small truncate font-medium">{email}</span>
@@ -289,7 +289,7 @@ export function LoginPage() {
             <span aria-hidden="true" className="live-halo absolute inset-[-45%] rounded-full blur-2xl" />
             <MiraOrb size={112} className="relative" />
           </span>
-          <h1 className="mt-7 text-[2.5rem] font-bold leading-none tracking-[-0.03em]">MIRA</h1>
+          <h1 className="mt-7 text-[2.5rem] font-semibold leading-none tracking-[-0.03em]">MIRA</h1>
           <p className="t-body mt-3 text-text-secondary">Hiểu bạn trước, giúp bạn sau.</p>
         </div>
         {/* Máy tính đã có bảng giới thiệu bên trái nên chỉ cần tiêu đề. */}
@@ -312,7 +312,7 @@ export function LoginPage() {
           {offline && <OfflineNotice onRetry={() => void google()} />}
           <p className="t-small mt-1 text-center text-text-secondary">
             Chưa có tài khoản?{' '}
-            <Link to="/register" className="font-semibold text-accent hover:underline">
+            <Link to="/register" className="font-medium text-accent hover:underline">
               Đăng ký
             </Link>
           </p>
@@ -488,7 +488,7 @@ export function OtpPage() {
       title="Nhập mã xác thực"
       subtitle={
         <>
-          Mình đã gửi mã 6 số tới <strong className="font-semibold text-text-primary">{request.email}</strong>.
+          Mình đã gửi mã 6 số tới <strong className="font-medium text-text-primary">{request.email}</strong>.
         </>
       }
       back={request.kind === 'register' ? '/register' : '/forgot'}

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, type PersistStorage } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
+import { reducedMotion } from '../lib/motion'
 import { DEMO_EMAIL, defaultSettings, defaultWorkflows, demoAccount, emptyData, minhData } from './seed'
 import type { Account, Personality, ThemePref, UserData } from './types'
 
@@ -42,6 +43,29 @@ const upgradeToV3 = (data: UserData) => {
     }
   }
 }
+
+// Câu trả lời hiện từng chữ nên dữ liệu đổi rất dày. Gom lại rồi mới ghi xuống máy để không chặn khung hình;
+// rời trang hoặc chuyển ứng dụng thì ghi ngay.
+const SAVE_MS = 400
+let pending: (() => void) | null = null
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+const flush = () => {
+  clearTimeout(saveTimer)
+  saveTimer = undefined
+  const save = pending
+  pending = null
+  save?.()
+}
+const storage: PersistStorage<AppState> = {
+  getItem: (name) => JSON.parse(localStorage.getItem(name) ?? 'null'),
+  setItem: (name, value) => {
+    pending = () => localStorage.setItem(name, JSON.stringify(value))
+    saveTimer ??= setTimeout(flush, SAVE_MS)
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+}
+globalThis.addEventListener?.('pagehide', flush)
+globalThis.addEventListener?.('visibilitychange', () => document.visibilityState === 'hidden' && flush(), true)
 
 const normalize = (email: string) => email.trim().toLowerCase()
 
@@ -97,6 +121,7 @@ export const useApp = create<AppState>()(
     })),
     {
       name: 'mira-demo',
+      storage,
       version: 3,
       // Bản lưu cũ của tài khoản mẫu được thay bằng bộ dữ liệu mẫu mới; tài khoản tự đăng ký giữ nguyên.
       migrate: (persisted, version) => {
@@ -154,13 +179,21 @@ export const accountExists = (email: string) => normalize(email) in useApp.getSt
 export const checkLogin = (email: string, password: string) =>
   useApp.getState().accounts[normalize(email)]?.password === password
 
-const applyTheme = (pref: ThemePref) => {
-  const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+export const isDark = (pref: ThemePref) => pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+export const useDark = () => useApp((state) => isDark(state.theme))
+
+const paintTheme = (dark: boolean) => {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   // Thanh trạng thái của máy cùng màu nền màn hình (--bg-default), nhất là khi mở như app từ màn hình chính.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d0d0f' : '#f7f7f9')
 }
 
-applyTheme(useApp.getState().theme)
-useApp.subscribe((state) => applyTheme(state.theme))
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(useApp.getState().theme))
+paintTheme(isDark(useApp.getState().theme))
+useApp.subscribe((state, previous) => {
+  if (state.theme === previous.theme) return
+  const paint = () => paintTheme(isDark(useApp.getState().theme))
+  // Cả màn hòa từ sáng sang tối cùng lúc, thay vì từng phần đổi màu lệch nhau.
+  if (!document.startViewTransition || reducedMotion()) return paint()
+  document.startViewTransition(paint)
+})
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => paintTheme(isDark(useApp.getState().theme)))

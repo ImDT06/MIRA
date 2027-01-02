@@ -6,12 +6,13 @@ import { Button } from '../../components/ui/Button'
 import { Chip, Tag } from '../../components/ui/Controls'
 import { Field, TextareaField } from '../../components/ui/Field'
 import { cn, dueLabel, isEmail } from '../../lib/utils'
-import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot, TaskCard } from '../../store/types'
+import type { Card, ConfirmCard, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot, TaskCard } from '../../store/types'
 import { useData } from '../../store/useApp'
 import { JobCardView } from '../jobs/JobProgress'
+import { executeConfirm } from '../agent/operations'
 import { dismissMemory, saveMemory } from '../memory/actions'
-import { addIeltsGoal, discardEmail, executeNote, executeTask, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
-import { slotLabel } from './script'
+import { addIeltsGoal, dayName, discardEmail, executeNote, executeTask, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
+import { slotLabel as weeklyLabel } from './script'
 
 type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
@@ -148,10 +149,12 @@ function ScheduleCardView({ card, target }: { card: ScheduleCard; target: Messag
   const navigate = useNavigate()
   const calendar = useData((data) => data.connections.calendar)
   const [conflict, setConflict] = useState<{ taken: Slot; replacement?: Slot } | null>(null)
+  const { date } = card
+  const slotLabel = (slot: Slot) => (date ? `${dueLabel(date)} · ${slot.start}–${slot.end}` : weeklyLabel(slot))
 
   if (card.state === 'done') {
     return (
-      <StateCard state="done" overline="Đã thực hiện" status={<DoneTag>Đã tạo</DoneTag>} title={`${card.slots.length} sự kiện trong ${card.onGoogle ? 'Google Calendar' : 'Lịch của MIRA'}`} description={`${card.title}, lặp hằng tuần`}>
+      <StateCard state="done" overline="Đã thực hiện" status={<DoneTag>Đã tạo</DoneTag>} title={`${card.slots.length} sự kiện trong ${card.onGoogle ? 'Google Calendar' : 'Lịch của MIRA'}`} description={date ? card.title : `${card.title}, lặp hằng tuần`}>
         <ul className="mt-3 flex flex-col gap-1.5">
           {card.slots.map((slot) => (
             <Row key={slot.id}>
@@ -164,7 +167,7 @@ function ScheduleCardView({ card, target }: { card: ScheduleCard; target: Messag
           <Button variant="secondary" small onClick={() => navigate('/space/calendar')}>
             Xem lịch
           </Button>
-          {!card.goalId && (
+          {!card.goalId && /ielts/i.test(card.title) && (
             <Button variant="text" small onClick={() => addIeltsGoal(target)}>
               <Plus size={20} />
               Mục tiêu IELTS 6.5
@@ -188,7 +191,7 @@ function ScheduleCardView({ card, target }: { card: ScheduleCard; target: Messag
   }
 
   const confirm = () => {
-    const found = findConflict(card.slots, card.alternatives)
+    const found = findConflict(card.slots, card.alternatives, date)
     if (found) return setConflict(found)
     executeSchedule(target)
   }
@@ -197,7 +200,7 @@ function ScheduleCardView({ card, target }: { card: ScheduleCard; target: Messag
     <StateCard
       state="pending"
       overline="Xem trước"
-      title={`Tạo ${card.slots.length} buổi “${card.title}” lặp hằng tuần`}
+      title={date ? `Tạo sự kiện “${card.title}”` : `Tạo ${card.slots.length} buổi “${card.title}” lặp hằng tuần`}
       description={calendar ? 'Google Calendar · quyền Calendar' : 'Lịch trong MIRA · không cần quyền ngoài'}
     >
       <ul className="mt-3 flex flex-col gap-1.5">
@@ -269,12 +272,13 @@ function ScheduleCardView({ card, target }: { card: ScheduleCard; target: Messag
 function RescheduleCardView({ card, target }: { card: RescheduleCard; target: MessageRef }) {
   if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title="Giữ nguyên kế hoạch" description="Mình không dời việc nào." />
   const done = card.state === 'done'
+  const day = dayName(card.items[0]?.to ?? '')
   return (
     <StateCard
       state={done ? 'done' : 'pending'}
       overline={done ? 'Đã thực hiện' : 'Xem trước'}
       status={done ? <DoneTag>Đã dời</DoneTag> : undefined}
-      title={done ? `Đã dời ${card.items.length} việc sang mai` : `Dời ${card.items.length} việc chưa gấp sang mai`}
+      title={done ? `Đã dời ${card.items.length} việc sang ${day}` : `Dời ${card.items.length} việc sang ${day}`}
       description={done ? undefined : 'Việc trong MIRA · không cần quyền ngoài'}
     >
       <RescheduleRows items={card.items} />
@@ -343,6 +347,26 @@ function TaskCardView({ card, target }: { card: TaskCard; target: MessageRef }) 
           </>
         )}
       </CardActions>
+    </StateCard>
+  )
+}
+
+// Xóa, thêm mục tiêu, đổi giờ… chuẩn bị từ một câu nhắn.
+function ConfirmCardView({ card, target }: { card: ConfirmCard; target: MessageRef }) {
+  if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title={card.title} description="Mình giữ nguyên như cũ." />
+  const done = card.state === 'done'
+  return (
+    <StateCard state={done ? 'done' : 'pending'} overline={done ? 'Đã thực hiện' : 'Xem trước'} status={done ? <DoneTag>Xong</DoneTag> : undefined} title={card.title} description={done ? undefined : card.description}>
+      {!done && (
+        <CardActions>
+          <Button small onClick={() => executeConfirm(target)}>
+            Xác nhận
+          </Button>
+          <Button variant="secondary" small onClick={() => rejectCard(target, 'confirm')}>
+            Từ chối
+          </Button>
+        </CardActions>
+      )}
     </StateCard>
   )
 }
@@ -418,5 +442,7 @@ export function CardView({ card, target, onRequest }: { card: Card; target: Mess
       return <JobCardView card={card} target={target} />
     case 'task':
       return <TaskCardView card={card} target={target} />
+    case 'confirm':
+      return <ConfirmCardView card={card} target={target} />
   }
 }

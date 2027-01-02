@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { isKept, selectConversation } from '../features/chat/engine'
 import { cn } from '../lib/utils'
-import { useApp, useData } from '../store/useApp'
+import { isDark, useApp, useData } from '../store/useApp'
 import { useSim } from '../store/useSim'
 
 interface Command {
@@ -70,7 +70,7 @@ export function CommandPalette() {
 
   const commands = useMemo(() => {
     const go = (path: string) => () => navigate(path)
-    const dark = document.documentElement.dataset.theme === 'dark'
+    const dark = isDark(useApp.getState().theme)
     const all: Command[] = [
       {
         id: 'new-chat',

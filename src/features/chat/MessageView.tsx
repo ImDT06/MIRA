@@ -1,10 +1,12 @@
 import { Bookmark, Check, CircleAlert, Copy, LoaderCircle, Pencil, RefreshCw, ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { memo, useRef, useState, type ReactNode } from 'react'
 import { LogoMark } from '../../components/Logo'
 import { Button } from '../../components/ui/Button'
 import { RowMenu, type RowMenuItem } from '../../components/ui/RowMenu'
 import { cn, dateTimeLabel } from '../../lib/utils'
+import { useAgent } from '../../store/useAgent'
 import { useApp } from '../../store/useApp'
+import { useStream } from '../../store/useStream'
 import { toast } from '../../store/useToast'
 import type { Card, JobCard, Message } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
@@ -24,8 +26,8 @@ interface MessageViewProps {
   regenerable: boolean
   editable: boolean
   nextMessageId?: string
-  onRequest: (messageId: string) => void
-  onShowMemories: (ids: string[]) => void
+  // Hiện trong khung nhỏ trên ô nhắn: bỏ logo và khung bong bóng.
+  bare?: boolean
 }
 
 const copy = (text: string) => {
@@ -123,12 +125,30 @@ function UserMessage({ message, conversationId, editable, nextMessageId }: Pick<
   )
 }
 
-export function MessageView({ message, conversationId, busy, regenerable, editable, nextMessageId, onRequest, onShowMemories }: MessageViewProps) {
+// Câu trả lời nhanh dưới tin mới nhất. Thẻ đã có nút riêng nên không lặp lại ở đây.
+export function QuickReplies({ message, onPick, className }: { message?: Message; onPick: (text: string) => void; className?: string }) {
+  if (!message?.replies?.length || message.status === 'streaming') return null
+  return (
+    <ul aria-label="Trả lời nhanh" className={cn('flex flex-wrap gap-2', className)}>
+      {message.replies.map((reply) => (
+        <li key={reply} className="max-w-full">
+          <button type="button" onClick={() => onPick(reply)} className="t-small press inline-flex min-h-11 max-w-full items-center rounded-full border border-border-default bg-bg-surface px-4 text-left font-medium hover:bg-accent-soft">
+            <span className="truncate">{reply}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// memo: khi câu trả lời hiện từng chữ, chỉ tin đang chạy được vẽ lại.
+export const MessageView = memo(function MessageView({ message, conversationId, busy, regenerable, editable, nextMessageId, bare }: MessageViewProps) {
   const update = useApp((state) => state.update)
+  const streaming = message.status === 'streaming'
+  const text = useStream((state) => (streaming && state.messageId === message.id ? state.text : '')) || message.text
 
   if (message.role === 'user') return <UserMessage message={message} conversationId={conversationId} editable={editable} nextMessageId={nextMessageId} />
 
-  const streaming = message.status === 'streaming'
   const target = { conversationId, messageId: message.id }
   const memoryCount = message.usedMemoryIds?.length ?? 0
 
@@ -147,9 +167,11 @@ export function MessageView({ message, conversationId, busy, regenerable, editab
 
   return (
     <div className="message-in flex items-start gap-2">
-      <span role="img" aria-label="MIRA" className="mt-1 shrink-0">
-        <LogoMark size={28} />
-      </span>
+      {!bare && (
+        <span role="img" aria-label="MIRA" className="mt-1 shrink-0">
+          <LogoMark size={28} />
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         {message.tool && (streaming || message.tool.finished) && (
           <Chip tone={message.tool.finished ? 'success' : 'accent'}>
@@ -158,12 +180,12 @@ export function MessageView({ message, conversationId, busy, regenerable, editab
           </Chip>
         )}
 
-        {(message.text || (streaming && !message.tool)) && (
-          <div className="max-w-[88%]">
+        {(text || (streaming && !message.tool)) && (
+          <div className={bare ? 'max-w-full' : 'max-w-[88%]'}>
             <WithMenu align="start" items={menu}>
-              <div className="rounded-[20px] border border-border-default bg-bg-surface px-4 py-2.5">
-                {message.text ? (
-                  <RichText text={message.text} live={streaming} />
+              <div className={cn(!bare && 'rounded-[20px] border border-border-default bg-bg-surface px-4 py-2.5')}>
+                {text ? (
+                  <RichText text={text} live={streaming} />
                 ) : (
                   <span className="inline-flex h-5 items-center gap-1" role="status" aria-label="MIRA đang trả lời">
                     {[0, 200, 400].map((delay) => (
@@ -198,15 +220,15 @@ export function MessageView({ message, conversationId, busy, regenerable, editab
 
         {message.card && (
           <div className="w-full max-w-[480px]">
-            <CardView card={message.card} target={target} onRequest={() => onRequest(message.id)} />
+            <CardView card={message.card} target={target} onRequest={() => useAgent.getState().set({ emailRequest: target })} />
           </div>
         )}
 
         {memoryCount > 0 && (
           <button
             type="button"
-            onClick={() => onShowMemories(message.usedMemoryIds ?? [])}
-            className="t-caption relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 font-semibold text-accent-strong before:absolute before:-inset-y-1.5 before:inset-x-0 hover:underline"
+            onClick={() => useAgent.getState().set({ memoriesShown: message.usedMemoryIds ?? [] })}
+            className="t-caption relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 font-medium text-accent-strong before:absolute before:-inset-y-1.5 before:inset-x-0 hover:underline"
           >
             <Bookmark size={14} aria-hidden="true" />
             Dùng {memoryCount} ký ức
@@ -215,10 +237,10 @@ export function MessageView({ message, conversationId, busy, regenerable, editab
       </div>
     </div>
   )
-}
+})
 
 const Chip = ({ tone, children }: { tone: 'success' | 'accent'; children: ReactNode }) => (
-  <span role="status" className={cn('t-caption inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 font-semibold', tone === 'success' ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent-strong')}>
+  <span role="status" className={cn('t-caption inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 font-medium', tone === 'success' ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent-strong')}>
     {children}
   </span>
 )

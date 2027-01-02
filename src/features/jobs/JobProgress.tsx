@@ -82,7 +82,7 @@ export function JobCardView({ card, target }: { card: JobCard; target: MessageRe
       <>
         <JobProgress job={job} state={state} />
         {state === 'running' && (
-          <Link to="/me/jobs" className="t-small mt-1 inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+          <Link to="/me/jobs" className="t-small mt-1 inline-flex min-h-11 items-center font-medium text-accent hover:underline">
             Xem mọi việc MIRA đang làm
           </Link>
         )}

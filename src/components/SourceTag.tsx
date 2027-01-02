@@ -14,11 +14,11 @@ export const MiraTag = () => <Tag tone="accent">MIRA tạo</Tag>
 // Cam là cần chú ý, tím là MIRA làm, xanh dương là mới, xanh lá là đã xong. Màu luôn đi kèm chữ, không dùng màu một mình.
 export type StatusTone = 'warning' | 'accent' | 'info' | 'success' | 'danger' | 'muted'
 const STATUS_TONE: Record<StatusTone, string> = {
-  warning: 'font-semibold text-warning',
-  accent: 'font-semibold text-accent',
-  info: 'font-semibold text-info',
-  success: 'font-semibold text-success',
-  danger: 'font-semibold text-danger',
+  warning: 'font-medium text-warning',
+  accent: 'font-medium text-accent',
+  info: 'font-medium text-info',
+  success: 'font-medium text-success',
+  danger: 'font-medium text-danger',
   muted: 'text-text-secondary',
 }
 

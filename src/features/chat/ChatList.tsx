@@ -1,4 +1,4 @@
-import { MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react'
+import { MessageCircle, Pencil, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
@@ -6,7 +6,7 @@ import { EmptyState, SearchField } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
-import { Fab, Screen } from '../../layout/Screen'
+import { AddButton, Screen } from '../../layout/Screen'
 import { addDays, cn, dueLabel } from '../../lib/utils'
 import { useData } from '../../store/useApp'
 import type { Conversation } from '../../store/types'
@@ -69,7 +69,7 @@ export function ChatList() {
     const today = addDays(0)
     const weekAgo = addDays(-7)
     return [
-      { label: 'Từ MIRA', items: found.filter((c) => c.id === FEED_ID) },
+      { label: 'Cuộc trò chuyện chính', items: found.filter((c) => c.id === FEED_ID) },
       { label: 'Hôm nay', items: matched.filter((c) => c.updatedAt === today) },
       { label: '7 ngày qua', items: matched.filter((c) => c.updatedAt !== today && c.updatedAt >= weekAgo) },
       { label: 'Cũ hơn', items: matched.filter((c) => c.updatedAt < weekAgo) },
@@ -83,13 +83,9 @@ export function ChatList() {
 
   return (
     <Screen
-      title="Trò chuyện"
-      // Nút “+” nổi ở góc dưới phải, cùng vị trí với Không gian: dễ với ngón cái và nhất quán giữa các màn.
-      fab={
-        <Fab label="Trò chuyện mới" onClick={() => open(null)}>
-          <Plus size={26} />
-        </Fab>
-      }
+      title="Tất cả trò chuyện"
+      back="/"
+      actions={<AddButton label="Trò chuyện mới" onClick={() => open(null)} />}
       top={saved.length > 0 && <SearchField label="Tìm cuộc trò chuyện" value={query} onChange={setQuery} />}
     >
       {saved.length === 0 ? (

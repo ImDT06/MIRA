@@ -5,7 +5,7 @@ interface SimState {
   page: 'normal' | 'loading' | 'error'
   demoOpen: boolean
   paletteOpen: boolean
-  // Đang gõ trong Trò chuyện thì ẩn thanh tab.
+  // Đang gõ thì MIRA không chen tin chủ động vào.
   typing: boolean
   chatError: boolean
   sendFailure: boolean

@@ -1,6 +1,7 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { ChevronLeft, X } from 'lucide-react'
-import { useRef, type PointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { GLIDE, reducedMotion } from '../../lib/motion'
 import { cn } from '../../lib/utils'
 import { Button, IconButton } from './Button'
 
@@ -16,10 +17,44 @@ interface DialogProps {
   footer?: ReactNode
 }
 
+// Các màn thường gỡ hẳn Dialog ngay khi đóng, nên hiệu ứng rời đi không kịp chạy. Để lại một bản sao chỉ để nhìn,
+// trượt ra đúng như khi đóng bình thường rồi tự xóa.
+function leaveGhost(content: HTMLElement) {
+  const layer = content.parentElement
+  const overlay = layer?.previousElementSibling
+  if (!layer || !overlay) return
+  const ghost = document.createElement('div')
+  ghost.inert = true
+  ghost.ariaHidden = 'true'
+  ghost.append(overlay.cloneNode(true), layer.cloneNode(true))
+  ghost.style.pointerEvents = 'none'
+  for (const element of ghost.querySelectorAll<HTMLElement>('[id], [data-state="open"], [name]')) {
+    element.removeAttribute('id')
+    element.removeAttribute('name')
+    if (element.dataset.state === 'open') element.dataset.state = 'closed'
+  }
+  for (const element of ghost.querySelectorAll<HTMLElement>('.pointer-events-auto, .fade')) element.style.pointerEvents = 'none'
+  const scrolled = content.querySelector('.overflow-y-auto')?.scrollTop ?? 0
+  // Chờ React gỡ xong. Nếu hộp vẫn còn trên trang (React chạy thử effect hai lần khi phát triển) thì bỏ qua.
+  queueMicrotask(() => {
+    if (content.isConnected) return
+    document.body.append(ghost)
+    ghost.querySelector('.overflow-y-auto')?.scrollTo(0, scrolled)
+    setTimeout(() => ghost.remove(), 240)
+  })
+}
+
 export function Dialog({ open, onClose, title, dismissible = true, variant = 'sheet', children, footer }: DialogProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const dragStart = useRef<number | null>(null)
   const isPage = variant === 'page'
+
+  useLayoutEffect(
+    () => () => {
+      if (contentRef.current?.dataset.state === 'open') leaveGhost(contentRef.current)
+    },
+    [],
+  )
 
   // Vuốt phần đầu sheet xuống để đóng.
   const drag = (event: PointerEvent) => {
@@ -33,8 +68,14 @@ export function Dialog({ open, onClose, title, dismissible = true, variant = 'sh
     if (!element || dragStart.current === null) return
     const offset = event.clientY - dragStart.current
     dragStart.current = null
-    element.style.transform = ''
-    if (offset > 80) onClose()
+    const settle = () => {
+      if (!reducedMotion()) element.animate([{ transform: element.style.transform || 'none' }, { transform: 'none' }], { duration: 280, easing: GLIDE })
+      element.style.transform = ''
+    }
+    if (offset <= 80) return settle()
+    // Giữ nguyên chỗ đang kéo để hiệu ứng đóng trượt tiếp từ đó. Nếu màn không cho đóng thì trả sheet về.
+    onClose()
+    setTimeout(() => element.isConnected && element.dataset.state === 'open' && settle(), 60)
   }
 
   return (

@@ -1,12 +1,15 @@
 import { WIDE } from '../../lib/hooks'
-import { addDays, sleep, uid } from '../../lib/utils'
+import { addDays, sleep, toISODate, uid } from '../../lib/utils'
 import { getData, updateData } from '../../store/useApp'
 import { useSim } from '../../store/useSim'
-import { toast } from '../../store/useToast'
+import { useStream } from '../../store/useStream'
+import { agentOpen, useAgent } from '../../store/useAgent'
+import { toast, useToast } from '../../store/useToast'
 import type { Attachment, ChatContext, Conversation, Message, UserData } from '../../store/types'
-import { buildReply } from './script'
+import { buildReply, type Reply } from './script'
 
 // Luồng tin nhắn do MIRA chủ động gửi, luôn chỉ có một.
+// Cuộc trò chuyện chính: tin MIRA chủ động gửi và mọi câu nhắn từ ô nhắn đều nối tiếp ở đây.
 export const FEED_ID = 'mira'
 
 export const findConversation = (data: UserData, id: string | null) => data.conversations.find((c) => c.id === id)
@@ -18,11 +21,25 @@ const patchMessage = (conversationId: string, messageId: string, recipe: (messag
     if (conversation && message) recipe(message, conversation)
   })
 
+// Làm việc người dùng vừa nhờ. MIRA báo kết quả ngay trong câu trả lời nên không cần thêm snackbar.
+function runAct(act?: () => void) {
+  if (!act) return
+  act()
+  const { toasts, dismiss } = useToast.getState()
+  for (const item of toasts) if (item.kind === 'success' && item.action?.kind !== 'open') dismiss(item.id)
+}
+
+// Cứ chừng này chữ thì chép phần đang chạy vào kho chính một lần, để tải lại trang giữa chừng vẫn còn chữ.
+const SAVE_EVERY = 20
+
 // Mỗi lần chỉ có một câu trả lời đang chạy; biến này để nút Dừng cắt ngang được.
 let running: { stopped: boolean } | null = null
 
 export const stopReply = () => {
-  if (running) running.stopped = true
+  if (!running) return
+  running.stopped = true
+  // Nhả ra ngay để tin mới gửi liền sau đó không bị bỏ qua.
+  running = null
 }
 
 async function runReply(conversationId: string, userText: string, ctxBefore: ChatContext, attachments?: Attachment[]) {
@@ -40,12 +57,15 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
       text: '',
       status: 'streaming',
       ctxBefore,
+      day: addDays(0),
       tool: reply.tool && { ...reply.tool, finished: false },
     })
   })
 
+  let shown = ''
   const finish = (status: Message['status']) => {
     patchMessage(conversationId, messageId, (message) => {
+      message.text = shown
       message.status = status
     })
     if (running === control) running = null
@@ -59,6 +79,13 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
     })
   }
 
+  runAct(reply.act)
+  if (reply.act) {
+    patchMessage(conversationId, messageId, (message) => {
+      message.acted = true
+    })
+  }
+
   const { chatError, set: setSim } = useSim.getState()
   const tokens = reply.text.split(/(?<=\s)/)
   for (let index = 0; index < tokens.length; index++) {
@@ -67,9 +94,13 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
       setSim({ chatError: false })
       return finish('error')
     }
-    patchMessage(conversationId, messageId, (message) => {
-      message.text += tokens[index]
-    })
+    shown += tokens[index]
+    useStream.setState({ messageId, text: shown })
+    if (index % SAVE_EVERY === SAVE_EVERY - 1) {
+      patchMessage(conversationId, messageId, (message) => {
+        message.text = shown
+      })
+    }
     await sleep(28)
   }
   if (control.stopped) return finish('stopped')
@@ -80,9 +111,11 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
     if (!current) return
     const message = current.messages.find((item) => item.id === messageId)
     if (message) {
+      message.text = shown
       message.card = reply.card
       message.status = 'done'
       message.usedMemoryIds = reply.usedMemoryIds
+      message.replies = reply.replies
     }
     current.ctx = { ...current.ctx, ...reply.ctx }
     if (reply.card?.kind === 'email') current.ctx.emailMessageId = messageId
@@ -90,6 +123,8 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
     reply.effect?.(data, current)
   })
   if (running === control) running = null
+  if (reply.email) useAgent.getState().set({ emailRequest: reply.email })
+  if (reply.open) agentOpen(reply.open)
 }
 
 const newConversation = (temporary: boolean): Conversation => ({
@@ -104,7 +139,7 @@ const newConversation = (temporary: boolean): Conversation => ({
 export const openFeed = (data: UserData) => {
   let feed = findConversation(data, FEED_ID)
   if (!feed) {
-    data.conversations.push({ ...newConversation(false), id: FEED_ID, title: 'MIRA nhắn bạn' })
+    data.conversations.push({ ...newConversation(false), id: FEED_ID, title: 'MIRA và bạn' })
     feed = data.conversations[data.conversations.length - 1]
   }
   feed.updatedAt = addDays(0)
@@ -113,7 +148,8 @@ export const openFeed = (data: UserData) => {
 
 // Người dùng đang mở đúng cuộc trò chuyện này; màn rộng hiện hội thoại ngay cạnh danh sách.
 export const isViewing = (id: string) =>
-  getData().activeConversationId === id && (location.pathname === '/chat/thread' || (location.pathname === '/chat' && matchMedia(WIDE).matches))
+  (id === FEED_ID && location.pathname === '/') ||
+  (getData().activeConversationId === id && (location.pathname === '/chat/thread' || (location.pathname === '/chat' && matchMedia(WIDE).matches)))
 
 export const isKept = (conversation: Conversation) =>
   conversation.id === FEED_ID || (!conversation.temporary && conversation.messages.some((message) => message.role === 'user'))
@@ -148,22 +184,22 @@ export const setTemporaryChat = (enabled: boolean) => {
 // “Nói với MIRA” trên banner chậm lại: MIRA hỏi thăm trước, chưa nhắc tới việc (F6).
 export const startCareChat = () => {
   selectConversation(null)
-  const conversation = newConversation(false)
-  conversation.messages.push({
-    id: uid(),
-    role: 'mira',
-    status: 'done',
-    text: 'Mình ở đây với bạn. Hôm nay bạn thấy trong người thế nào?\n\nBạn kể một chút cũng được, còn nếu chỉ muốn nghỉ thì mình cũng hiểu.',
-  })
   updateData((data) => {
-    data.conversations.push(conversation)
-    data.activeConversationId = conversation.id
+    const feed = openFeed(data)
+    data.activeConversationId = feed.id
+    feed.messages.push({
+      id: uid(),
+      role: 'mira',
+      status: 'done',
+      day: addDays(0),
+      text: 'Mình ở đây với bạn. Hôm nay bạn thấy trong người thế nào?\n\nBạn kể một chút cũng được, còn nếu chỉ muốn nghỉ thì mình cũng hiểu.',
+    })
   })
 }
 
-export const startChat = (text?: string) => {
+export const startChat = (text: string, attachments?: Attachment[]) => {
   selectConversation(null)
-  if (text) sendMessage(text)
+  sendMessage(text, attachments)
 }
 
 export const sendMessage = (text: string, attachments: Attachment[] = []) => {
@@ -186,7 +222,7 @@ export const sendMessage = (text: string, attachments: Attachment[] = []) => {
     const conversation = findConversation(data, id)
     if (!conversation) return
     if (!conversation.temporary && id !== FEED_ID && !conversation.messages.some((message) => message.role === 'user')) conversation.title = (trimmed || attachments[0].name).slice(0, 48)
-    conversation.messages.push({ id: uid(), role: 'user', text: trimmed, status: 'done', attachments: attachments.length ? attachments : undefined })
+    conversation.messages.push({ id: uid(), role: 'user', text: trimmed, status: 'done', day: addDays(0), attachments: attachments.length ? attachments : undefined })
   })
   void runReply(id, trimmed, ctxBefore, attachments)
 }
@@ -253,14 +289,21 @@ export const startLiveConversation = () => {
 export const addLiveTurn = (conversationId: string, userText: string) => {
   const conversation = findConversation(getData(), conversationId)
   if (!conversation) return null
-  const reply = buildReply(userText, getData(), conversation)
+  const built = buildReply(userText, getData(), conversation)
+  // Đang nói chuyện thì không chuyển màn giữa chừng; gửi email cũng cần người dùng nhìn lại nội dung.
+  const reply: Reply = built.open
+    ? { text: 'Đang Live nên mình chưa chuyển màn được. Bạn hỏi thẳng nhé, ví dụ “hôm nay có gì?”.' }
+    : built.email
+      ? { text: 'Email gửi đi là không rút lại được, nên bạn kết thúc Live rồi xem lại bản nháp trước khi gửi nhé.' }
+      : built
+  runAct(reply.act)
   updateData((data) => {
     const current = findConversation(data, conversationId)
     if (!current) return
     const ctxBefore = current.ctx
     current.messages.push({ id: uid(), role: 'user', text: userText, status: 'done' })
     const messageId = uid()
-    current.messages.push({ id: messageId, role: 'mira', text: reply.text, status: 'done', card: reply.card, usedMemoryIds: reply.usedMemoryIds, ctxBefore, tool: reply.tool && { ...reply.tool, finished: true } })
+    current.messages.push({ id: messageId, role: 'mira', text: reply.text, status: 'done', card: reply.card, usedMemoryIds: reply.usedMemoryIds, replies: reply.replies, acted: Boolean(reply.act), ctxBefore, tool: reply.tool && { ...reply.tool, finished: true } })
     current.ctx = { ...current.ctx, ...reply.ctx }
     if (reply.card?.kind === 'email') current.ctx.emailMessageId = messageId
     current.updatedAt = addDays(0)
@@ -268,6 +311,20 @@ export const addLiveTurn = (conversationId: string, userText: string) => {
   })
   return reply
 }
+
+// Nhắn từ ô nhắn ở bất kỳ màn nào cũng nối tiếp một cuộc trò chuyện chính.
+export const askHere = (text: string, attachments?: Attachment[]) => {
+  if (getData().activeConversationId !== FEED_ID) {
+    selectConversation(null)
+    updateData((data) => {
+      data.activeConversationId = openFeed(data).id
+    })
+  }
+  sendMessage(text, attachments)
+}
+
+const messageDay = (message: Message) => message.day ?? (message.at && toISODate(new Date(message.at)))
+export const todayMessages = (conversation?: Conversation) => conversation?.messages.filter((message) => messageDay(message) === addDays(0)) ?? []
 
 // Kết thúc Live: bỏ cuộc trò chuyện nếu chưa nói câu nào.
 export const endLiveConversation = (conversationId: string) => {

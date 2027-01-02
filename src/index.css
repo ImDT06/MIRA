@@ -50,12 +50,6 @@
   --disabled-bg: #eeeef1;
   --disabled-text: #8b8b95;
   --overlay: rgb(19 19 22 / 0.45);
-  --brief-bg: #221a4d;
-  --brief-border: transparent;
-  --brief-text: #ffffff;
-  --brief-muted: #d2ccf2;
-  --brief-overline: #bcb0ff;
-  --brief-button: #342a6e;
   --snack-bg: #222226;
   --snack-text: #ffffff;
   --card-shadow: 0 1px 1px rgb(20 20 28 / 0.025);
@@ -107,12 +101,6 @@
   --disabled-bg: #26262b;
   --disabled-text: #8b8b95;
   --overlay: rgb(0 0 0 / 0.55);
-  --brief-bg: #1d1838;
-  --brief-border: #2f2858;
-  --brief-text: #f1f1f4;
-  --brief-muted: #c6c0e6;
-  --brief-overline: #b4a7ff;
-  --brief-button: #2f2858;
   --snack-bg: #2f2f36;
   --snack-text: #ffffff;
   --card-shadow: none;
@@ -167,25 +155,22 @@
   --color-disabled-bg: var(--disabled-bg);
   --color-disabled-text: var(--disabled-text);
   --color-overlay: var(--overlay);
-  --color-brief-bg: var(--brief-bg);
-  --color-brief-border: var(--brief-border);
-  --color-brief-text: var(--brief-text);
-  --color-brief-muted: var(--brief-muted);
-  --color-brief-overline: var(--brief-overline);
-  --color-brief-button: var(--brief-button);
   --color-snack-bg: var(--snack-bg);
   --color-snack-text: var(--snack-text);
   --color-toggle-off: var(--toggle-off);
   --color-toggle-on: var(--toggle-on);
   --color-segment-bg: var(--segment-bg);
 
-  --font-sans: "Manrope Variable", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
+  --font-sans: "Google Sans Flex Variable", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
 
   /* Thẻ 18, sheet 24; nút, chip, ô nhập bo tròn hoàn toàn (D2.1.1). */
   --radius-tag: 8px;
   --radius-ctl: 12px;
   --radius-card: 18px;
   --radius-dlg: 24px;
+  /* Đường cong chung cho mọi thứ trượt vào: nhanh lúc đầu, dừng êm. Rời đi dùng --ease-leave. */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --shadow-float: 0 12px 32px rgb(20 20 28 / 0.2);
   --shadow-card: var(--card-shadow);
 }
@@ -193,25 +178,26 @@
 /* Dùng rem (16 px = 1rem) để chữ phóng theo cài đặt cỡ chữ của người dùng, tối đa 200%.
    Thang chữ theo D2.3; không đặt cỡ nào ngoài thang này. */
 /* Thang chữ gọn cho điện thoại (360–430 px): thân chữ 15 px, dòng phụ 13 px, tiêu đề cân đối.
-   Từ 768 px tăng nhẹ một bậc cho màn rộng. */
+   Từ 768 px tăng nhẹ một bậc cho màn rộng.
+   Google Sans Flex đậm hơn hẳn từ 600, nên 600 chỉ dành cho tiêu đề; tên việc, nút và trạng thái dùng 500. */
 @utility t-display {
-  font-size: 1.75rem;
-  line-height: 2.125rem;
-  font-weight: 700;
+  font-size: 1.875rem;
+  line-height: 2.375rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
   @media (min-width: 768px) {
-    font-size: 1.875rem;
-    line-height: 2.375rem;
+    font-size: 2.125rem;
+    line-height: 2.625rem;
   }
 }
 @utility t-h1 {
-  font-size: 1.5rem;
-  line-height: 1.9375rem;
-  font-weight: 700;
+  font-size: 1.625rem;
+  line-height: 2.125rem;
+  font-weight: 600;
   letter-spacing: -0.015em;
   @media (min-width: 768px) {
-    font-size: 1.625rem;
-    line-height: 2.125rem;
+    font-size: 1.75rem;
+    line-height: 2.25rem;
   }
 }
 @utility t-h2 {
@@ -222,8 +208,20 @@
 }
 @utility t-title {
   font-size: 1rem;
-  line-height: 1.375rem;
-  font-weight: 600;
+  line-height: 1.4375rem;
+  font-weight: 500;
+}
+/* Lời MIRA nói ở Trang chủ và Live: cỡ lớn nhưng nhỏ hơn lời chào một bậc, đọc như một câu chuyện chứ không phải tiêu đề thẻ. */
+@utility t-speech {
+  font-size: 1.25rem;
+  line-height: 1.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  @media (min-width: 768px) {
+    font-size: 1.5rem;
+    line-height: 2.125rem;
+  }
 }
 /* Thân chữ 15 px, dòng gần 1,5: đủ chỗ cho dấu tiếng Việt chồng hai tầng. Ô nhập vẫn 16 px (xem base) để iOS không tự phóng to. */
 @utility t-body {
@@ -247,7 +245,7 @@
 @utility t-button {
   font-size: 0.9375rem;
   line-height: 1.25rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 @utility t-caption {
   font-size: 0.75rem;
@@ -258,14 +256,8 @@
 @utility t-overline {
   font-size: 0.75rem;
   line-height: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-@utility t-tab {
-  /* Năm tab chia đều màn hẹp nên nhãn chỉ phóng tới 14 px, như cách iOS xử lý thanh tab. */
-  font-size: min(0.6875rem, 14px);
-  line-height: 1.25;
   font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 /* Phản hồi khi nhấn, dùng cho mọi nút. */
@@ -278,15 +270,16 @@
   }
 }
 
-/* Khoảng trống phía dưới cho thành phần nổi: thanh tab nổi (64 px + lề) chỉ có trên điện thoại. */
+/* Vùng an toàn của máy. Chiều cao ô nhắn (--dock) do AgentDock đo và đặt khi nó đang hiện. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --tabbar: calc(82px + var(--safe-bottom));
 }
-@media (min-width: 768px) {
-  :root {
-    --tabbar: 0px;
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -344,7 +337,7 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 @keyframes dialog-in {
@@ -385,6 +378,18 @@
     transform: translateY(16px);
   }
 }
+@keyframes snack-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
 @keyframes check-pop {
   from {
     transform: scale(0.5);
@@ -404,10 +409,10 @@
 }
 
 .fade[data-state="open"] {
-  animation: fade-in 200ms ease-out;
+  animation: fade-in 260ms ease-out;
 }
 .fade[data-state="closed"] {
-  animation: fade-out 200ms ease-out;
+  animation: fade-out 200ms ease-out forwards;
 }
 .strike {
   background-image: linear-gradient(currentColor, currentColor);
@@ -427,53 +432,68 @@
 .seg-pill {
   transition: transform 380ms cubic-bezier(0.32, 1.2, 0.5, 1), width 380ms cubic-bezier(0.32, 1.2, 0.5, 1);
 }
-.tab-pill {
-  transition: transform 380ms cubic-bezier(0.32, 1.3, 0.5, 1);
-}
 .page-enter {
-  animation: fade-in 180ms ease-out;
+  animation: rise-in 260ms var(--ease-glide);
 }
 .message-in {
-  animation: rise-in 200ms ease-out;
+  animation: rise-in 280ms var(--ease-glide);
 }
-/* Bottom sheet trượt lên 250 ms trên điện thoại; màn rộng là hộp giữa màn hình. */
+/* Bottom sheet trượt lên 340 ms trên điện thoại; màn rộng là hộp giữa màn hình. */
 .bottom-sheet[data-state="open"] {
-  animation: bottom-in 250ms ease-out;
+  animation: bottom-in 340ms var(--ease-glide);
 }
 .bottom-sheet[data-state="closed"] {
-  animation: bottom-out 200ms ease-in;
+  animation: bottom-out 220ms var(--ease-leave) forwards;
 }
 @media (min-width: 768px) {
   .bottom-sheet[data-state="open"] {
-    animation: dialog-in 200ms ease-out;
+    animation: dialog-in 220ms var(--ease-glide);
   }
   .bottom-sheet[data-state="closed"] {
-    animation: dialog-out 150ms ease-in;
+    animation: dialog-out 150ms var(--ease-leave) forwards;
   }
 }
 .dialog-pop[data-state="open"] {
-  animation: dialog-in 200ms ease-out;
+  animation: dialog-in 220ms var(--ease-glide);
 }
 .dialog-pop[data-state="closed"] {
-  animation: dialog-out 150ms ease-in;
+  animation: dialog-out 150ms var(--ease-leave) forwards;
 }
 .side-sheet[data-state="open"] {
-  animation: side-in 220ms ease-out;
+  animation: side-in 320ms var(--ease-glide);
 }
 .side-sheet[data-state="closed"] {
-  animation: side-out 180ms ease-in;
+  animation: side-out 200ms var(--ease-leave) forwards;
 }
 .pop {
   transform-origin: var(--radix-popover-content-transform-origin);
 }
 .pop[data-state="open"] {
-  animation: dialog-in 150ms ease-out;
+  animation: dialog-in 180ms var(--ease-glide);
 }
 .pop[data-state="closed"] {
-  animation: dialog-out 100ms ease-in;
+  animation: dialog-out 110ms var(--ease-leave) forwards;
 }
 .snack-in {
-  animation: snack-in 250ms ease-out;
+  animation: snack-in 320ms var(--ease-glide);
+}
+.snack-out {
+  animation: snack-out 180ms var(--ease-leave) forwards;
+}
+.bubble-in {
+  animation: snack-in 320ms var(--ease-glide);
+}
+.bubble-out {
+  animation: snack-out 180ms var(--ease-leave) forwards;
+}
+/* Nút cạnh ô nhắn đổi giữa Live, Gửi và Dừng. */
+.swap-in {
+  animation: swap-in 220ms var(--ease-glide);
+}
+/* Đổi giao diện sáng tối: cả màn hòa vào nhau. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
 }
 .check-pop {
   animation: check-pop 200ms ease-out;
@@ -488,15 +508,20 @@
   .side-sheet[data-state="open"],
   .dialog-pop[data-state="open"],
   .pop[data-state="open"],
+  .page-enter,
   .message-in,
+  .bubble-in,
+  .swap-in,
   .snack-in {
     animation: fade-in 150ms linear !important;
   }
   .bottom-sheet[data-state="closed"],
   .side-sheet[data-state="closed"],
   .dialog-pop[data-state="closed"],
-  .pop[data-state="closed"] {
-    animation: fade-out 150ms linear !important;
+  .pop[data-state="closed"],
+  .bubble-out,
+  .snack-out {
+    animation: fade-out 150ms linear forwards !important;
   }
   .check-pop,
   .typing-dot {
@@ -512,12 +537,131 @@
 /* Người dùng chọn giảm chuyển động: viên nén đổi chỗ ngay, không trượt. */
 @media (prefers-reduced-motion: reduce) {
   .seg-pill,
-  .tab-pill {
+  .nav-pill,
+  .nav-icon,
+  .nav-icon * {
     transition: none;
   }
 }
 
-/* Quả cầu thương hiệu (đăng nhập): gradient mềm, không bóng, không viền. */
+/* Khai báo kiểu màu để sắc của quả cầu chuyển dần được khi tâm trạng đổi. */
+@property --orb-a {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgb(110 168 255 / 0.75);
+}
+@property --orb-b {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgb(63 207 189 / 0.55);
+}
+/* Quả cầu MIRA: cùng chất liệu với Live, sắc phụ đổi theo tâm trạng check-in. */
+.mira-orb {
+  --orb-a: rgb(110 168 255 / 0.75);
+  --orb-b: rgb(63 207 189 / 0.55);
+  background:
+    radial-gradient(circle at 75% 80%, var(--orb-b) 0%, transparent 50%),
+    radial-gradient(circle at 20% 75%, var(--orb-a) 0%, transparent 55%),
+    radial-gradient(circle at 55% 30%, #8a71ff 0%, #6246ea 55%, #4b32c9 100%);
+}
+.mira-orb:not(button) {
+  transition: --orb-a 700ms ease-out, --orb-b 700ms ease-out;
+}
+.mira-orb[data-mood="vui"] {
+  --orb-a: rgb(242 107 91 / 0.8);
+  --orb-b: rgb(240 162 2 / 0.75);
+}
+.mira-orb[data-mood="met"] {
+  --orb-a: rgb(40 48 110 / 0.85);
+  --orb-b: rgb(110 120 190 / 0.6);
+}
+.mira-orb[data-mood="cang-thang"] {
+  --orb-a: rgb(20 163 148 / 0.85);
+  --orb-b: rgb(110 168 255 / 0.7);
+}
+.mira-orb[data-busy] {
+  animation: orb-turn 1.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+@keyframes orb-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Thanh đáy và ngăn kéo */
+.nav-pill {
+  transition: transform 380ms cubic-bezier(0.32, 1.2, 0.5, 1);
+}
+/* Icon đang chọn: nảy nhẹ, tô đặc từ giữa ra, chi tiết bên trong vẽ lại bằng màu nền. */
+.nav-icon {
+  display: block;
+  overflow: visible;
+  transform: scale(0.92);
+  transition: transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.nav-icon-on {
+  transform: scale(1.06);
+}
+.nav-item:active .nav-icon {
+  transform: scale(0.8);
+  transition-duration: 120ms;
+}
+.nav-icon-fill {
+  opacity: 0;
+  transform: scale(0.3);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease-out;
+}
+.nav-icon-on .nav-icon-fill {
+  opacity: 1;
+  transform: none;
+}
+.nav-icon-detail {
+  transition: stroke 200ms ease-out;
+}
+.nav-icon-on .nav-icon-detail {
+  stroke: var(--bg-muted);
+}
+.nav-icon-draw {
+  stroke-dasharray: 1;
+}
+.nav-icon-only {
+  opacity: 0;
+  stroke-dashoffset: 1;
+}
+.nav-icon-on .nav-icon-only {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms ease-out 140ms;
+}
+.nav-icon-on .nav-icon-draw:not(.nav-icon-only) {
+  animation: nav-draw 340ms ease-out 120ms backwards;
+}
+@keyframes nav-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.drawer[data-state="open"] {
+  animation: drawer-in 320ms var(--ease-glide);
+}
+.drawer[data-state="closed"] {
+  animation: drawer-out 200ms var(--ease-leave) forwards;
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24%);
+  }
+}
+@keyframes drawer-out {
+  to {
+    opacity: 0;
+    transform: translateX(-24%);
+  }
+}
 .live-orb {
   background:
     radial-gradient(circle at 70% 75%, rgb(63 207 189 / 0.55) 0%, transparent 50%),
@@ -554,5 +698,5 @@
   to { opacity: 0; transform: scale(0.98); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-orb, .live-screen, .live-leave, .live-pop { animation: none; }
+  .mira-orb[data-busy], .drawer[data-state], .nav-icon-draw, .live-orb, .live-screen, .live-leave, .live-pop { animation: none; }
 }

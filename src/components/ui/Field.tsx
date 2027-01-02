@@ -199,7 +199,7 @@ export function DateField({ label, value, onChange, className, clearable }: Omit
               <IconButton label="Tháng trước" className="size-9" onClick={() => shiftMonth(-1)}>
                 <ChevronLeft size={18} />
               </IconButton>
-              <span className="t-small font-semibold" aria-live="polite">
+              <span className="t-small font-medium" aria-live="polite">
                 Tháng {monthNumber}, {year}
               </span>
               <IconButton label="Tháng sau" className="size-9" onClick={() => shiftMonth(1)}>
@@ -226,9 +226,9 @@ export function DateField({ label, value, onChange, className, clearable }: Omit
                     }}
                     className={cn(
                       't-small press inline-flex h-10 items-center justify-center rounded-tag',
-                      selected ? 'bg-primary font-semibold text-on-primary' : 'hover:bg-bg-muted',
+                      selected ? 'bg-primary font-medium text-on-primary' : 'hover:bg-bg-muted',
                       !selected && !iso.startsWith(month) && 'text-text-secondary opacity-50',
-                      !selected && iso === today && 'font-semibold text-accent-strong ring-1 ring-inset ring-accent',
+                      !selected && iso === today && 'font-medium text-accent-strong ring-1 ring-inset ring-accent',
                     )}
                   >
                     {Number(iso.slice(8))}
@@ -239,7 +239,7 @@ export function DateField({ label, value, onChange, className, clearable }: Omit
             {clearable && value && (
               <button
                 type="button"
-                className="t-small mt-1 h-11 w-full rounded-full font-semibold text-accent hover:bg-accent-soft"
+                className="t-small mt-1 h-11 w-full rounded-full font-medium text-accent hover:bg-accent-soft"
                 onClick={() => {
                   onChange({ target: { value: '' } })
                   setOpen(false)

@@ -21,7 +21,7 @@ function Waiting({ item }: { item: WaitingItem }) {
   const target = item.kind === 'card' && { conversationId: item.conversationId, messageId: item.id }
   return (
     <li>
-      <Link to={to} className="t-small inline-flex min-h-11 max-w-full items-center font-semibold text-accent hover:underline">
+      <Link to={to} className="t-small inline-flex min-h-11 max-w-full items-center font-medium text-accent hover:underline">
         <span className="truncate">Từ: {item.from}</span>
       </Link>
       {item.kind === 'proposal' && <RunProposal workflowId={item.workflowId} run={item.run} />}

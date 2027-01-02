@@ -35,16 +35,20 @@ export function MePage() {
   const { running, waiting } = useWorkSummary()
 
   const granted = [connections.calendar && 'Calendar', connections.gmail && 'Gmail'].filter(Boolean)
-  const rows = [
-    { to: '/me/jobs', icon: ListTodo, title: 'MIRA đang làm', description: running || waiting ? `${running} việc đang chạy, ${waiting} mục chờ bạn` : 'Chưa có việc nào' },
-    { to: '/me/automation', icon: Zap, title: 'Tự động hóa', description: `${workflows.filter((workflow) => workflow.enabled).length} trên ${workflows.length} mẫu đang bật` },
-    { to: '/me/connections', icon: Plug, title: 'Kết nối & quyền', description: granted.length ? `Đang bật ${granted.join(' và ')}` : 'Chưa bật quyền nào' },
-    { to: '/me/activity', icon: History, title: 'Nhật ký', description: activity.length ? `MIRA đã làm ${activity.length} việc` : 'MIRA chưa làm việc nào' },
-    { to: '/me/settings', icon: Settings, title: 'Cài đặt', description: `Tính cách ${personality.toLowerCase()}, thông báo, riêng tư` },
+  const groups = [
+    [
+      { to: '/me/jobs', icon: ListTodo, title: 'MIRA đang làm', description: running || waiting ? `${running} việc đang chạy, ${waiting} mục chờ bạn` : 'Chưa có việc nào' },
+    ],
+    [
+      { to: '/me/automation', icon: Zap, title: 'Tự động hóa', description: `${workflows.filter((workflow) => workflow.enabled).length} trên ${workflows.length} mẫu đang bật` },
+      { to: '/me/connections', icon: Plug, title: 'Kết nối & quyền', description: granted.length ? `Đang bật ${granted.join(' và ')}` : 'Chưa bật quyền nào' },
+      { to: '/me/activity', icon: History, title: 'Nhật ký', description: activity.length ? `MIRA đã làm ${activity.length} việc` : 'MIRA chưa làm việc nào' },
+      { to: '/me/settings', icon: Settings, title: 'Cài đặt', description: `Tính cách ${personality.toLowerCase()}, thông báo, riêng tư` },
+    ],
   ]
 
   return (
-    <Screen title="Tôi">
+    <Screen title="Tôi" back="/">
       <Card className="flex items-center gap-3 p-4">
         <span className="t-h2 inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-strong" aria-hidden="true">
           {account?.name.trim().charAt(0).toUpperCase()}
@@ -55,17 +59,19 @@ export function MePage() {
         </div>
       </Card>
 
-      <Card className="overflow-hidden">
-        <ul className="divide-y divide-border-default">
-          {rows.map(({ to, ...row }) => (
-            <li key={to}>
-              <Link to={to} className={ROW}>
-                <RowBody {...row} />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {groups.map((rows) => (
+        <Card key={rows[0].to} className="overflow-hidden">
+          <ul className="divide-y divide-border-default">
+            {rows.map(({ to, ...row }) => (
+              <li key={to}>
+                <Link to={to} className={ROW}>
+                  <RowBody {...row} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))}
 
       {/* Lối vào công cụ trình diễn, không thuộc thiết kế sản phẩm. */}
       <Card className="mt-3 overflow-hidden">
