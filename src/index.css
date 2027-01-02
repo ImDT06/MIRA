@@ -494,38 +494,88 @@
   }
 }
 
-/* Live: nền tối cố định để quả cầu nổi bật, không phụ thuộc chế độ sáng tối. */
+/* Quả cầu thương hiệu (đăng nhập): gradient mềm, không bóng, không viền. */
+.live-orb {
+  background:
+    radial-gradient(circle at 70% 75%, rgb(63 207 189 / 0.55) 0%, transparent 50%),
+    radial-gradient(circle at 30% 70%, rgb(110 168 255 / 0.75) 0%, transparent 55%),
+    radial-gradient(circle at 55% 30%, #9b85ff 0%, #6a4ff0 55%, #4b32c9 100%);
+  animation: orb-breathe 6s ease-in-out infinite;
+}
 .live-bg {
   background: radial-gradient(120% 80% at 50% 35%, #1d1640 0%, #0c0b14 55%, #08080c 100%);
 }
-.live-glow {
-  background: radial-gradient(circle, rgb(124 99 255 / 0.55) 0%, rgb(63 130 255 / 0.25) 45%, transparent 70%);
+
+/* Live: màn trung tính theo giao diện sáng tối, một quả cầu như mây trôi. */
+.live-screen {
+  animation: live-enter 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.live-orb {
-  background:
-    radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 22%),
-    radial-gradient(circle at 70% 75%, #3fcfbd 0%, rgb(63 207 189 / 0) 45%),
-    radial-gradient(circle at 35% 70%, #6ea8ff 0%, rgb(110 168 255 / 0) 50%),
-    radial-gradient(circle at 60% 35%, #8b6bff 0%, #5337d9 55%, #2a1a8c 100%);
-  box-shadow: inset 0 -20px 60px rgb(20 10 60 / 0.6), 0 20px 80px rgb(83 55 217 / 0.45);
-  animation: orb-breathe 4.5s ease-in-out infinite;
+.live-leave {
+  animation: live-exit 220ms ease-in forwards;
 }
-.live-orb-thinking {
-  animation: orb-spin 1.6s linear infinite;
+.live-pop {
+  animation: live-enter 240ms ease-out;
 }
-.live-orb-connecting {
-  animation: orb-breathe 1.2s ease-in-out infinite;
-  opacity: 0.7;
+.live-halo {
+  background: radial-gradient(circle, rgb(124 99 255 / 0.22) 0%, rgb(110 168 255 / 0.1) 45%, transparent 70%);
+}
+.live-cloud {
+  background: radial-gradient(circle at 50% 45%, #b9acff 0%, #8d7bff 45%, #6f5cf0 100%);
+  /* Mép mờ dần nên trông như đám mây phát sáng, không phải một hình tròn phẳng. */
+  mask-image: radial-gradient(circle, #000 58%, rgb(0 0 0 / 0.6) 66%, transparent 71%);
+  --drift: 14s;
+}
+:root[data-theme="dark"] .live-cloud {
+  background: radial-gradient(circle at 50% 45%, #8f7dff 0%, #5e48e6 50%, #3b2aa8 100%);
+}
+.live-cloud-fast {
+  --drift: 3.5s;
+}
+.live-blob {
+  position: absolute;
+  width: 75%;
+  height: 75%;
+  border-radius: 9999px;
+  filter: blur(28px);
+  opacity: 0.85;
+  animation: blob-drift var(--drift) ease-in-out infinite;
+}
+.live-blob-a {
+  left: -10%;
+  top: -5%;
+  background: #6ea8ff;
+}
+.live-blob-b {
+  right: -15%;
+  bottom: -10%;
+  background: #5fd6c6;
+  opacity: 0.6;
+  animation-delay: calc(var(--drift) / -3);
+  animation-direction: reverse;
+}
+.live-blob-c {
+  left: 20%;
+  bottom: -25%;
+  background: #f0b8ff;
+  opacity: 0.55;
+  animation-delay: calc(var(--drift) / -1.5);
+}
+@keyframes blob-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(18%, 12%) scale(1.1); }
+  66% { transform: translate(-10%, 20%) scale(0.92); }
 }
 @keyframes orb-breathe {
-  0%, 100% { border-radius: 50% 50% 50% 50%; }
-  33% { border-radius: 53% 47% 51% 49% / 48% 53% 47% 52%; }
-  66% { border-radius: 47% 53% 48% 52% / 52% 47% 53% 48%; }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
 }
-@keyframes orb-spin {
-  from { rotate: 0deg; border-radius: 52% 48% 50% 50%; }
-  to { rotate: 360deg; border-radius: 52% 48% 50% 50%; }
+@keyframes live-enter {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes live-exit {
+  to { opacity: 0; transform: scale(0.98); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-orb, .live-orb-thinking, .live-orb-connecting { animation: none; }
+  .live-orb, .live-blob, .live-screen, .live-leave, .live-pop { animation: none; }
 }
