@@ -17,7 +17,7 @@ const HOUR_HEIGHT = 52
 const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
 // Màu theo nguồn, luôn kèm nhãn chữ (D3 mục 14).
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
-  mira: 'bg-primary text-on-primary',
+  mira: 'bg-accent text-on-accent',
   google: 'bg-navy-soft text-text-primary',
   user: 'border border-text-primary bg-bg-surface text-text-primary',
 }

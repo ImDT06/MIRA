@@ -61,8 +61,8 @@ export function Chip({ selected, className, ...props }: ChipProps) {
       aria-pressed={selected}
       className={cn(
         't-small press inline-flex min-h-10 items-center gap-2 rounded-full border px-4',
-        // Đang chọn: nền lavender nhạt, chữ navy và đậm hơn (D2.2).
-        selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
+        // Đang chọn: nền vàng chanh, chữ đậm.
+        selected ? 'border-mark-line bg-mark font-semibold text-mark-ink' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
         className,
       )}
       {...props}
@@ -108,7 +108,7 @@ export function Toggle({ label, srSuffix, checked, onChange, disabled, hideLabel
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}
-        className="relative h-[26px] w-[44px] shrink-0 before:absolute before:-inset-x-1 before:-inset-y-[9px] cursor-pointer rounded-full bg-toggle-off transition-colors duration-150 ease-out disabled:cursor-default disabled:bg-disabled-bg data-[state=checked]:bg-accent"
+        className="relative h-[26px] w-[44px] shrink-0 before:absolute before:-inset-x-1 before:-inset-y-[9px] cursor-pointer rounded-full bg-toggle-off transition-colors duration-150 ease-out disabled:cursor-default disabled:bg-disabled-bg data-[state=checked]:bg-toggle-on"
       >
         <RadixSwitch.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-[#fff] shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[20px]" />
       </RadixSwitch.Root>
@@ -134,7 +134,7 @@ export function Checkbox({ label, checked, onChange, hideLabel }: ToggleProps) {
         aria-hidden="true"
         className={cn(
           'inline-flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border-[1.6px] transition-colors duration-150 ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
-          checked ? 'border-primary bg-primary text-on-primary' : 'border-text-primary bg-bg-surface group-hover/check:bg-accent-soft',
+          checked ? 'border-success bg-success text-bg-surface' : 'border-text-primary bg-bg-surface group-hover/check:bg-accent-soft',
         )}
       >
         {checked && <Check size={16} strokeWidth={3} className="check-pop" />}
