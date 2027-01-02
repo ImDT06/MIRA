@@ -113,7 +113,7 @@ export function sendNudge(force = false) {
     const today = addDays(0)
     draft.nudges = { lastAt: new Date().toISOString(), sent: [...draft.nudges.sent.filter((key) => key.startsWith(today)), sentKey(nudge.key)] }
   })
-  postMessage(FEED_ID, { text: nudge.text, reason: nudge.reason, card: nudge.card }, { kind: 'message', title: `MIRA nhắn: ${nudge.title}`, body: nudge.reason, to: `/chat/thread?c=${FEED_ID}` })
+  postMessage(FEED_ID, { text: nudge.text, reason: nudge.reason, card: nudge.card }, { kind: 'message', title: `MIRA nhắn: ${nudge.title}`, body: nudge.reason, to: '/' })
   return true
 }
 

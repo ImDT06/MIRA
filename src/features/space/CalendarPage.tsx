@@ -1,11 +1,12 @@
-import { ChevronLeft, ChevronRight, CircleAlert } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, CircleAlert, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { MetaLine } from '../../components/SourceTag'
 import { Button, IconButton } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { DateField, Field, FieldError, TimeField } from '../../components/ui/Field'
-import { useMinutes } from '../../lib/hooks'
+import { MEDIUM, useMedia, useMinutes } from '../../lib/hooks'
 import { addDays, cn, dayMonth, fromMinutes, parseISODate, shiftISODate, toMinutes, uid, weekDates, WEEKDAYS, WEEKDAYS_SHORT } from '../../lib/utils'
 import { occursOn, useEvents } from '../../store/selectors'
 import { getData, updateData } from '../../store/useApp'
@@ -17,11 +18,12 @@ const HOUR_HEIGHT = 52
 const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
 // Màu theo nguồn, luôn kèm nhãn chữ (D3 mục 14).
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
-  // Như Claude Duet: màu chỉ cho nghĩa. Việc MIRA tạo mang tím thương hiệu, còn lại trung tính; vạch trái giúp phân biệt khi ô hẹp.
-  mira: 'border-l-[3px] border-accent bg-accent-soft text-accent-strong',
-  google: 'border-l-[3px] border-text-secondary/40 bg-bg-muted text-text-primary',
-  user: 'border border-l-[3px] border-border-default border-l-text-primary/60 bg-bg-surface text-text-primary',
+  // Việc MIRA tạo mang tím thương hiệu, còn lại trung tính.
+  mira: 'bg-accent-soft text-accent-strong',
+  google: 'bg-bg-muted text-text-primary',
+  user: 'border border-border-default bg-bg-surface text-text-primary',
 }
+const SOURCE_BAR: Record<CalendarEvent['source'], string> = { mira: 'bg-accent', google: 'bg-text-secondary/40', user: 'bg-text-primary/70' }
 
 const overlaps = (a: Pick<CalendarEvent, 'start' | 'end'>, b: Pick<CalendarEvent, 'start' | 'end'>) =>
   toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end)
@@ -217,9 +219,9 @@ function DayColumn({ date, events, from, hours, minutes, highlightId, onOpen }: 
   const isToday = date === addDays(0)
   const offset = (value: number) => ((value - from * 60) / 60) * HOUR_HEIGHT
   return (
-    <div className={cn('relative min-w-0 flex-1 border-l border-grid-line', isToday && 'bg-bg-muted/50')} style={{ height: HOUR_HEIGHT * hours }}>
+    <div className={cn('relative min-w-0 flex-1 border-l border-grid-line/60', isToday && 'bg-accent-soft/35')} style={{ height: HOUR_HEIGHT * hours }}>
       {Array.from({ length: hours }, (_, hour) => (
-        <div key={hour} className="border-b border-grid-line" style={{ height: HOUR_HEIGHT }} />
+        <div key={hour} className="border-b border-grid-line/60" style={{ height: HOUR_HEIGHT }} />
       ))}
       {isToday && minutes >= from * 60 && minutes <= (from + hours) * 60 && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 bg-coral" style={{ top: offset(minutes) }}>
@@ -236,15 +238,15 @@ function DayColumn({ date, events, from, hours, minutes, highlightId, onOpen }: 
             aria-label={`${event.title}, ${WEEKDAYS[parseISODate(date).getDay()]}, ${event.start} đến ${event.end}, ${SOURCE_LABEL[event.source]}`}
             title={`${event.title}, ${event.start}–${event.end}, ${SOURCE_LABEL[event.source]}`}
             className={cn(
-              'absolute z-[1] flex flex-col overflow-hidden rounded-tag px-[3px] py-0.5 text-left md:px-2',
+              'absolute z-[1] flex flex-col overflow-hidden rounded-[10px] px-2 py-1 text-left transition-[filter] hover:brightness-[0.97]',
               SOURCE_STYLE[event.source],
               highlightId === event.id && 'outline-2 outline-offset-1 outline-accent',
             )}
             style={{ top: offset(toMinutes(event.start)), height, left: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 2px)` }}
           >
-            {/* Cột trên điện thoại chỉ rộng khoảng 46 px nên tên được xuống dòng; tên đầy đủ nằm trong sheet. */}
-            <span className={cn('t-caption font-semibold break-words max-md:text-[0.6875rem] max-md:leading-[0.875rem]', height < 40 ? 'line-clamp-1' : height < 70 ? 'line-clamp-2' : 'line-clamp-3')}>{event.title}</span>
-            {height >= 50 && <span className="t-caption mt-auto opacity-90 max-md:text-[0.6875rem] max-md:leading-[0.875rem]">{SOURCE_LABEL[event.source]}</span>}
+            <span className={cn('t-caption break-words', height < 40 ? 'line-clamp-1' : 'line-clamp-2')}>{event.title}</span>
+            {height >= 50 && <span className="t-caption truncate font-normal tabular-nums opacity-80">{event.start}</span>}
+            {height >= 70 && <span className="t-caption mt-auto truncate font-normal opacity-80">{SOURCE_LABEL[event.source]}</span>}
           </button>
         )
       })}
@@ -263,47 +265,262 @@ const findClash = (events: CalendarEvent[], dates: string[]) => {
   return null
 }
 
-// S14, chỉ có dạng tuần.
+const duration = (minutes: number) => {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours && `${hours} tiếng`, rest && `${rest} phút`].filter(Boolean).join(' ')
+}
+const eventsOn = (events: CalendarEvent[], date: string) => events.filter((event) => occursOn(event, date)).sort((a, b) => a.start.localeCompare(b.start))
+const dayTitle = (date: string) => {
+  const name = WEEKDAYS[parseISODate(date).getDay()]
+  const near = date === addDays(0) ? 'Hôm nay' : date === addDays(1) ? 'Ngày mai' : date === addDays(-1) ? 'Hôm qua' : null
+  return near ?? `${name}, ${dayMonth(date)}`
+}
+
+interface EventRowProps {
+  event: CalendarEvent
+  date: string
+  note?: string
+  past?: boolean
+  highlight?: boolean
+  onOpen: (event: CalendarEvent, date: string) => void
+}
+
+function EventRow({ event, date, note, past, highlight, onOpen }: EventRowProps) {
+  return (
+    <button type="button" onClick={() => onOpen(event, date)} className={cn('flex w-full items-stretch gap-3 px-4 py-3 text-left transition-colors hover:bg-bg-muted/60', highlight && 'bg-accent-soft/50')}>
+      <span className={cn('t-small w-11 shrink-0 pt-0.5 tabular-nums', past && 'text-text-secondary')}>
+        <span className={cn('block', !past && 'font-medium')}>{event.start}</span>
+        <span className="sr-only"> đến </span>
+        <span className="block text-text-secondary">{event.end}</span>
+      </span>
+      <span aria-hidden="true" className={cn('w-1 shrink-0 rounded-full', SOURCE_BAR[event.source], past && 'opacity-40')} />
+      <span className="min-w-0 flex-1">
+        <span className={cn('t-title block', past && 'font-normal text-text-secondary')}>{event.title}</span>
+        <MetaLine parts={[note ? { text: note, tone: 'danger' } : null, { text: SOURCE_LABEL[event.source], tone: event.source === 'mira' ? 'accent' : 'muted' }, event.recurring && { text: 'Hằng tuần' }]} />
+      </span>
+    </button>
+  )
+}
+
+interface WeekProps {
+  dates: string[]
+  events: CalendarEvent[]
+  selected: string
+  onSelect: (date: string) => void
+  onShift: (days: number) => void
+}
+
+// Dải bảy ngày: chạm để chọn, vuốt ngang để sang tuần khác. Chấm nhỏ cho biết ngày nào có lịch.
+function WeekStrip({ dates, events, selected, onSelect, onShift }: WeekProps) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const today = addDays(0)
+  return (
+    <div
+      role="group"
+      aria-label="Chọn ngày trong tuần"
+      className="relative -mx-1 mb-2 flex touch-pan-y"
+      onTouchStart={(event) => {
+        start.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+      }}
+      onTouchEnd={(event) => {
+        if (!start.current) return
+        const dx = event.changedTouches[0].clientX - start.current.x
+        const dy = event.changedTouches[0].clientY - start.current.y
+        start.current = null
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) onShift(dx < 0 ? 7 : -7)
+      }}
+    >
+      <span aria-hidden="true" className="nav-pill pointer-events-none absolute inset-y-0 left-0 flex w-[14.2857%] justify-center" style={{ transform: `translateX(${dates.indexOf(selected) * 100}%)` }}>
+        <span className="h-full w-11 rounded-[22px] bg-text-primary" />
+      </span>
+      {dates.map((date) => {
+        const own = eventsOn(events, date)
+        const on = date === selected
+        return (
+          <button
+            key={date}
+            type="button"
+            aria-pressed={on}
+            aria-current={date === today ? 'date' : undefined}
+            aria-label={`${WEEKDAYS[parseISODate(date).getDay()]} ${dayMonth(date)}, ${own.length ? `${own.length} lịch` : 'trống'}`}
+            onClick={() => onSelect(date)}
+            className={cn('relative flex h-[68px] min-w-0 flex-1 flex-col items-center justify-center rounded-[22px] transition-colors duration-200', on ? 'text-bg-default' : date === today ? 'text-accent' : 'text-text-primary')}
+          >
+            <span className={cn('t-caption', !on && date !== today && 'text-text-secondary', on && 'opacity-75')}>{WEEKDAYS_SHORT[parseISODate(date).getDay()]}</span>
+            <span className="t-title tabular-nums">{Number(date.slice(8))}</span>
+            <span aria-hidden="true" className="mt-0.5 flex h-1 gap-[3px]">
+              {own.slice(0, 3).map((event) => (
+                <span key={event.id} className={cn('size-1 rounded-full', on ? 'bg-current opacity-80' : event.source === 'mira' ? 'bg-accent' : 'bg-text-secondary/60')} />
+              ))}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+interface DayAgendaProps {
+  date: string
+  events: CalendarEvent[]
+  minutes: number
+  highlightId: string | null
+  onOpen: (event: CalendarEvent, date: string) => void
+  onAdd: (date: string, start: string, end: string) => void
+}
+
+// Một ngày đọc từ trên xuống: lịch đủ tên và giờ, khoảng trống ở giữa bấm được để thêm lịch.
+function DayAgenda({ date, events, minutes, highlightId, onOpen, onAdd }: DayAgendaProps) {
+  const own = eventsOn(events, date)
+  const today = date === addDays(0)
+  const left = today ? own.filter((event) => toMinutes(event.end) > minutes).length : own.length
+  const summary = !own.length ? 'Trống cả ngày' : today ? (left ? `Còn ${left} lịch` : 'Đã xong lịch hôm nay') : `${own.length} lịch`
+  // Vạch giờ hiện tại nằm trước lịch đầu tiên chưa bắt đầu, trừ khi đang ở giữa một lịch.
+  const ongoing = today && own.some((event) => toMinutes(event.start) <= minutes && minutes < toMinutes(event.end))
+  const nowAt = today && !ongoing && own.length ? own.filter((event) => toMinutes(event.end) <= minutes).length : -1
+  const now = (
+    <li key="now" className="flex items-center gap-3 px-4 pb-3 pt-1" aria-label={`Bây giờ là ${fromMinutes(minutes)}`}>
+      <span className="t-caption w-11 shrink-0 tabular-nums text-danger">{fromMinutes(minutes)}</span>
+      <span aria-hidden="true" className="relative h-0.5 flex-1 rounded-full bg-coral">
+        <span className="absolute -left-[1px] -top-[3px] size-2 rounded-full bg-coral" />
+      </span>
+    </li>
+  )
+  let busyUntil = 0
+  return (
+    <section aria-labelledby="day-heading" className="message-in">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 id="day-heading" className="t-h2">
+          {dayTitle(date)}
+        </h2>
+        <p className="t-small text-text-secondary">{summary}</p>
+      </div>
+      {own.length ? (
+        <ul className="overflow-hidden rounded-card border border-border-default bg-bg-surface">
+          {own.map((event, index) => {
+            const from = toMinutes(event.start)
+            const gap = index ? from - busyUntil : 0
+            const free = gap >= 60 && date >= addDays(0) && !(today && from <= minutes) ? Math.max(busyUntil, today ? Math.ceil(minutes / 15) * 15 : 0) : -1
+            busyUntil = Math.max(busyUntil, toMinutes(event.end))
+            return [
+              index === nowAt && now,
+              free >= 0 && from - free >= 60 && (
+                <li key={`${event.id}-free`}>
+                  <button type="button" onClick={() => onAdd(date, fromMinutes(free), fromMinutes(free + 60))} className="t-small flex min-h-11 w-full items-center gap-3 px-4 text-left text-text-secondary transition-colors hover:bg-bg-muted/60">
+                    <span className="flex w-11 shrink-0 justify-start" aria-hidden="true">
+                      <Plus size={16} />
+                    </span>
+                    <span aria-hidden="true" className="h-5 w-1 shrink-0 bg-[radial-gradient(circle,var(--grid-line)_1.5px,transparent_1.6px)] bg-[length:4px_7px]" />
+                    Trống {duration(from - free)}
+                    <span className="sr-only">, thêm lịch lúc {fromMinutes(free)}</span>
+                  </button>
+                </li>
+              ),
+              <li key={event.id}>
+                <EventRow event={event} date={date} past={today ? toMinutes(event.end) <= minutes : date < addDays(0)} note={today && from <= minutes && minutes < toMinutes(event.end) ? 'Đang diễn ra' : undefined} highlight={highlightId === event.id} onOpen={onOpen} />
+              </li>,
+            ]
+          })}
+          {nowAt === own.length && now}
+        </ul>
+      ) : (
+        <button type="button" onClick={() => onAdd(date, '09:00', '10:00')} className="t-body flex min-h-16 w-full items-center gap-3 rounded-card border border-border-default bg-bg-surface px-4 text-left text-text-secondary transition-colors hover:bg-bg-muted/60">
+          <Plus size={20} aria-hidden="true" />
+          Thêm lịch cho ngày này
+        </button>
+      )}
+    </section>
+  )
+}
+
+// Những ngày sau đó trong cùng tuần, để vẫn nhìn được cả tuần.
+function RestOfWeek({ dates, events, highlightId, onOpen }: { dates: string[]; events: CalendarEvent[]; highlightId: string | null; onOpen: (event: CalendarEvent, date: string) => void }) {
+  const days = dates.map((date) => ({ date, own: eventsOn(events, date) })).filter(({ own }) => own.length)
+  if (!days.length) return null
+  return (
+    <section aria-labelledby="rest-heading" className="mt-3">
+      <h2 id="rest-heading" className="t-h2 mb-2">
+        Tiếp theo trong tuần
+      </h2>
+      <div className="flex flex-col gap-4">
+        {days.map(({ date, own }) => (
+          <div key={date}>
+            <h3 className="t-small mb-1.5 font-medium text-text-secondary">{dayTitle(date)}</h3>
+            <ul className="overflow-hidden rounded-card border border-border-default bg-bg-surface">
+              {own.map((event) => (
+                <li key={event.id}>
+                  <EventRow event={event} date={date} past={date < addDays(0)} highlight={highlightId === event.id} onOpen={onOpen} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// S14, dạng tuần. Điện thoại: dải bảy ngày và lịch đọc theo hàng, vì bảy cột chỉ còn 45 px mỗi cột, không đủ cho tên.
+// Từ 768 px: lưới tuần theo giờ.
 export function CalendarPage() {
   const events = useEvents()
   const minutes = useMinutes()
+  const grid = useMedia(MEDIUM)
   const [params] = useSearchParams()
-  const highlightId = params.get('event')
   const today = addDays(0)
-  const [anchor, setAnchor] = useState(params.get('date') ?? today)
+  const [selected, setSelected] = useState(params.get('date') ?? today)
+  const [highlightId, setHighlightId] = useState(params.get('event'))
   const [form, setForm] = useState<EventForm | null>(null)
 
-  const dates = useMemo(() => weekDates(anchor), [anchor])
+  const dates = useMemo(() => weekDates(selected), [selected])
   const week = useMemo(() => events.filter((event) => dates.some((date) => occursOn(event, date))), [events, dates])
   const clash = useMemo(() => findClash(week, dates), [week, dates])
   // Mặc định 07:00–22:00, chỉ nới ra khi tuần đó có sự kiện sớm hoặc muộn hơn.
   const from = Math.min(7, ...week.map((event) => Math.floor(toMinutes(event.start) / 60)))
   const to = Math.max(22, ...week.map((event) => Math.ceil(toMinutes(event.end) / 60)))
 
+  // Vừa thêm một lịch (bằng nút hay bằng lời) thì chuyển tới đúng ngày đó và làm nổi nó lên.
+  const known = useRef(new Set(events.map((event) => event.id)))
+  useEffect(() => {
+    const added = events.filter((event) => !known.current.has(event.id))
+    known.current = new Set(events.map((event) => event.id))
+    if (added.length !== 1) return
+    setHighlightId(added[0].id)
+    if (added[0].date) setSelected(added[0].date)
+  }, [events])
+
   const open = (event: CalendarEvent, date: string) =>
     setForm({ id: event.id, title: event.title, date: event.date ?? date, start: event.start, end: event.end, recurring: event.recurring, source: event.source })
-  const create = () => setForm({ title: '', date: dates.includes(today) ? today : dates[0], start: '09:00', end: '10:00', recurring: false, source: 'user' })
+  const create = (date = selected, start = '09:00', end = '10:00') => setForm({ title: '', date, start, end, recurring: false, source: 'user' })
+  const shift = (days: number) => setSelected(shiftISODate(selected, days))
+  const month = parseISODate(selected)
 
   return (
-    <SpaceScreen tab="calendar" addLabel="Thêm sự kiện" onAdd={create} wide>
+    <SpaceScreen tab="calendar" addLabel="Thêm sự kiện" onAdd={() => create()} wide>
       <div className="flex items-center justify-between gap-2">
-        <div className="-ml-2 flex items-center">
-          <IconButton label="Tuần trước" onClick={() => setAnchor(shiftISODate(anchor, -7))}>
+        <h2 className="t-title" aria-live="polite">
+          Tháng {month.getMonth() + 1}, {month.getFullYear()}
+          <span className="sr-only">
+            , tuần {dayMonth(dates[0])} đến {dayMonth(dates[6])}
+          </span>
+        </h2>
+        <div className="-mr-3 flex items-center">
+          {selected !== today && (
+            <Button variant="secondary" small className="message-in mr-1 !px-3.5" onClick={() => setSelected(today)}>
+              Hôm nay
+            </Button>
+          )}
+          <IconButton label="Tuần trước" onClick={() => shift(-7)}>
             <ChevronLeft size={20} />
           </IconButton>
-          <h2 className="t-title min-w-[116px] text-center tabular-nums" aria-live="polite">
-            {dayMonth(dates[0])} – {dayMonth(dates[6])}
-          </h2>
-          <IconButton label="Tuần sau" onClick={() => setAnchor(shiftISODate(anchor, 7))}>
+          <IconButton label="Tuần sau" onClick={() => shift(7)}>
             <ChevronRight size={20} />
           </IconButton>
         </div>
-        {!dates.includes(today) && (
-          <Button variant="secondary" small onClick={() => setAnchor(today)}>
-            Tuần này
-          </Button>
-        )}
       </div>
+
+      {!grid && <WeekStrip dates={dates} events={week} selected={selected} onSelect={setSelected} onShift={shift} />}
 
       {clash && (
         <button type="button" onClick={() => open(clash.other, clash.date)} className="t-small flex min-h-11 items-start gap-2 rounded-ctl bg-warning-soft px-4 py-3 text-left text-warning">
@@ -314,30 +531,39 @@ export function CalendarPage() {
         </button>
       )}
 
-      <div className="rounded-card bg-bg-surface">
-        <div className="sticky top-[calc(var(--safe-top)+128px)] z-[6] flex rounded-t-card border-b border-grid-line bg-bg-surface">
-          <div className="w-9 shrink-0" />
-          {dates.map((date) => (
-            <div key={date} aria-current={date === today ? 'date' : undefined} className="min-w-0 flex-1 py-1.5 text-center">
-              <span className="t-caption block text-text-secondary">{WEEKDAYS_SHORT[parseISODate(date).getDay()]}</span>
-              <span className={cn('t-small mt-0.5 inline-flex size-7 items-center justify-center rounded-full font-semibold tabular-nums', date === today && 'bg-accent-soft text-accent-strong ring-1 ring-accent')}>{Number(date.slice(8))}</span>
+      {grid ? (
+        <>
+          <div className="rounded-card border border-border-default bg-bg-surface">
+            <div className="sticky top-[calc(var(--safe-top)+60px)] z-[6] flex rounded-t-card border-b border-grid-line/60 bg-bg-surface">
+              <div className="w-14 shrink-0" />
+              {dates.map((date) => (
+                <div key={date} aria-current={date === today ? 'date' : undefined} className="min-w-0 flex-1 py-2.5 text-center">
+                  <span className={cn('t-caption block', date === today ? 'text-accent' : 'text-text-secondary')}>{WEEKDAYS_SHORT[parseISODate(date).getDay()]}</span>
+                  <span className={cn('t-title mt-0.5 inline-flex size-9 items-center justify-center rounded-full tabular-nums', date === today && 'bg-text-primary text-bg-default')}>{Number(date.slice(8))}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="flex overflow-hidden rounded-b-card">
-          <div className="w-9 shrink-0" aria-hidden="true">
-            {Array.from({ length: to - from }, (_, index) => (
-              <div key={index} className="t-caption pt-0.5 text-center tabular-nums text-text-secondary" style={{ height: HOUR_HEIGHT }}>
-                {String(from + index).padStart(2, '0')}
+            <div className="flex overflow-hidden rounded-b-card">
+              <div className="w-14 shrink-0" aria-hidden="true">
+                {Array.from({ length: to - from }, (_, index) => (
+                  <div key={index} className="t-caption relative text-right font-normal tabular-nums text-text-secondary" style={{ height: HOUR_HEIGHT }}>
+                    {index > 0 && <span className="absolute -top-2 right-2">{String(from + index).padStart(2, '0')}:00</span>}
+                  </div>
+                ))}
               </div>
-            ))}
+              {dates.map((date) => (
+                <DayColumn key={date} date={date} events={week} from={from} hours={to - from} minutes={minutes} highlightId={highlightId} onOpen={(event) => open(event, date)} />
+              ))}
+            </div>
           </div>
-          {dates.map((date) => (
-            <DayColumn key={date} date={date} events={week} from={from} hours={to - from} minutes={minutes} highlightId={highlightId} onOpen={(event) => open(event, date)} />
-          ))}
-        </div>
-      </div>
-      {week.length === 0 && <p className="t-body text-center text-text-secondary">Tuần này chưa có lịch nào. Bấm “+” để thêm, hoặc nhờ MIRA xếp lịch.</p>}
+          {week.length === 0 && <p className="t-body text-center text-text-secondary">Tuần này chưa có lịch nào. Bấm “+” để thêm, hoặc nhờ MIRA xếp lịch.</p>}
+        </>
+      ) : (
+        <>
+          <DayAgenda key={selected} date={selected} events={week} minutes={minutes} highlightId={highlightId} onOpen={open} onAdd={create} />
+          <RestOfWeek dates={dates.filter((date) => date > selected)} events={week} highlightId={highlightId} onOpen={open} />
+        </>
+      )}
 
       {form && <EventSheet initial={form} onClose={() => setForm(null)} />}
     </SpaceScreen>

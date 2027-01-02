@@ -17,11 +17,13 @@ export interface ComposerHandle {
 
 interface ComposerProps {
   busy: boolean
+  onSend?: (text: string, attachments?: Attachment[]) => void
+  placeholder?: string
   autoFocus?: boolean
   ref?: Ref<ComposerHandle>
 }
 
-export function Composer({ busy, autoFocus, ref }: ComposerProps) {
+export function Composer({ busy, onSend = sendMessage, placeholder = 'Nhắn cho MIRA…', autoFocus, ref }: ComposerProps) {
   const [text, setText] = useState('')
   const [listening, setListening] = useState(false)
   const [attachments, setAttachments] = useState<Attachment[]>([])
@@ -53,7 +55,7 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
 
   const submit = () => {
     if (!canSend) return
-    sendMessage(text, attachments)
+    onSend(text, attachments)
     setText('')
     setAttachments([])
     setErrors([])
@@ -100,7 +102,7 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
             rows={1}
             autoFocus={autoFocus}
             value={text}
-            placeholder={listening ? 'Mình đang nghe…' : 'Nhắn cho MIRA…'}
+            placeholder={listening ? 'Mình đang nghe…' : placeholder}
             className="t-body my-3 block min-h-[1.375rem] min-w-0 flex-1 resize-none bg-transparent placeholder:text-text-secondary"
             onChange={(event) => setText(event.target.value)}
             onPaste={(event) => {
@@ -120,19 +122,19 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
           />
           <HoldMic onListening={setListening} onText={setText} />
         </div>
-        {/* Giữ focus ở ô nhập khi bấm gửi để bàn phím và thanh tab không nhảy. */}
+        {/* Giữ focus ở ô nhập khi bấm gửi để bàn phím không nhảy. */}
         <div className="pb-px" onMouseDown={(event) => event.preventDefault()}>
           {busy ? (
-            <IconButton label="Dừng trả lời" tone="solid" className="size-12" onClick={stopReply}>
-              <Square size={18} />
+            <IconButton label="Dừng trả lời" tone="solid" className="swap-in size-12" onClick={stopReply}>
+              <Square key="stop" size={18} className="swap-in" />
             </IconButton>
           ) : canSend ? (
-            <IconButton label="Gửi" tone="solid" className="size-12" onClick={submit}>
-              <ArrowUp size={22} />
+            <IconButton label="Gửi" tone="solid" className="swap-in size-12" onClick={submit}>
+              <ArrowUp key="send" size={22} className="swap-in" />
             </IconButton>
           ) : (
             // Chưa có gì để gửi thì nút này mở Live, thay vì một nút Gửi bị mờ không bấm được.
-            <LiveButton />
+            <LiveButton className="swap-in" />
           )}
         </div>
       </div>

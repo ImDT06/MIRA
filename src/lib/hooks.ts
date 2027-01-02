@@ -2,17 +2,22 @@ import { useEffect, useState } from 'react'
 
 export const WIDE = '(min-width: 1024px)'
 
-// Màn rộng đủ chỗ cho bố cục hai cột (D2.1.1 mục 4).
-export function useWide() {
-  const [wide, setWide] = useState(() => matchMedia(WIDE).matches)
+export const MEDIUM = '(min-width: 768px)'
+
+export function useMedia(media: string) {
+  const [matches, setMatches] = useState(() => matchMedia(media).matches)
   useEffect(() => {
-    const query = matchMedia(WIDE)
-    const onChange = () => setWide(query.matches)
+    const query = matchMedia(media)
+    const onChange = () => setMatches(query.matches)
+    onChange()
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
-  }, [])
-  return wide
+  }, [media])
+  return matches
 }
+
+// Màn rộng đủ chỗ cho bố cục hai cột (D2.1.1 mục 4).
+export const useWide = () => useMedia(WIDE)
 
 const read = () => {
   const now = new Date()

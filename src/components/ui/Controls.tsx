@@ -62,7 +62,7 @@ export function Chip({ selected, className, ...props }: ChipProps) {
       className={cn(
         't-small press inline-flex min-h-10 items-center gap-2 rounded-full border px-4',
         // Đang chọn: tô tím đặc, chữ trắng, không viền màu.
-        selected ? 'border-transparent bg-primary font-semibold text-on-primary' : 'border-transparent bg-bg-muted font-medium hover:bg-accent-soft',
+        selected ? 'border-transparent bg-primary font-medium text-on-primary' : 'border-transparent bg-bg-muted font-medium hover:bg-accent-soft',
         className,
       )}
       {...props}
@@ -84,7 +84,7 @@ const TAG_TONES: Record<TagTone, string> = {
 
 export function Tag({ tone = 'neutral', children }: { tone?: TagTone; children: ReactNode }) {
   return (
-    <span className={cn('t-small inline-flex min-h-6 shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold', TAG_TONES[tone])}>
+    <span className={cn('t-small inline-flex min-h-6 shrink-0 items-center gap-1.5 whitespace-nowrap font-medium', TAG_TONES[tone])}>
       {/* Nhãn đã có icon riêng thì không thêm chấm. */}
       {(typeof children === 'string' || typeof children === 'number') && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
       {children}
@@ -198,7 +198,7 @@ export function Segmented({ label, value, onChange, options }: SegmentedProps) {
             key={option.value}
             value={option.value}
             className={cn(
-              't-small relative z-[1] inline-flex min-h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-text-secondary transition-colors duration-200 ease-out hover:text-text-primary data-[state=active]:font-semibold data-[state=active]:text-text-primary',
+              't-small relative z-[1] inline-flex min-h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-text-secondary transition-colors duration-200 ease-out hover:text-text-primary data-[state=active]:font-medium data-[state=active]:text-text-primary',
               !pill && 'data-[state=active]:bg-bg-surface data-[state=active]:shadow-card',
             )}
           >

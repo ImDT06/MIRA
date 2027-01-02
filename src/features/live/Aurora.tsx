@@ -43,13 +43,14 @@ export function Aurora({ levelRef, mood, dark }: { levelRef: RefObject<number>; 
 
     const resize = () => {
       // Canvas nhỏ (tối đa 160 px ngang) được trình duyệt phóng lên nên tự mềm.
-      canvas.width = Math.min(160, Math.max(64, Math.round(canvas.clientWidth / 6)))
-      canvas.height = Math.max(40, Math.round((canvas.width * canvas.clientHeight) / Math.max(canvas.clientWidth, 1)))
+      const width = Math.min(160, Math.max(64, Math.round(canvas.clientWidth / 6)))
+      const height = Math.max(40, Math.round((width * canvas.clientHeight) / Math.max(canvas.clientWidth, 1)))
+      // Đặt lại cỡ là canvas bị xóa trắng, nên chỉ làm khi cỡ đổi thật và vẽ lại ngay trong khung hình đó.
+      if (canvas.width === width && canvas.height === height) return
+      canvas.width = width
+      canvas.height = height
+      paint()
     }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw)
       const dt = Math.min((now - last) / 1000, 0.05)
@@ -65,6 +66,13 @@ export function Aurora({ levelRef, mood, dark }: { levelRef: RefObject<number>; 
       const pace = (reduced ? 0.15 : 1) * (current === 'thinking' ? 2.4 : current === 'speaking' ? 1.5 : calm ? 0.45 : 1)
       time += dt * pace
 
+      paint()
+    }
+
+    const paint = () => {
+      const current = moodRef.current
+      const level = levelRef.current ?? 0
+      const calm = current === 'muted' || current === 'denied'
       const { width: w, height: h } = canvas
       ctx.clearRect(0, 0, w, h)
 
@@ -128,6 +136,8 @@ export function Aurora({ levelRef, mood, dark }: { levelRef: RefObject<number>; 
         ctx.restore()
       }
     }
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
     frame = requestAnimationFrame(draw)
     return () => {
       cancelAnimationFrame(frame)

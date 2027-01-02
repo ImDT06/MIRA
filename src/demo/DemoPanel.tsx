@@ -72,7 +72,7 @@ const EXTRA_FLOWS: FlowPreset[] = [
   { code: 'N2', label: 'Giao việc cho MIRA làm nền', path: '/me/jobs', data: minhData },
 ]
 
-// Dùng ở màn đăng nhập; khi đã đăng nhập, bảng này mở từ tab Tôi.
+// Dùng ở màn đăng nhập; khi đã đăng nhập, bảng này mở từ màn Tôi.
 export function DemoButton() {
   return (
     <IconButton label="Bảng điều khiển demo" onClick={() => useSim.getState().set({ demoOpen: true })}>

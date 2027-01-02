@@ -2,10 +2,11 @@ import { ArrowUp, Captions, CaptionsOff, ChevronDown, Keyboard, Mic, MicOff, Ref
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { cn, sleep } from '../../lib/utils'
-import { useApp } from '../../store/useApp'
+import { getData, useDark } from '../../store/useApp'
+import { isWaitingCard } from '../jobs/status'
 import { Aurora } from './Aurora'
 import { toast } from '../../store/useToast'
-import { addLiveTurn, endLiveConversation, selectConversation, startLiveConversation } from '../chat/engine'
+import { addLiveTurn, endLiveConversation, findConversation, selectConversation, startLiveConversation } from '../chat/engine'
 
 // Trạng thái của buổi Live, mỗi trạng thái một hình dạng quả cầu và một dòng chữ (Nielsen: hiển thị trạng thái hệ thống).
 type LiveState = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'denied'
@@ -20,7 +21,7 @@ const STATE_LABEL: Record<LiveState, string> = {
 }
 
 // Các câu gợi ý khi trình duyệt không nhận được giọng nói: chạm vào là MIRA coi như bạn vừa nói.
-const PROMPTS = ['Hôm nay có gì?', 'Nhắc mình nộp báo cáo lúc 5 giờ chiều', 'Mình thấy áp lực vì deadline quá', 'Ghi chú: ý tưởng slide mở đầu']
+const PROMPTS = ['Hôm nay có gì?', 'Nhắc mình nộp báo cáo lúc 5 giờ chiều', 'Ok', 'Đặt lịch họp nhóm thứ Sáu 9h', 'Mình thấy áp lực vì deadline quá']
 
 interface RecognitionResult {
   isFinal: boolean
@@ -70,7 +71,7 @@ function ControlButton({ label, onClick, off = false, danger, children, disabled
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'press inline-flex size-16 items-center justify-center rounded-full backdrop-blur-xl transition-colors duration-200 disabled:opacity-40',
+        'press inline-flex size-16 items-center justify-center rounded-full transition-colors duration-200 disabled:opacity-40',
         danger
           ? 'bg-[#e5484d] text-white hover:bg-[#d93d42]'
           : off
@@ -90,8 +91,7 @@ export function LivePage() {
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [state, setState] = useState<LiveState>('connecting')
   const levelRef = useRef(0)
-  useApp((app) => app.theme)
-  const dark = document.documentElement.dataset.theme === 'dark'
+  const dark = useDark()
   const [seconds, setSeconds] = useState(0)
   const [heard, setHeard] = useState('')
   const [said, setSaid] = useState('')
@@ -99,7 +99,6 @@ export function LivePage() {
   const [camera, setCamera] = useState(false)
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
-  const [hasCards, setHasCards] = useState(false)
   // Nhận giọng nói cần dịch vụ của trình duyệt; lỗi mạng hay không hỗ trợ thì chuyển sang câu gợi ý và gõ.
   const [recFailed, setRecFailed] = useState(false)
   const supported = Boolean(getRecognition()) && !recFailed
@@ -113,6 +112,8 @@ export function LivePage() {
   const audioCtx = useRef<AudioContext | null>(null)
   const frame = useRef(0)
   const ended = useRef(false)
+  // Mỗi lần mở micro một số; lần cũ hoàn tất muộn (rời màn, hoặc React chạy effect hai lần khi dev) thì tự tắt micro.
+  const session = useRef(0)
 
   const go = useCallback((next: LiveState) => {
     stateRef.current = next
@@ -142,12 +143,11 @@ export function LivePage() {
       if (ended.current) return
       const reply = addLiveTurn(conversationId.current, clean)
       if (!reply) return
-      if (reply.card) setHasCards(true)
       const card = reply.card
       const spoken =
         card?.kind === 'task' || card?.kind === 'note'
-          ? `Mình chuẩn bị ${card.kind === 'task' ? 'việc' : 'ghi chú'} “${card.title}” rồi. Thẻ xác nhận nằm trong bản ghi, bạn xem khi kết thúc nhé.`
-          : plain(reply.text) + (card ? ' Thẻ xác nhận nằm trong bản ghi, bạn xem khi kết thúc nhé.' : '')
+          ? `Mình chuẩn bị ${card.kind === 'task' ? 'việc' : 'ghi chú'} “${card.title}” rồi. Bạn nói “ok” là mình làm ngay.`
+          : plain(reply.text) + (card && card.kind !== 'job' && !/“ok”|đồng ý/.test(reply.text) ? ' Bạn nói “ok” là mình làm ngay.' : '')
       go('speaking')
       const words = spoken.split(' ')
       const synth = window.speechSynthesis
@@ -187,9 +187,11 @@ export function LivePage() {
 
   // Mở micro, đo âm lượng cho quả cầu, và bật nhận giọng nói nếu trình duyệt hỗ trợ.
   const connect = useCallback(async () => {
+    const mine = ++session.current
     go('connecting')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (mine !== session.current) return stream.getTracks().forEach((track) => track.stop())
       micStream.current = stream
       const ctx = new AudioContext()
       audioCtx.current = ctx
@@ -217,7 +219,7 @@ export function LivePage() {
       }
       frame.current = requestAnimationFrame(tick)
     } catch {
-      go('denied')
+      if (mine === session.current) go('denied')
       return
     }
     const Ctor = getRecognition()
@@ -249,16 +251,18 @@ export function LivePage() {
       recognition.current = rec
     }
     await sleep(500)
-    listen()
+    if (mine === session.current) listen()
   }, [go, handle, listen])
 
   useEffect(() => {
     document.title = 'Live · MIRA'
+    ended.current = false
     conversationId.current = startLiveConversation()
     void connect()
     const timer = setInterval(() => setSeconds((value) => value + 1), 1000)
     return () => {
       ended.current = true
+      session.current++
       clearInterval(timer)
       cancelAnimationFrame(frame.current)
       recognition.current?.abort()
@@ -266,6 +270,8 @@ export function LivePage() {
       micStream.current?.getTracks().forEach((track) => track.stop())
       camStream.current?.getTracks().forEach((track) => track.stop())
       void audioCtx.current?.close()
+      // Chưa nói câu nào thì không để lại cuộc trò chuyện rỗng.
+      endLiveConversation(conversationId.current)
     }
   }, [connect])
 
@@ -278,6 +284,7 @@ export function LivePage() {
     await sleep(220)
     const id = conversationId.current
     const kept = endLiveConversation(id)
+    const hasCards = findConversation(getData(), id)?.messages.some((message) => isWaitingCard(message.card)) ?? false
     if (kept) {
       selectConversation(id)
       toast(hasCards ? 'Đã lưu bản ghi Live, có thẻ chờ bạn xác nhận' : 'Đã lưu bản ghi Live vào Trò chuyện')
@@ -342,7 +349,7 @@ export function LivePage() {
         <button type="button" aria-label="Thu nhỏ và kết thúc Live" title="Kết thúc Live" onClick={() => void end()} className="press inline-flex size-11 items-center justify-center justify-self-start rounded-full text-text-secondary hover:bg-bg-muted hover:text-text-primary">
           <ChevronDown size={26} />
         </button>
-        <span className="t-small inline-flex items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--text-primary)_7%,transparent)] px-3 py-1 font-semibold">
+        <span className="t-small inline-flex items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--text-primary)_7%,transparent)] px-3 py-1 font-medium">
           <span className={cn('size-1.5 rounded-full', state === 'muted' || state === 'denied' ? 'bg-text-secondary' : 'animate-pulse bg-[#e5484d]')} aria-hidden="true" />
           Live
           <span className="font-normal tabular-nums text-text-secondary">{clock(seconds)}</span>
@@ -379,11 +386,11 @@ export function LivePage() {
             <div className="flex flex-col items-center gap-4">
               <p className="t-h2 font-medium">Bật quyền micro để MIRA nghe được bạn.</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void connect()} className="t-small press inline-flex h-11 items-center gap-1.5 rounded-full bg-text-primary px-5 font-semibold text-bg-default">
+                <button type="button" onClick={() => void connect()} className="t-small press inline-flex h-11 items-center gap-1.5 rounded-full bg-text-primary px-5 font-medium text-bg-default">
                   <RefreshCw size={16} aria-hidden="true" />
                   Thử lại
                 </button>
-                <button type="button" onClick={() => setTyping(true)} className="t-small press inline-flex h-11 items-center gap-1.5 rounded-full bg-bg-muted px-5 font-semibold">
+                <button type="button" onClick={() => setTyping(true)} className="t-small press inline-flex h-11 items-center gap-1.5 rounded-full bg-bg-muted px-5 font-medium">
                   <Keyboard size={16} aria-hidden="true" />
                   Gõ thay
                 </button>
@@ -393,9 +400,9 @@ export function LivePage() {
             <>
               {heard && <p className="t-body line-clamp-2 text-text-secondary">{heard}</p>}
               {said ? (
-                <p className="mt-3 text-[1.25rem] font-medium leading-[1.8rem] tracking-[-0.01em] md:text-[1.5rem] md:leading-[2.2rem]">{tail(said)}</p>
+                <p className="t-speech mt-3">{tail(said)}</p>
               ) : (
-                !heard && state === 'listening' && <p className="text-[1.25rem] font-medium leading-[1.8rem] text-text-secondary/80 md:text-[1.5rem]">Mình đang nghe, bạn cứ nói</p>
+                !heard && state === 'listening' && <p className="t-speech text-text-secondary/80">Mình đang nghe, bạn cứ nói</p>
               )}
             </>
           ) : null}
@@ -405,7 +412,7 @@ export function LivePage() {
       {!supported && state !== 'denied' && !typing && (
         <div className="relative z-10 mx-auto flex max-w-full gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none]">
           {PROMPTS.map((prompt) => (
-            <button key={prompt} type="button" onClick={() => void handle(prompt)} disabled={state === 'thinking' || state === 'speaking'} className="t-small press shrink-0 rounded-full bg-[color-mix(in_oklab,var(--text-primary)_8%,transparent)] px-4 py-2 backdrop-blur-xl hover:bg-[color-mix(in_oklab,var(--text-primary)_14%,transparent)] disabled:opacity-40">
+            <button key={prompt} type="button" onClick={() => void handle(prompt)} disabled={state === 'thinking' || state === 'speaking'} className="t-small press shrink-0 rounded-full bg-[color-mix(in_oklab,var(--text-primary)_8%,transparent)] px-4 py-2 hover:bg-[color-mix(in_oklab,var(--text-primary)_14%,transparent)] disabled:opacity-40">
               {prompt}
             </button>
           ))}
@@ -413,7 +420,7 @@ export function LivePage() {
       )}
 
       {typing && (
-        <form onSubmit={submitTyped} className="live-pop relative z-10 mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-md items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--bg-surface)_80%,transparent)] py-1 pl-4 pr-1 shadow-float backdrop-blur-xl">
+        <form onSubmit={submitTyped} className="live-pop relative z-10 mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-md items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--bg-surface)_92%,transparent)] py-1 pl-4 pr-1 shadow-float">
           <label htmlFor="live-text" className="sr-only">
             Gõ cho MIRA
           </label>
@@ -424,7 +431,7 @@ export function LivePage() {
         </form>
       )}
 
-      <footer className="relative z-10 flex items-center justify-center gap-5 px-6 pb-[calc(var(--safe-bottom)+32px)] pt-2">
+      <footer className="relative z-10 flex items-center justify-center gap-5 px-6 pb-[calc(var(--safe-bottom)+clamp(40px,9dvh,88px))] pt-2">
         <ControlButton label={camera ? 'Tắt camera' : 'Bật camera'} off={camera} onClick={() => void toggleCamera()}>
           {camera ? <Video size={24} /> : <VideoOff size={24} />}
         </ControlButton>

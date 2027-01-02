@@ -8,8 +8,8 @@ export function LiveButton({ className }: { className?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   return (
-    <IconButton label="Nói chuyện trực tiếp (Live)" tone="solid" className={cn('size-12', className)} onClick={() => navigate('/live', { state: { from: pathname } })}>
-      <AudioLines size={22} />
+    <IconButton label="Nói chuyện trực tiếp (Live)" tone="solid" className={cn('mira-orb size-12 text-white', className)} onClick={() => navigate('/live', { state: { from: pathname } })}>
+      <AudioLines size={24} />
     </IconButton>
   )
 }

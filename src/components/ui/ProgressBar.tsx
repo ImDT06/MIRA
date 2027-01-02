@@ -18,10 +18,10 @@ export function ProgressBar({ value, label, paused = false, showValue = false, c
   return (
     <span className={cn('flex items-center gap-3', className)}>
       <span role="progressbar" aria-valuenow={clamped} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="block h-2 flex-1 overflow-hidden rounded-full bg-bg-muted">
-        <span className={cn('block h-full rounded-full transition-[width,background-color] duration-500 ease-out', progressFill(clamped, paused))} style={{ width: `${clamped}%` }} />
+        <span className={cn('block h-full rounded-full transition-[translate,background-color] duration-500 ease-glide', progressFill(clamped, paused))} style={{ translate: `${clamped - 100}% 0` }} />
       </span>
       {showValue && (
-        <span className={cn('t-small inline-flex w-12 shrink-0 items-center justify-end gap-0.5 tabular-nums', done ? 'font-semibold text-success' : 'text-text-secondary')}>
+        <span className={cn('t-small inline-flex w-12 shrink-0 items-center justify-end gap-0.5 tabular-nums', done ? 'font-medium text-success' : 'text-text-secondary')}>
           {done && <Check size={14} strokeWidth={3} aria-hidden="true" />}
           {clamped}%
         </span>

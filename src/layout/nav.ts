@@ -1,14 +1,11 @@
-import { Database, House, LayoutGrid, MessageCircle, User, type LucideIcon } from 'lucide-react'
+import type { NavIconName } from './NavIcon'
 
-// Năm mục cấp cao theo kiến trúc thông tin ở D3 mục 9, đúng thứ tự trong slide D3.
-// Thanh tab chỉ hiện icon; label vẫn giữ để làm aria-label và tooltip.
-export const NAV: Array<{ to: string; label: string; icon: LucideIcon; match: (path: string) => boolean }> = [
-  { to: '/', label: 'Trang chủ', icon: House, match: (path) => path === '/' || path === '/notifications' },
-  { to: '/chat', label: 'Trò chuyện', icon: MessageCircle, match: (path) => path.startsWith('/chat') },
-  { to: '/memory', label: 'Trí nhớ', icon: Database, match: (path) => path.startsWith('/memory') },
-  { to: '/space', label: 'Không gian', icon: LayoutGrid, match: (path) => path.startsWith('/space') },
-  { to: '/me', label: 'Tôi', icon: User, match: (path) => path.startsWith('/me') && !path.startsWith('/memory') },
+// Thanh đáy chỉ giữ ba nơi hay mở nhất. Live là cách nói chuyện chứ không phải một nơi, nên nằm cạnh ô nhắn. Những thứ ít dùng hơn (ghi chú, mục tiêu, trí nhớ,
+// tự động hóa, các cuộc trò chuyện) nằm trong ngăn kéo bên trái. D3 mục 9 có năm mục cấp cao, xem README.
+export const NAV: Array<{ to: string; label: string; icon: NavIconName }> = [
+  { to: '/', label: 'Trò chuyện', icon: 'chat' },
+  { to: '/space/tasks', label: 'Việc', icon: 'tasks' },
+  { to: '/space/calendar', label: 'Lịch', icon: 'calendar' },
 ]
 
-// Thanh tab chỉ hiện ở các màn tab gốc, ẩn ở màn con như khung trò chuyện (D2.1.2 mục 1, mockup S07).
-export const hasTabBar = (path: string) => path !== '/chat/thread' && (path === '/' || path === '/me' || /^\/(chat|space|memory)/.test(path))
+export const hasNavBar = (path: string) => NAV.some(({ to }) => to === path)

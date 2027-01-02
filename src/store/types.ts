@@ -78,6 +78,8 @@ export interface ScheduleCard {
   title: string
   slots: Slot[]
   alternatives: Slot[]
+  // Có ngày nghĩa là sự kiện một lần; không có thì lặp hằng tuần.
+  date?: string
   state: 'draft' | 'done' | 'rejected'
   // Ghi vào Google Calendar khi đã kết nối, ngược lại lưu trong MIRA.
   onGoogle?: boolean
@@ -137,7 +139,24 @@ export interface TaskCard {
   taskId?: string
 }
 
-export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard | TaskCard
+export type Collection = 'tasks' | 'notes' | 'goals' | 'habits' | 'events'
+
+// Thao tác MIRA chuẩn bị sẵn từ một câu nhắn, chỉ chạy khi người dùng đồng ý.
+export type AgentOp =
+  | { type: 'remove'; collection: Collection; id: string }
+  | { type: 'forget'; id: string }
+  | { type: 'retime'; id: string; due: string; time: string }
+  | { type: 'add-goal' | 'add-habit'; title: string }
+
+export interface ConfirmCard {
+  kind: 'confirm'
+  title: string
+  description: string
+  op: AgentOp
+  state: 'draft' | 'done' | 'rejected'
+}
+
+export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard | TaskCard | ConfirmCard
 
 // Việc MIRA làm ở nền. Kết quả là một tin nhắn có thẻ chờ xác nhận.
 export interface Job {
@@ -155,7 +174,8 @@ export interface Job {
 }
 
 export interface ChatContext {
-  awaiting?: 'ielts-detail' | 'email-detail'
+  awaiting?: 'ielts-detail' | 'email-detail' | 'event-time'
+  eventDraft?: { title: string; date?: string }
   emailDraft?: { to?: string; idea?: string }
   emailMessageId?: string
 }
@@ -182,6 +202,12 @@ export interface Message {
   at?: string
   reason?: string
   ctxBefore?: ChatContext
+  // Câu trả lời nhanh gợi ý dưới tin mới nhất.
+  replies?: string[]
+  // MIRA đã làm một việc ở tin này, nên không tạo lại để tránh làm hai lần.
+  acted?: boolean
+  // Ngày nhắn, để Trang chủ chỉ hiện phần của hôm nay trong cuộc trò chuyện chính.
+  day?: string
 }
 
 export interface Conversation {
@@ -199,6 +225,10 @@ export type UndoData =
   | { kind: 'tasks'; items: Array<{ taskId: string; from: string }> }
   | { kind: 'note'; noteId: string }
   | { kind: 'newTask'; taskId: string }
+  // Ba cách hoàn tác chung cho các thao tác làm bằng lời: trả lại mục đã xóa, bỏ mục đã thêm, đặt lại giá trị cũ.
+  | { kind: 'restore'; collection: Collection; item: { id: string } }
+  | { kind: 'drop'; collection: Collection; id: string }
+  | { kind: 'patch'; collection: Collection; id: string; from: Record<string, unknown> }
 
 export interface Activity {
   id: string

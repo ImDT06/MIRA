@@ -1,6 +1,6 @@
-import { addDays, clockNow, toMinutes, uid } from '../../lib/utils'
+import { addDays, clockNow, dueLabel, toMinutes, uid } from '../../lib/utils'
 import { logActivity } from '../../store/log'
-import { isOpenTask, visibleEvents } from '../../store/selectors'
+import { isOpenTask, occursOn, visibleEvents } from '../../store/selectors'
 import { getData, updateData } from '../../store/useApp'
 import { useSim } from '../../store/useSim'
 import { useToast, toast } from '../../store/useToast'
@@ -45,7 +45,7 @@ export function addIeltsGoal(ref: MessageRef) {
 }
 
 // Hoàn tác dùng chung cho snackbar và Nhật ký hành động; thẻ hoặc lần chạy gốc trở về “Đang chờ xác nhận”.
-const undoEntry = (id: string) =>
+export const undoEntry = (id: string) =>
   updateData((data) => {
     const entry = data.activity.find((item) => item.id === id)
     if (!entry?.undo || entry.undone) return
@@ -59,11 +59,21 @@ const undoEntry = (id: string) =>
         if (task) task.due = from
       }
     }
+    if (undo.kind === 'restore') (data[undo.collection] as Array<{ id: string }>).push(undo.item)
+    if (undo.kind === 'drop') {
+      const list = data[undo.collection] as Array<{ id: string }>
+      const index = list.findIndex((item) => item.id === undo.id)
+      if (index >= 0) list.splice(index, 1)
+    }
+    if (undo.kind === 'patch') {
+      const item = (data[undo.collection] as Array<{ id: string }>).find(({ id: itemId }) => itemId === undo.id)
+      if (item) Object.assign(item, undo.from)
+    }
     entry.undone = true
     if (!origin) return
     if ('messageId' in origin) {
       const card = findConversation(data, origin.conversationId)?.messages.find((item) => item.id === origin.messageId)?.card
-      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note' || card?.kind === 'task') card.state = 'draft'
+      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note' || card?.kind === 'task' || card?.kind === 'confirm') card.state = 'draft'
     } else {
       const run = data.workflows.find((item) => item.id === origin.workflowId)?.runs.find((item) => item.id === origin.runId)
       if (run?.proposal) run.proposal.state = 'pending'
@@ -75,17 +85,17 @@ export const undoActivity = (entry: Activity) => {
   toast('Đã hoàn tác')
 }
 
-const slotTaken = (data: UserData, slot: Slot) =>
-  visibleEvents(data).some((event) => event.weekday === slot.weekday && toMinutes(event.start) < toMinutes(slot.end) && toMinutes(event.end) > toMinutes(slot.start))
+const slotTaken = (data: UserData, slot: Slot, date?: string) =>
+  visibleEvents(data).some((event) => (date ? occursOn(event, date) : event.weekday === slot.weekday) && toMinutes(event.start) < toMinutes(slot.end) && toMinutes(event.end) > toMinutes(slot.start))
 
 // Kiểm tra lại lịch ngay trước khi tạo; trả về khung bị trùng nếu có.
-export function findConflict(slots: Slot[], alternatives: Slot[]): { taken: Slot; replacement?: Slot } | null {
+export function findConflict(slots: Slot[], alternatives: Slot[], date?: string): { taken: Slot; replacement?: Slot } | null {
   const data = getData()
   const sim = useSim.getState()
-  const taken = slots.find((slot) => slotTaken(data, slot)) ?? (sim.scheduleConflict ? slots[0] : undefined)
+  const taken = slots.find((slot) => slotTaken(data, slot, date)) ?? (sim.scheduleConflict ? slots[0] : undefined)
   if (!taken) return null
   sim.set({ scheduleConflict: false })
-  return { taken, replacement: alternatives.find((slot) => !slotTaken(data, slot)) }
+  return { taken, replacement: alternatives.find((slot) => !slotTaken(data, slot, date)) }
 }
 
 export function executeSchedule(ref: MessageRef) {
@@ -95,7 +105,7 @@ export function executeSchedule(ref: MessageRef) {
     card.onGoogle = data.connections.calendar
     const ids = card.slots.map((slot) => {
       const id = uid()
-      data.events.push({ id, title: card.title, weekday: slot.weekday, start: slot.start, end: slot.end, source: 'mira', recurring: true })
+      data.events.push({ id, title: card.title, weekday: slot.weekday, start: slot.start, end: slot.end, source: 'mira', recurring: !card.date, date: card.date })
       return id
     })
     count = ids.length
@@ -110,13 +120,16 @@ export function executeSchedule(ref: MessageRef) {
   toast(`Đã tạo ${count} sự kiện`, () => undoEntry(entryId))
 }
 
-const dayName = (iso: string) => (iso === addDays(1) ? 'mai' : iso === addDays(0) ? 'hôm nay' : 'ngày khác')
+export const dayName = (iso: string) => (iso === addDays(1) ? 'mai' : iso === addDays(0) ? 'hôm nay' : `ngày ${dueLabel(iso)}`)
+
+// Các việc trong đề xuất vẫn còn nguyên như lúc đề xuất.
+export const stillMovable = (proposed: RescheduleItem[], { tasks }: Pick<UserData, 'tasks'> = getData()) =>
+  proposed.filter(({ taskId, from }) => tasks.some((task) => task.id === taskId && task.due === from && isOpenTask(task)))
 
 // Dời hạn việc, dùng cho thẻ trong chat và đề xuất trong kết quả workflow.
 // Việc đã xong, đã xóa hoặc đã đổi hạn từ lúc đề xuất thì bỏ qua, không ghi đè thay đổi của người dùng.
 export function moveTasks(proposed: RescheduleItem[], origin: NonNullable<Activity['origin']>, mark: (data: UserData, moved: RescheduleItem[]) => void) {
-  const { tasks } = getData()
-  const items = proposed.filter(({ taskId, from }) => tasks.some((task) => task.id === taskId && task.due === from && isOpenTask(task)))
+  const items = stillMovable(proposed)
   if (items.length === 0) {
     updateData((data) => mark(data, []))
     useToast.getState().show({ text: 'Các việc này đã thay đổi nên mình không dời gì', kind: 'error' })
@@ -173,7 +186,7 @@ export function executeTask(ref: MessageRef) {
   toast('Đã thêm 1 việc', () => undoEntry(entryId))
 }
 
-export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note' | 'task') =>
+export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note' | 'task' | 'confirm') =>
   patchCard(ref, kind, (card) => {
     card.state = 'rejected'
   })

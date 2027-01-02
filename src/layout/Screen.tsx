@@ -1,13 +1,14 @@
-import { ChevronLeft, CircleAlert, RefreshCw } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { Button } from '../components/ui/Button'
+import { Bell, ChevronLeft, CircleAlert, Plus, RefreshCw } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Button, IconButton } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/Controls'
 import { cn } from '../lib/utils'
+import { useAccount, useData } from '../store/useApp'
 import { useSim } from '../store/useSim'
-import { useToast } from '../store/useToast'
+import { MenuButton } from './NavRail'
 
-// Khung T5 cho trạng thái đang tải và lỗi; header và thanh tab của màn gốc giữ nguyên.
+// Khung T5 cho trạng thái đang tải và lỗi; header của màn giữ nguyên.
 function SimulatedState({ state }: { state: 'loading' | 'error' }) {
   const set = useSim((sim) => sim.set)
   if (state === 'error') {
@@ -37,16 +38,15 @@ interface ScreenProps {
   title: string
   // Dòng nhỏ phía trên tiêu đề, ví dụ ngày ở Trang chủ.
   eyebrow?: string
+  // Phần giữa thanh trên. Có thì tiêu đề nằm trong nội dung (Trang chủ); không có thì tiêu đề nằm ngay trên thanh.
+  center?: ReactNode
   description?: string
-  // Có back là màn con: header gọn 56 px. Không có là màn tab: header lớn, thu gọn khi cuộn.
+  // Có back là màn con: header gọn 56 px. Không có là màn gốc, có nút ngăn kéo và tài khoản.
   back?: string
   actions?: ReactNode
   // Phần nằm ngay dưới header, ví dụ ô tìm kiếm.
   top?: ReactNode
-  // Dính lên đầu khi cuộn, dùng cho thanh tab con.
-  sticky?: ReactNode
   footer?: ReactNode
-  fab?: ReactNode
   // Màn cần nhiều chiều ngang như Lịch.
   wide?: boolean
   children: ReactNode
@@ -59,9 +59,47 @@ export const ActionBar = ({ children }: { children: ReactNode }) => (
   </div>
 )
 
-export function Screen({ title, eyebrow, description, back, actions, top, sticky, footer, fab, wide, children }: ScreenProps) {
-  const [collapsed, setCollapsed] = useState(false)
+// Về đúng nơi vừa rời đi; mở thẳng bằng liên kết thì về màn cha.
+function BackButton({ to }: { to: string }) {
+  const navigate = useNavigate()
+  return (
+    <Link
+      to={to}
+      aria-label="Quay lại"
+      onClick={(event) => {
+        if (!((history.state as { idx?: number } | null)?.idx ?? 0)) return
+        event.preventDefault()
+        void navigate(-1)
+      }}
+      className="press -ml-3 inline-flex size-11 items-center justify-center rounded-full hover:bg-bg-muted"
+    >
+      <ChevronLeft size={24} aria-hidden="true" />
+    </Link>
+  )
+}
+
+// Thông báo và tài khoản gộp một cụm ở góc phải.
+function AccountPill() {
+  const account = useAccount()
+  const unread = useData((data) => data.notifications.filter((item) => !item.read).length)
+  return (
+    <div className="-mr-1.5 flex items-center">
+      <Link to="/notifications" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo" className="relative inline-flex size-11 items-center justify-center rounded-full hover:bg-bg-muted">
+        <Bell size={20} aria-hidden="true" />
+        {unread > 0 && <span aria-hidden="true" className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-bg-default bg-coral" />}
+      </Link>
+      <Link to="/me" aria-label="Tài khoản và cài đặt" title="Tài khoản và cài đặt" className="inline-flex size-11 items-center justify-center rounded-full">
+        <span className="t-small inline-flex size-8 items-center justify-center rounded-full bg-accent-soft font-medium text-accent-strong" aria-hidden="true">
+          {account?.name.trim().charAt(0).toUpperCase()}
+        </span>
+      </Link>
+    </div>
+  )
+}
+
+export function Screen({ title, center, eyebrow, description, back, actions, top, footer, wide, children }: ScreenProps) {
   const page = useSim((state) => state.page)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.title = `${title} · MIRA`
@@ -72,55 +110,55 @@ export function Screen({ title, eyebrow, description, back, actions, top, sticky
   return (
     <div className="relative flex h-full flex-col">
       {back ? (
-        <header className="shrink-0 border-b border-border-default pt-[var(--safe-top)]">
-          <div className="mx-auto grid h-14 max-w-[720px] grid-cols-[minmax(44px,1fr)_auto_minmax(44px,1fr)] items-center px-1">
-            <Link to={back} aria-label="Quay lại" className="inline-flex size-11 items-center justify-center rounded-full text-text-primary hover:bg-bg-muted">
-              <ChevronLeft size={24} aria-hidden="true" />
-            </Link>
+        <header className="shrink-0 pt-[var(--safe-top)]">
+          <div className="mx-auto grid h-14 max-w-[720px] grid-cols-[minmax(44px,1fr)_auto_minmax(44px,1fr)] items-center px-4">
+            <BackButton to={back} />
             <h1 className="t-title truncate text-center">{title}</h1>
-            <div className="flex justify-end">{actions}</div>
+            <div className="-mr-2 flex justify-end">{actions}</div>
           </div>
         </header>
       ) : (
-        <div
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-border-default bg-bg-default pt-[var(--safe-top)] transition-opacity duration-150 ease-out',
-            collapsed ? 'opacity-100' : 'opacity-0',
-          )}
-        >
-          <p className="t-title flex h-14 items-center justify-center px-14">
-            <span className="truncate">{title}</span>
-          </p>
+        // Các nút nổi trên nội dung; lớp chuyển màu phía sau giữ cho chúng dễ đọc khi cuộn.
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 overflow-hidden bg-linear-to-b [scrollbar-gutter:stable] from-bg-default from-60% to-transparent pb-4 pt-[calc(var(--safe-top)+8px)]">
+          <div className={cn(width, 'items-center *:pointer-events-auto', center ? 'grid grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] gap-2' : 'flex min-h-12')}>
+            <div className="flex">
+              <MenuButton />
+            </div>
+            {center ?? (
+              <h1 className="t-h1 min-w-0 flex-1 truncate">
+                <button type="button" title="Về đầu màn" className="max-w-full truncate" onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}>
+                  {title}
+                </button>
+              </h1>
+            )}
+            {!center && actions}
+            <div className="flex justify-end">
+              <AccountPill />
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={(event) => !back && setCollapsed(event.currentTarget.scrollTop > 56)}>
-        {!back && (
-          <header className={cn(width, 'pt-[calc(var(--safe-top)+24px)]')}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                {eyebrow && <p className="t-small text-text-secondary">{eyebrow}</p>}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        {!back &&
+          (center ? (
+            <header className={cn(width, 'pt-[calc(var(--safe-top)+68px)]')}>
+              {eyebrow && <p className="t-small text-text-secondary">{eyebrow}</p>}
+              <div className="flex min-h-11 items-center justify-between gap-3">
                 <h1 className="t-h1">{title}</h1>
-                {description && <p className="t-small mt-1 text-text-secondary">{description}</p>}
+                {actions && <div className="-mr-2 flex">{actions}</div>}
               </div>
-              {actions}
-            </div>
-          </header>
-        )}
+              {description && <p className="t-small mt-1 text-text-secondary">{description}</p>}
+            </header>
+          ) : (
+            <div className={cn(width, 'pt-[calc(var(--safe-top)+56px)]')}>{description && <p className="t-small mt-1 text-text-secondary">{description}</p>}</div>
+          ))}
         {top && <div className={cn(width, 'pt-4')}>{top}</div>}
-        {sticky && (
-          <div className="sticky top-[calc(var(--safe-top)+56px)] z-10 bg-bg-default">
-            <div className={cn(width, 'py-3')}>{sticky}</div>
-          </div>
-        )}
-        {/* Chừa chỗ cho thanh tab nổi: nội dung vẫn cuộn xuống dưới thanh, nhưng mục cuối không bị che. */}
-        <div className={cn(width, 'flex flex-col gap-3', sticky ? 'pt-0' : 'pt-4', fab || footer ? 'pb-[calc(var(--nav-space,0px)+96px)]' : 'pb-[calc(var(--nav-space,0px)+24px)]')}>{page === 'normal' ? children : <SimulatedState state={page} />}</div>
+        {/* Chừa chỗ cho ô nhắn nổi: nội dung vẫn cuộn xuống dưới, nhưng mục cuối không bị che. */}
+        <div className={cn(width, 'flex flex-col gap-3', back || center || top ? 'pt-4' : 'pt-2', footer ? 'pb-24' : 'pb-[calc(var(--dock,0px)+12px)]')}>{page === 'normal' ? children : <SimulatedState state={page} />}</div>
       </div>
 
-      {/* Ô nhập như “Hỏi MIRA” nổi ngay trên thanh tab, nền trong suốt để nội dung cuộn bên dưới. */}
-      {footer && <div className="pointer-events-none absolute inset-x-0 bottom-[var(--nav-space,0px)] z-20 transition-[bottom] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] bg-linear-to-t from-bg-default from-55% to-transparent pt-6 *:pointer-events-auto">{footer}</div>}
-      {fab}
+      {footer && <div className="absolute inset-x-0 bottom-0 z-20">{footer}</div>}
     </div>
   )
 }
@@ -137,25 +175,11 @@ export function SectionHeading({ id, title, action }: { id?: string; title: stri
   )
 }
 
-export const linkClass = 't-small inline-flex min-h-11 items-center rounded-tag px-1 font-semibold text-accent hover:underline'
+export const linkClass = 't-small inline-flex min-h-11 items-center rounded-tag px-1 font-medium text-accent hover:underline'
 
-// Nút nổi “+” của Không gian: cách lề và thanh tab 16 px, dịch lên khi snackbar xuất hiện.
-export function Fab({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  const lifted = useToast((state) => state.toasts.length > 0)
-  const typing = useSim((state) => state.typing)
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        'absolute bottom-[calc(var(--nav-space,0px)+16px)] right-4 z-10 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-float transition-[translate,scale,opacity,background-color] duration-200 ease-out hover:bg-primary-pressed active:scale-95 md:bottom-6 md:right-6',
-        lifted && '-translate-y-[60px]',
-        typing && 'pointer-events-none scale-75 opacity-0',
-      )}
-    >
-      {children}
-    </button>
-  )
-}
+// Nút “+” để tự nhập, nằm trong cụm nút góc trên. Cách chính vẫn là nhắn cho MIRA.
+export const AddButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <IconButton label={label} onClick={onClick}>
+    <Plus size={24} />
+  </IconButton>
+)
