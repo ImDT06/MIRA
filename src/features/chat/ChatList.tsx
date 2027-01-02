@@ -84,7 +84,6 @@ export function ChatList() {
   return (
     <Screen
       title="Trò chuyện"
-      description="Kể chuyện hoặc nhờ việc, mình đều nghe."
       actions={
         <IconButton label="Trò chuyện mới" tone="solid" onClick={() => open(null)}>
           <Plus size={22} />

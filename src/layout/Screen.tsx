@@ -114,10 +114,12 @@ export function Screen({ title, eyebrow, description, back, actions, top, sticky
             <div className={cn(width, 'py-3')}>{sticky}</div>
           </div>
         )}
-        <div className={cn(width, 'flex flex-col gap-3', sticky ? 'pt-0' : 'pt-4', fab ? 'pb-24' : 'pb-6')}>{page === 'normal' ? children : <SimulatedState state={page} />}</div>
+        {/* Chừa chỗ cho thanh tab nổi: nội dung vẫn cuộn xuống dưới thanh, nhưng mục cuối không bị che. */}
+        <div className={cn(width, 'flex flex-col gap-3', sticky ? 'pt-0' : 'pt-4', fab || footer ? 'pb-[calc(var(--nav-space,0px)+96px)]' : 'pb-[calc(var(--nav-space,0px)+24px)]')}>{page === 'normal' ? children : <SimulatedState state={page} />}</div>
       </div>
 
-      {footer && <div className="shrink-0">{footer}</div>}
+      {/* Ô nhập như “Hỏi MIRA” nổi ngay trên thanh tab, nền trong suốt để nội dung cuộn bên dưới. */}
+      {footer && <div className="pointer-events-none absolute inset-x-0 bottom-[var(--nav-space,0px)] z-20 bg-linear-to-t from-bg-default from-55% to-transparent pt-6 *:pointer-events-auto">{footer}</div>}
       {fab}
     </div>
   )
@@ -147,7 +149,7 @@ export function Fab({ label, onClick, children }: { label: string; onClick: () =
       title={label}
       onClick={onClick}
       className={cn(
-        'absolute bottom-4 right-4 z-10 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-float transition-[translate,background-color] duration-200 ease-out hover:bg-primary-pressed md:bottom-6 md:right-6',
+        'absolute bottom-[calc(var(--nav-space,0px)+16px)] right-4 z-10 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-float transition-[translate,background-color] duration-200 ease-out hover:bg-primary-pressed md:bottom-6 md:right-6',
         lifted && '-translate-y-[60px]',
       )}
     >

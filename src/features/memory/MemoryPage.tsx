@@ -182,7 +182,6 @@ export function MemoryPage() {
       <div className="h-full w-full lg:w-[440px] lg:shrink-0 lg:border-r lg:border-border-default">
         <Screen
           title="Trí nhớ"
-          description="Mọi điều MIRA ghi nhớ về bạn, do bạn quyết định."
           actions={
             <IconButton label="Thêm ký ức" tone="solid" onClick={() => setAdding(true)}>
               <Plus size={22} />

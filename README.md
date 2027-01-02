@@ -1,8 +1,67 @@
-# MIRA – Prototype giao diện web
+<div align="center">
 
-Prototype front-end theo bộ tài liệu của Nhóm 9: P1 (Product Description), D1, D2.1–D2.4 và D3 (Đặc tả giải pháp thiết kế). Không có backend hay AI thật: dữ liệu lưu trong localStorage của trình duyệt, MIRA trả lời theo kịch bản.
+<img src="public/favicon.svg" width="72" alt="" />
 
-## Chạy
+# MIRA
+
+**Người bạn đồng hành AI hiểu bạn, nhớ bạn và giúp bạn làm việc**
+
+*“Hiểu bạn trước, giúp bạn sau.”*
+
+Prototype giao diện cho đồ án môn SE215 · Nhóm 9 · SE215.R11
+
+![React](https://img.shields.io/badge/React-19-5337D9?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-5337D9?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-5337D9?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-5337D9?logo=tailwindcss&logoColor=white)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/trang-chu.png" width="200" alt="Trang chủ" />
+  <img src="docs/screenshots/tro-chuyen.png" width="200" alt="Trò chuyện" />
+  <img src="docs/screenshots/viec.png" width="200" alt="Việc trong Không gian" />
+  <img src="docs/screenshots/tri-nho.png" width="200" alt="Trí nhớ" />
+</p>
+
+## Giới thiệu
+
+MIRA là trợ lý AI cá nhân theo hướng trò chuyện. Người dùng nhắn với MIRA như nhắn cho một người bạn; MIRA ghi nhớ những điều quan trọng khi được đồng ý, và khi cần thì bắt tay vào làm: tạo việc, đặt lịch, ghi chú, nhắc nhở. Mọi hành động quan trọng đều có bản xem trước và chỉ thực hiện sau khi người dùng xác nhận.
+
+Repo này là **prototype front-end** theo bộ tài liệu của nhóm: P1 (Product Description), D1, D2.1–D2.4 và D3 (Đặc tả giải pháp thiết kế). Không có backend hay AI thật: dữ liệu lưu trong localStorage của trình duyệt, MIRA trả lời theo kịch bản.
+
+## Tính năng chính
+
+| Khu vực | Có gì |
+| --- | --- |
+| **Trang chủ** (S06) | Lời chào, check-in tâm trạng, chế độ “Đang chậm lại”, Bản tin buổi sáng / Nhìn lại cuối ngày, việc hôm nay, ô “Hỏi MIRA” |
+| **Trò chuyện** (S07–S09) | Chat theo kịch bản, đính kèm tệp, giữ mic, thẻ xem trước hành động và bước xác nhận riêng khi gửi email |
+| **Trí nhớ** (S10–S11) | MIRA đề xuất điều cần nhớ, người dùng Đồng ý / Chỉnh sửa / Từ chối; tìm, sửa, xóa ký ức |
+| **Không gian** (S12–S19) | Việc (chia nhóm Quá hạn, Hôm nay, Sắp tới…), Lịch tuần, Ghi chú, Mục tiêu và thói quen |
+| **Tôi** (S20–S27) | MIRA đang làm, Tự động hóa, Kết nối & quyền, Nhật ký hành động, Cài đặt |
+| **Chung** | Giao diện Sáng / Tối, phóng chữ tới 200%, hỗ trợ bàn phím và trình đọc màn hình, bố cục hai cột trên màn rộng |
+
+Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, đã thực hiện) dùng chung một thành phần `StateCard` nên trông giống nhau ở mọi màn.
+
+## Thiết kế
+
+- **Màu:** tím `#5337D9` là màu chính (nút chính, mục đang chọn, link). Xanh lá, cam, đỏ chỉ dùng cho nhãn trạng thái nhỏ và luôn đi kèm chữ.
+- **Chữ:** Be Vietnam Pro, thang Display 28 → Caption 12 px, dùng `rem` để phóng theo cài đặt của người dùng.
+- **Điều hướng:** thanh tab nổi dạng viên thuốc, một viên nén trượt tới tab đang chọn, chỉ icon tab đó được tô màu. Từ 768 px chuyển thành thanh điều hướng dọc.
+- **Nguyên tắc:** các quyết định giao diện được đối chiếu với nguyên tắc của Don Norman và Gestalt, xem [docs/nguyen-tac-thiet-ke.md](docs/nguyen-tac-thiet-ke.md). Token màu và chữ được mô tả ở [docs/he-thong-thiet-ke.md](docs/he-thong-thiet-ke.md).
+
+<p align="center">
+  <img src="docs/screenshots/lich.png" width="200" alt="Lịch tuần" />
+  <img src="docs/screenshots/mira-dang-lam.png" width="200" alt="MIRA đang làm" />
+  <img src="docs/screenshots/trang-chu-toi.png" width="200" alt="Trang chủ, giao diện tối" />
+  <img src="docs/screenshots/viec-toi.png" width="200" alt="Việc, giao diện tối" />
+</p>
+
+## Công nghệ
+
+React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · Radix UI (dialog, popover, select, switch, tabs, tooltip) · Zustand + Immer · React Router · lucide-react · Be Vietnam Pro (Fontsource)
+
+## Chạy thử
 
 ```bash
 npm install
@@ -16,8 +75,10 @@ Khung thiết kế là 390 × 844. Trên máy tính, mở công cụ giả lập
 ## Cấu trúc thư mục
 
 ```
+docs/                             Ảnh chụp màn hình, hệ thống thiết kế, nguyên tắc thiết kế
+public/                           Favicon
 src/
-├─ App.tsx, main.tsx, index.css   Định tuyến, điểm vào, token màu và chữ (D2.2, D2.3)
+├─ App.tsx, main.tsx, index.css   Định tuyến, điểm vào, token màu và chữ
 ├─ components/                    Dùng chung, không biết gì về nghiệp vụ
 │  └─ ui/                         Nút, ô nhập, sheet, snackbar, vuốt để xóa…
 ├─ layout/                        Khung màn hình T1–T5, thanh tab, thanh điều hướng dọc
@@ -51,7 +112,7 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 - **Workflow lỗi:** tài liệu chưa chốt có tự chạy lại hay không. Hiện chỉ có nút Chạy lại.
 - **Lịch hẹn khi “chậm lại”:** tài liệu nói chỉ giữ việc quan trọng. Ở đây lịch hẹn trong ngày vẫn hiện, để người dùng không lỡ hẹn; chỉ việc chưa gấp bị ẩn.
 - **Check-in:** tài liệu chỉ nêu “Mệt”. “Vui”, “Bình thường”, “Căng thẳng” là tạm đặt.
-- **Sự kiện người dùng tự tạo:** tài liệu có hai nguồn Google và MIRA tạo; ở đây thêm nhãn “Bạn tạo” với nền trắng viền navy.
+- **Sự kiện người dùng tự tạo:** tài liệu có hai nguồn Google và MIRA tạo; ở đây thêm nhãn “Bạn tạo” với nền trắng có viền.
 
 ## Có thêm so với tài liệu
 
@@ -71,3 +132,11 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 - Tệp đính kèm chỉ lưu tên, dung lượng và ảnh thu nhỏ; MIRA chưa đọc nội dung. “Tạo lại” cho ra cùng nội dung.
 - Khi nâng phiên bản dữ liệu, bản lưu cũ của tài khoản mẫu bị thay bằng bộ mới; tài khoản tự đăng ký giữ nguyên.
 - Mật khẩu lưu dạng chữ thường trong localStorage, đừng dùng mật khẩu thật.
+
+## Nhóm thực hiện
+
+Nhóm 9, lớp SE215.R11, Trường Đại học Công nghệ Thông tin, ĐHQG-HCM
+
+- Trần Đức Trọng
+- Nguyễn Minh Trọng
+- Nguyễn Khả An

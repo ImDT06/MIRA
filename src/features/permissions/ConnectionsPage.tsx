@@ -24,8 +24,6 @@ export function ConnectionsPage() {
 
   return (
     <Screen title="Kết nối & quyền" back={fromSettings ? '/me/settings' : '/me'}>
-      <p className="t-body text-text-secondary">MIRA chỉ dùng những quyền đang bật, và luôn hỏi bạn trước khi làm.</p>
-
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="t-title">Tài khoản Google</h2>

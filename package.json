@@ -2,6 +2,7 @@
   "name": "mira-web",
   "private": true,
   "version": "0.1.0",
+  "description": "MIRA: prototype giao diện trợ lý AI cá nhân, đồ án SE215",
   "type": "module",
   "scripts": {
     "dev": "vite",
