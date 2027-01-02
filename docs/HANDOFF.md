@@ -27,11 +27,15 @@ Tài khoản mẫu `minh@mira.demo` / `mira1234`, hoặc nút “Dùng tài kho�
 | Thang chữ | `src/index.css`, các `@utility t-*` | Mobile trước (thân 15/22, phụ 13/19), từ 768 px tăng một bậc. `html { text-size-adjust: 100% }` chặn Chrome Android tự phóng chữ. Ô nhập luôn 16 px. |
 | Thang màu tiến độ | `src/components/ui/ProgressBar.tsx`, hàm `progressFill` | 0% chỉ rãnh xám, 1–39% amber, 40–79% blue, 80–99% teal, 100% green kèm dấu tích, tạm dừng xám. Mọi thanh tiến độ dùng component này. |
 | Quy tắc dùng màu | `docs/he-thong-thiet-ke.md` | Tím chỉ cho thương hiệu, hành động chính, trạng thái chọn. Màu trạng thái chỉ là chấm hoặc icon kèm chữ ngắn. |
-| Live | `src/features/live/` | `LivePage.tsx`: Web Speech API (vi-VN), `speechSynthesis`, mức mic qua `AnalyserNode` ghi vào ref (không setState mỗi khung hình). `Aurora.tsx`: canvas nhỏ (≤160 px ngang) + CSS blur, một dải sóng nền và năm đám mây trôi; mỗi trạng thái (nghe, nghĩ, nói, tắt mic) chuyển động khác nhau. `LiveButton.tsx`: nút mở Live trong ô chat và Trang chủ. |
-| Kịch bản trả lời | `src/features/chat/script.ts`, `engine.ts` | Nhận ý định bằng quy tắc (“nhắc mình…”, “thêm việc”, “hôm nay có gì”…). Thay bằng gọi mô hình thật ở đây. |
+| Live | `src/features/live/` | `LivePage.tsx`: Web Speech API (vi-VN), `speechSynthesis`, mức mic qua `AnalyserNode` ghi vào ref (không setState mỗi khung hình). `Aurora.tsx`: canvas nhỏ (≤160 px ngang) + CSS blur, một dải sóng nền và năm đám mây trôi; mỗi trạng thái (nghe, nghĩ, nói, tắt mic) chuyển động khác nhau. `LiveButton.tsx`: nút mở Live trong ô nhắn. |
+| Kịch bản trả lời | `src/features/chat/script.ts`, `engine.ts` | Gọi `agentReply` trước rồi tới các kịch bản F3–F6. `Reply.act` là việc làm ngay, chạy ngoài `updateData`; `effect` chạy bên trong nên không được gọi `updateData`. Thay bằng gọi mô hình thật ở đây. |
 | Thẻ đề xuất và hoàn tác | `src/features/chat/Cards.tsx`, `actions.ts` | Mọi hành động của MIRA đi qua thẻ chờ xác nhận; có Hoàn tác. |
 | Dữ liệu và store | `src/store/` | `useApp.ts` (dữ liệu bền), `useSim.ts` (trạng thái mô phỏng), `seed.ts` (dữ liệu mẫu). |
-| Khung và điều hướng | `src/layout/` | Thanh tab viên nén trượt, ẩn khi bàn phím mở; từ 768 px là thanh dọc. |
+| Khung và điều hướng | `src/layout/` | Ba mục thanh đáy khai báo ở `nav.ts`, icon hai trạng thái ở `NavIcon.tsx`; `NavRail.tsx` có thanh đáy (điện thoại, nằm trong khối ô nhắn, ẩn khi bàn phím mở) và thanh dọc (768–1279 px); `Sidebar.tsx` là ngăn kéo, từ 1280 px thành cột cố định. `Screen.tsx`: có `back` là màn mở từ ngăn kéo, không có là màn trên thanh đáy. |
+| Quả cầu MIRA | `src/components/MiraOrb.tsx`, `.mira-orb` trong `index.css` | Sắc phụ theo `checkin.mood`, xoay khi cuộc trò chuyện chính đang trả lời. Nút Live dùng cùng chất liệu. |
+| Việc MIRA đang lo | `src/features/jobs/WorkList.tsx` | Dùng ở đầu màn Việc và khung phải Trang chủ. |
+| Ô nhắn ở mọi màn | `src/features/agent/AgentDock.tsx` | Tự đo chiều cao và đặt biến `--dock` để nội dung và snackbar chừa chỗ. Ẩn khi đang gõ ở ô khác trên điện thoại. Câu nhắn từ đây luôn vào cuộc trò chuyện chính (`FEED_ID`), Trang chủ hiện phần của hôm nay. |
+| Hiểu lệnh | `src/features/agent/` | `language.ts` đọc giờ, ngày và tìm mục theo tên trên chữ đã bỏ dấu; `intents.ts` chọn việc cần làm; `operations.ts` sửa dữ liệu, ghi Nhật ký và hoàn tác. Thêm lệnh mới ở `intents.ts`. |
 
 ## Phần chỉ là demo
 

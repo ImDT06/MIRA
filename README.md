@@ -44,7 +44,8 @@ Repo này là **prototype front-end** theo bộ tài liệu của nhóm: P1 (Pro
 
 | Khu vực | Có gì |
 | --- | --- |
-| **Trang chủ** (S06) | Lời chào, check-in tâm trạng, chế độ “Đang chậm lại”, Bản tin buổi sáng / Nhìn lại cuối ngày, việc hôm nay, ô “Hỏi MIRA” |
+| **Trang chủ** (S06) | Một cuộc trò chuyện liền mạch: MIRA mở lời về hôm nay (Bản tin buổi sáng / Nhìn lại cuối ngày), check-in tâm trạng, chế độ “Đang chậm lại”, việc hôm nay, rồi bạn nhắn tiếp ngay tại đó. Màn rộng có khung việc đang chạy và đang chờ duyệt bên phải |
+| **Ô nhắn ở mọi màn** | Làm gần như mọi việc bằng lời: “xong báo cáo”, “dời việc chưa gấp sang mai”, “đặt lịch họp nhóm thứ Sáu 9h”, “mai có gì?”, “nhớ giúp mình là…”, “mở lịch”, “giao diện tối”, “hoàn tác”. Gõ có dấu hay không dấu đều được. Thẻ đang chờ có thể duyệt bằng “ok”, bỏ bằng “thôi”, sửa bằng “đổi sang 21h” |
 | **Trò chuyện** (S07–S09) | Chat theo kịch bản, hiểu câu “Nhắc mình… lúc 5 giờ chiều” thành thẻ tạo việc, “Hôm nay có gì?”, đính kèm tệp, giữ mic, trò chuyện tạm thời, thẻ xem trước hành động và bước xác nhận riêng khi gửi email |
 | **Live** (S28, mới) | Nói chuyện trực tiếp với MIRA toàn màn hình: quả cầu phản ứng theo giọng, trạng thái nghe / nghĩ / nói, phụ đề, tắt micro, bật camera, gõ thay, chạm để ngắt lời. Hết buổi, bản ghi và các thẻ chờ xác nhận được lưu vào Trò chuyện |
 | **Trí nhớ** (S10–S11) | MIRA đề xuất điều cần nhớ, người dùng Đồng ý / Chỉnh sửa / Từ chối; tìm, sửa, xóa ký ức |
@@ -59,8 +60,10 @@ Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, �
 
 - **Màu:** theo cách Claude Duet dùng màu: nền và chữ trung tính, tím `#5337D9` cho thương hiệu và nút chính, màu trạng thái chỉ là chấm hoặc icon nhỏ cạnh một chữ (xanh dương đang làm, cam cần chú ý, xanh lá xong, đỏ lỗi).
 - **Tiến độ:** một kiểu thanh cho cả app, màu theo mức: 0% xám, 1–39% vàng cam, 40–79% xanh dương, 80–99% xanh ngọc, 100% xanh lá kèm dấu tích.
-- **Chữ:** Manrope (có đủ bộ chữ tiếng Việt), thân chữ 16 px, khoảng dòng 1,5, dùng `rem` để phóng theo cài đặt của người dùng.
-- **Điều hướng:** thanh tab nổi dạng viên thuốc, một viên nén trượt tới tab đang chọn, chỉ icon tab đó được tô màu. Từ 768 px chuyển thành thanh điều hướng dọc.
+- **Chữ:** Google Sans Flex (có đủ bộ chữ tiếng Việt), thân chữ 15 px trên điện thoại và 16 px từ 768 px, khoảng dòng gần 1,5, dùng `rem` để phóng theo cài đặt của người dùng.
+- **Tư duy app agent:** trò chuyện là trung tâm; MIRA nhắn trước khi có chuyện cần để ý; luôn cho thấy MIRA đang làm gì và đang chờ gì; việc rủi ro phải xin duyệt, việc đã làm thì hoàn tác được; thứ ít dùng thì giấu đi.
+- **Điều hướng:** thanh đáy có Trò chuyện, Việc, Lịch. Live mở bằng nút cạnh ô nhắn. Ghi chú, Mục tiêu, Trí nhớ, Tự động hóa và các cuộc trò chuyện riêng nằm trong ngăn kéo bên trái; tài khoản và cài đặt ở avatar góc phải. Cũng có thể nhắn “mở trí nhớ” để tới thẳng. Từ 768 px là thanh dọc, từ 1280 px ngăn kéo thành cột cố định.
+- **Quả cầu MIRA:** đổi sắc theo tâm trạng check-in, xoay khi đang nghĩ, luôn kèm một dòng chữ như “1 mục chờ bạn”.
 - **Nguyên tắc:** các quyết định giao diện được đối chiếu với Don Norman, Gestalt, Nielsen, Fitts, Hick và tâm lý học màu sắc, xem [docs/nguyen-tac-thiet-ke.md](docs/nguyen-tac-thiet-ke.md). Token màu và chữ được mô tả ở [docs/he-thong-thiet-ke.md](docs/he-thong-thiet-ke.md).
 
 <p align="center">
@@ -72,7 +75,7 @@ Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, �
 
 ## Công nghệ
 
-React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · Radix UI (dialog, popover, select, switch, tabs, tooltip) · Zustand + Immer · React Router · lucide-react · Manrope (Fontsource)
+React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · Radix UI (dialog, popover, select, switch, tabs, tooltip) · Zustand + Immer · React Router · lucide-react · Google Sans Flex (Fontsource)
 
 ## Chạy thử
 
@@ -83,7 +86,7 @@ npm run dev
 
 Tài khoản mẫu: `minh@mira.demo` / `mira1234`. Mã OTP khi đăng ký hoặc quên mật khẩu: `123456`.
 
-Khung thiết kế là 390 × 844. Trên máy tính, mở công cụ giả lập điện thoại của trình duyệt để xem đúng bản mobile; từ 768 px thanh tab chuyển thành thanh điều hướng dọc, từ 1024 px Trò chuyện và Trí nhớ có hai cột (D2.1.1 mục 4).
+Khung thiết kế là 390 × 844. Trên máy tính, mở công cụ giả lập điện thoại của trình duyệt để xem đúng bản mobile; từ 768 px thanh đáy chuyển thành thanh điều hướng dọc, từ 1024 px Trang chủ, Trò chuyện và Trí nhớ có hai cột (D2.1.1 mục 4).
 
 ## Cài như app trên điện thoại
 
@@ -101,8 +104,9 @@ src/
 ├─ App.tsx, main.tsx, index.css   Định tuyến, điểm vào, token màu và chữ
 ├─ components/                    Dùng chung, không biết gì về nghiệp vụ
 │  └─ ui/                         Nút, ô nhập, sheet, snackbar, vuốt để xóa…
-├─ layout/                        Khung màn hình T1–T5, thanh tab, thanh điều hướng dọc
+├─ layout/                        Khung màn hình T1–T5, thanh điều hướng dọc
 ├─ features/                      Mỗi khu vực chức năng một thư mục
+│  ├─ agent/                      Ô nhắn ở mọi màn, hiểu câu tiếng Việt và thực hiện lệnh
 │  ├─ auth/                       S01–S05
 │  ├─ home/                       S06 Trang chủ, S26 Thông báo
 │  ├─ chat/                       S07, S08 và kịch bản trả lời của MIRA
@@ -126,7 +130,7 @@ Ghi chú bàn giao cho người làm tiếp: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Bảng điều khiển demo
 
-Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl+Shift+D. Dùng để nhảy tới điểm bắt đầu của luồng F1–F9 và hai luồng thêm N1, N2, cho MIRA nhắn trước ngay, đổi Sáng/Tối, bật trạng thái đang tải/lỗi, mô phỏng mất kết nối, gửi email thất bại, trùng giờ, tự động hóa lỗi, việc nền lỗi, và đặt lại toàn bộ dữ liệu.
+Mở từ màn Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl+Shift+D. Dùng để nhảy tới điểm bắt đầu của luồng F1–F9 và hai luồng thêm N1, N2, cho MIRA nhắn trước ngay, đổi Sáng/Tối, bật trạng thái đang tải/lỗi, mô phỏng mất kết nối, gửi email thất bại, trùng giờ, tự động hóa lỗi, việc nền lỗi, và đặt lại toàn bộ dữ liệu.
 
 ## Chỗ nhóm cần chốt trong tài liệu
 
@@ -138,6 +142,7 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 
 ## Có thêm so với tài liệu
 
+- **Điều khiển bằng lời ở mọi màn:** tài liệu có thanh 5 tab, ở đây thanh đáy còn 3 (Trò chuyện, Việc, Lịch), phần còn lại nằm trong ngăn kéo và mở được bằng lời. Việc dễ đảo ngược (đánh dấu xong, đổi giao diện) MIRA làm ngay và cho Hoàn tác; xóa, dời, đặt lịch vẫn qua thẻ xác nhận; gửi email luôn phải bấm Gửi ở bước cuối.
 - **MIRA đang làm** (Tôi → MIRA đang làm, luồng N2): giao việc nhiều bước, xem tiến độ, dừng hoặc làm lại. Mọi thẻ đang chờ quyết định từ Trò chuyện và Tự động hóa được gom về đây. MIRA vẫn không tự lưu hay gửi gì khi chưa được xác nhận.
 - **MIRA chủ động nhắn trước** (luồng N1): nhắn khi hạn của việc quan trọng sát lịch hẹn, khi việc quan trọng của ngày mai có thể chuẩn bị trước, hoặc khi có việc quá hạn. Mỗi tin ghi rõ lý do. Mức nhắn và giờ yên lặng nằm trong Cài đặt; nhiều nhất một tin mỗi giờ, và khi đang “chậm lại” chỉ nhắn chuyện gấp.
 
@@ -149,6 +154,7 @@ Mở từ tab Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctrl
 
 - Lịch chạy tự động chỉ hoạt động khi app đang mở; mở app trong vòng 2 giờ sau giờ hẹn thì chạy bù. Không có thông báo đẩy của hệ điều hành.
 - Việc nền và tin chủ động cũng chỉ chạy khi app đang mở. Có ba việc giao được, các bước và kết quả là kịch bản có dùng ghi chú và ký ức đang lưu.
+- MIRA hiểu lệnh bằng quy tắc, không phải mô hình ngôn ngữ: câu nói quá khác các mẫu thì MIRA đưa ví dụ để bạn nhắn lại.
 - Google, Gmail và OTP đều là mô phỏng, không có email hay sự kiện nào được gửi ra ngoài.
 - Nút mic trong ô chat chỉ mô phỏng: giữ rồi thả thì điền sẵn một câu mẫu.
 - Live dùng Web Speech API của trình duyệt: nhận giọng nói tiếng Việt hoạt động trên Chrome và Edge (cần mạng), đọc to dùng giọng có sẵn trên máy. Trình duyệt không hỗ trợ thì Live hiện câu gợi ý để chạm và ô gõ. Câu trả lời vẫn theo kịch bản, camera chỉ hiện hình xem trước, MIRA chưa nhìn được hình.

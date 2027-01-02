@@ -6,9 +6,12 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 
 | Quyết định giao diện | Nguyên tắc | Ở đâu trong code |
 | --- | --- | --- |
-| Viên nén trượt tới tab đang chọn trên thanh điều hướng | **Feedback**: người dùng thấy ngay mình vừa bấm vào đâu. **Mapping**: vị trí viên nén khớp đúng vị trí tab | `src/layout/TabBar.tsx`, `.tab-pill` trong `src/index.css` |
-| Chỉ icon của tab đang chọn được tô tím, các icon khác màu xám | **Signifier**: màu cho biết đang ở màn nào | `src/layout/TabBar.tsx` |
-| Thanh tab chỉ có icon nhưng vẫn giữ tên trong `aria-label` và tooltip | **Discoverability**: chức năng vẫn tìm ra được, kể cả với trình đọc màn hình | `src/layout/TabBar.tsx` |
+| Ô nhắn có ở mọi màn, câu gợi ý trong ô đổi theo màn đang xem | **Signifier**: người dùng biết có thể nói gì ở đây | `src/features/agent/AgentDock.tsx` |
+| Nhắn xong, MIRA trả lời ngay trên ô nhắn và dữ liệu phía sau đổi theo | **Feedback** tức thì, không mất chỗ đang xem | `src/features/agent/AgentDock.tsx` |
+| Thanh đáy chỉ có ba icon hay dùng, mục đang mở được tô đặc; thứ ít dùng nằm trong ngăn kéo | **Discoverability**, và ít lựa chọn hơn thì chọn nhanh hơn (định luật Hick) | `src/layout/nav.ts`, `src/layout/Sidebar.tsx` |
+| Dòng trạng thái cạnh quả cầu: “Đang nghĩ…”, “2 mục chờ bạn” | **Feedback**: luôn biết MIRA đang làm gì và đang cần gì ở mình | `Presence` trong `src/features/home/HomePage.tsx` |
+| Lịch trên điện thoại là dải bảy ngày và danh sách theo giờ, không nhồi lưới bảy cột; ngày đang chọn được tô đặc như thanh đáy | **Recognition over recall**: đọc được đủ tên và giờ mà không phải mở từng ô | `src/features/space/CalendarPage.tsx` |
+| Việc đảo ngược được thì làm ngay, việc xóa, dời, đặt lịch phải xác nhận, gửi email có bước xem lại riêng | **Constraints** theo mức rủi ro | `src/features/agent/intents.ts` |
 | Nhóm “Đã xong” thu gọn sẵn, mũi tên xoay khi mở/đóng | **Signifier** (mũi tên báo bấm được) và **Feedback** (mũi tên đổi hướng) | `GroupHeading` trong `src/components/SourceTag.tsx` |
 | Ô vuông bên trái mỗi việc, cả hàng bấm được để sửa, nút “…” cho thao tác khác | **Affordance**: hình dạng gợi cách dùng | `src/features/space/TasksPage.tsx` |
 | Mỗi thẻ chỉ có một nút chính tô tím đặc, nút phụ nền xám nhạt | **Constraints**: giảm bấm nhầm, hành động mong muốn nổi bật nhất | `src/components/ui/Button.tsx` |
@@ -26,8 +29,8 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Mọi thanh tiến độ cùng kiểu và cùng thang màu theo mức hoàn thành | **Similarity** và **Continuity** |
 | Bỏ nhãn “Đã ghi nhớ” lặp ở từng thẻ vì tiêu đề nhóm đã nói trạng thái | **Proximity**, bớt thông tin thừa |
 | Tên việc đậm, dòng phụ nhỏ màu xám, màu chỉ nằm ở chữ trạng thái | **Figure–ground**: mắt đọc tên việc trước |
-| Thanh tab nổi trên nội dung, nền trong suốt với lớp chuyển màu tối dần ở đáy | **Figure–ground**: thanh luôn nổi rõ mà không che mất cảm giác nội dung còn tiếp |
-| Chỉ giữ viền mảnh ở ô nhập, mép thẻ và đường chia hàng; nút, chip, thanh tab không viền | **Common region** ở nơi cần tách vùng, bớt đường kẻ ở nơi khoảng trắng đã đủ |
+| Ô nhắn nổi trên nội dung, phía sau là lớp chuyển màu về màu nền | **Figure–ground**: ô nhắn luôn nổi rõ mà không che mất cảm giác nội dung còn tiếp |
+| Chỉ giữ viền mảnh ở ô nhập, mép thẻ và đường chia hàng; nút không viền | **Common region** ở nơi cần tách vùng, bớt đường kẻ ở nơi khoảng trắng đã đủ |
 | Bỏ các dòng mô tả nhỏ dưới tiêu đề màn | Giảm tải nhận thức: chỉ giữ tiêu đề và dữ liệu thật |
 | Tím dùng nhất quán cho nút chính, mục đang chọn và link | **Similarity** và **Continuity** |
 
