@@ -1,6 +1,6 @@
 # Nguyên tắc thiết kế
 
-Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. Mỗi quyết định được đối chiếu với nguyên tắc tương tác của Don Norman (*The Design of Everyday Things*), các quy luật Gestalt, 10 nguyên tắc của Nielsen, định luật Fitts và Hick, và tâm lý học màu sắc.
+Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. Mỗi quyết định được đối chiếu với nguyên tắc tương tác của Don Norman (*The Design of Everyday Things*), các quy luật Gestalt, 10 nguyên tắc của Nielsen, định luật Fitts và Hick, 18 nguyên tắc tương tác người và AI của Microsoft, và tâm lý học màu sắc.
 
 ## Don Norman
 
@@ -53,9 +53,37 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Live theo kiểu Gemini Live: một dải sáng tím dâng từ đáy, một chữ trạng thái, phụ đề tắt được và ba nút tròn lớn ở đáy, nút kết thúc màu đỏ | **Tối giản** (Nielsen 8) và **Fitts**: nút lớn trong tầm ngón cái |
 | Trạng thái Live thể hiện bằng chuyển động của dải sáng (dâng theo giọng, chảy nhanh hơn khi nghĩ, xám lại khi tắt micro) kèm một chữ | **Feedback** của Norman, không dựa vào màu một mình |
 
+## Tương tác giữa người và AI
+
+Các nguyên tắc ở trên viết cho giao diện nói chung. AI có thêm vấn đề riêng: máy có thể hiểu sai, đoán sai và tự ý làm. Phần này đối chiếu MIRA với *Guidelines for Human-AI Interaction* (Amershi và cộng sự, CHI 2019), gồm 18 nguyên tắc (G1–G18) chia theo thời điểm tương tác.
+
+| Lúc nào | Nguyên tắc | MIRA làm thế nào |
+| --- | --- | --- |
+| **Ban đầu** | G1: nói rõ hệ thống làm được gì | Câu gợi ý trong ô nhắn đổi theo màn; nhắn “giúp được gì” thì MIRA đưa các câu mẫu |
+| | G2: nói rõ hệ thống làm tốt tới đâu | Câu mơ hồ như “tí nhắc mình” thì MIRA nói giờ này là mình đoán |
+| **Khi đang dùng** | G3: chọn đúng lúc theo ngữ cảnh | Nhiều nhất một tin chủ động mỗi giờ, có giờ yên lặng, khi đang “chậm lại” chỉ nhắn chuyện gấp |
+| | G4: đưa thông tin hợp ngữ cảnh | Trang việc, lịch, ghi chú hiện nhận xét của MIRA và các mục liên quan |
+| | G5: hợp chuẩn mực xã hội | Xưng “mình”, gọi “bạn”; chọn được giọng vui vẻ, nhẹ nhàng hay thẳng thắn |
+| **Khi AI sai** | G7: gọi ra dễ dàng | Ô nhắn có ở mọi màn |
+| | G8: bỏ qua dễ dàng | Nhắn “thôi” hoặc bấm bỏ qua, MIRA không hỏi lại |
+| | G9: sửa dễ dàng | Sửa bằng lời ngay trên thẻ: “đổi sang 21h”, “buổi tối thôi”, “10 phút nữa thôi” |
+| | G10: chưa chắc thì thu hẹp lại | Việc rủi ro dừng ở thẻ đề xuất; gửi email luôn cần người dùng bấm Gửi |
+| | G11: giải thích vì sao | Tin chủ động ghi lý do; kế hoạch liệt kê MIRA đã xem những gì |
+| **Về lâu dài** | G12: nhớ chuyện vừa nói | “Dời nó sang mai” hiểu theo mục vừa nhắc tới |
+| | G14: thay đổi một cách thận trọng | Ký ức mới phải được đồng ý rồi mới lưu |
+| | G16: cho thấy hệ quả của hành động | Thẻ xem trước nêu rõ cái gì sẽ đổi; làm xong có Hoàn tác và Nhật ký |
+| | G17: có chỗ điều khiển chung | Kết nối & quyền, mức nhắn chủ động, tắt từng tự động hóa, xóa từng ký ức |
+
+**Chưa đạt trong bản demo:**
+
+- G6 (tránh định kiến): chưa kiểm tra câu trả lời của Gemini một cách có hệ thống.
+- G13 (học từ hành vi): MIRA chỉ nhớ điều người dùng đồng ý, chưa tự rút ra thói quen.
+- G15 (góp ý chi tiết): có đánh giá từng tin nhắn nhưng chưa dùng để cải thiện câu trả lời.
+- G18 (báo khi hệ thống thay đổi): chưa có thông báo khi MIRA có khả năng mới.
+
 ## Màu và khả năng tiếp cận
 
-- Tím `#5337D9` là màu chính, gợi cảm giác thông minh và điềm tĩnh. Nền trung tính để nội dung nổi lên (cách Claude Duet dùng màu).
+- Tím `#5337D9` là màu chính, gợi cảm giác thông minh và điềm tĩnh. Nền trung tính để nội dung nổi lên.
 - Xanh dương là đang tiến triển, cam là cần chú ý, xanh lá là xong, đỏ là lỗi hoặc xóa. Bảng đầy đủ ở [he-thong-thiet-ke.md](he-thong-thiet-ke.md).
 - Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn có chữ đi kèm (WCAG 1.4.1).
 - Cặp chữ và nền chính đạt tương phản tối thiểu 4,5:1 (WCAG AA).
