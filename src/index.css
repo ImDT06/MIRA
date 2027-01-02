@@ -542,52 +542,6 @@
 .live-halo {
   background: radial-gradient(circle, rgb(124 99 255 / 0.22) 0%, rgb(110 168 255 / 0.1) 45%, transparent 70%);
 }
-.live-cloud {
-  background: radial-gradient(circle at 50% 45%, #b9acff 0%, #8d7bff 45%, #6f5cf0 100%);
-  /* Mép mờ dần nên trông như đám mây phát sáng, không phải một hình tròn phẳng. */
-  mask-image: radial-gradient(circle, #000 58%, rgb(0 0 0 / 0.6) 66%, transparent 71%);
-  --drift: 14s;
-}
-:root[data-theme="dark"] .live-cloud {
-  background: radial-gradient(circle at 50% 45%, #8f7dff 0%, #5e48e6 50%, #3b2aa8 100%);
-}
-.live-cloud-fast {
-  --drift: 3.5s;
-}
-.live-blob {
-  position: absolute;
-  width: 75%;
-  height: 75%;
-  border-radius: 9999px;
-  filter: blur(28px);
-  opacity: 0.85;
-  animation: blob-drift var(--drift) ease-in-out infinite;
-}
-.live-blob-a {
-  left: -10%;
-  top: -5%;
-  background: #6ea8ff;
-}
-.live-blob-b {
-  right: -15%;
-  bottom: -10%;
-  background: #5fd6c6;
-  opacity: 0.6;
-  animation-delay: calc(var(--drift) / -3);
-  animation-direction: reverse;
-}
-.live-blob-c {
-  left: 20%;
-  bottom: -25%;
-  background: #f0b8ff;
-  opacity: 0.55;
-  animation-delay: calc(var(--drift) / -1.5);
-}
-@keyframes blob-drift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(18%, 12%) scale(1.1); }
-  66% { transform: translate(-10%, 20%) scale(0.92); }
-}
 @keyframes orb-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
@@ -600,5 +554,5 @@
   to { opacity: 0; transform: scale(0.98); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-orb, .live-blob, .live-screen, .live-leave, .live-pop { animation: none; }
+  .live-orb, .live-screen, .live-leave, .live-pop { animation: none; }
 }
