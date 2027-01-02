@@ -13,7 +13,7 @@ Toàn bộ token nằm trong `src/index.css`. Mỗi token giữ nguyên vai trò
 | `--bg-surface` | `#FFFFFF` | `#17171A` | Thẻ, thanh tab |
 | `--text-primary` | `#131316` | `#F1F1F4` | Chữ chính |
 | `--text-secondary` | `#55555F` | `#A9A9B3` | Chữ phụ |
-| `--border-default` | trong suốt | trong suốt | Không dùng viền: thẻ, hàng, ô nhập tách nhau bằng nền và khoảng trắng |
+| `--border-default` | đen 8% | trắng 9% | Viền mảnh trung tính cho ô nhập, thẻ và đường chia hàng; không dùng cho nút, chip, thanh tab |
 | `--grid-line` | `#E2E2E7` | `#2D2D33` | Đường lưới trong Lịch tuần |
 | `--success` | `#137A45` | `#5FD38C` | Đã xong, thành công |
 | `--warning` | `#A84D0C` | `#F4A45C` | Cần chú ý, quan trọng, đang chờ xác nhận |
@@ -22,23 +22,30 @@ Toàn bộ token nằm trong `src/index.css`. Mỗi token giữ nguyên vai trò
 
 ## Chữ
 
-Be Vietnam Pro, bốn độ đậm 400, 500, 600, 700.
+Be Vietnam Pro, bốn độ đậm 400, 500, 600, 700. Giữ font này vì nó được thiết kế riêng cho tiếng Việt: dấu chồng hai tầng (ễ, ặ, ỗ) không đè lên dòng trên, chữ có độ mở rộng nên dễ đọc ở cỡ nhỏ.
 
 | Tiện ích | Cỡ / dòng | Dùng cho |
 | --- | --- | --- |
-| `t-display` | 28 / 36 | Tiêu đề lớn |
-| `t-h1` | 24 / 32 | Tiêu đề màn tab |
-| `t-h2` | 18 / 26 | Tiêu đề mục |
-| `t-title` | 16 / 22 | Tên việc, tên thẻ |
-| `t-body` | 15 / 22 | Nội dung |
-| `t-small` | 14 / 20 | Dòng phụ |
-| `t-caption` | 12 / 16 | Chú thích |
-| `t-overline` | 11 / 16, in hoa | Nhãn nhóm nhỏ |
+| `t-display` | 30 / 38, giãn chữ -2% | Lời chào ở màn đăng nhập |
+| `t-h1` | 26 / 34, giãn chữ -1,5% | Tiêu đề màn tab |
+| `t-h2` | 19 / 27, đậm 600 | Tiêu đề mục |
+| `t-title` | 17 / 24 | Tên việc, tên thẻ |
+| `t-body` | 16 / 24 | Nội dung, ô nhập |
+| `t-small` | 14 / 21 | Dòng phụ |
+| `t-caption` | 13 / 18 | Chú thích |
+| `t-overline` | 13 / 18, đậm 600, viết thường | Nhãn nhóm nhỏ |
+
+Lý do đổi thang chữ (tháng 1/2027):
+
+- Thân chữ 16 px thay vì 15 px: cỡ tối thiểu dễ đọc trên điện thoại, và iOS không tự phóng to trang khi chạm vào ô nhập dưới 16 px.
+- Khoảng dòng 1,5 cho thân chữ: tiếng Việt có dấu trên và dưới, dòng chật làm dấu dính vào dòng kề.
+- Tiêu đề lớn hơn và siết chữ nhẹ, độ đậm vừa phải: tạo phân cấp rõ (Gestalt: tương phản kích thước) mà không nặng nề.
+- Bỏ chữ in hoa ở nhãn nhỏ: chữ in hoa có dấu mất hình dạng từ nên đọc chậm hơn.
 
 ## Hình khối
 
 - Bo góc: thẻ 18 px, sheet 24 px, nút, chip và ô nhập bo tròn hoàn toàn.
-- Không viền: thẻ là khối nền mềm, nút phụ, chip và ô nhập là nền xám nhạt. Viền chỉ giữ ở nơi có nghĩa: ô đánh dấu, vòng focus, ngày hôm nay trong Lịch, sự kiện do bạn tạo.
+- Viền tiết chế: nút, chip và thanh tab không viền. Viền mảnh trung tính giữ ở ô nhập (cho biết chỗ gõ được), mép thẻ (tách khỏi nền, nhất là chế độ tối), đường chia hàng trong danh sách, ô mã xác thực và sự kiện do bạn tạo trong Lịch.
 - Vùng chạm tối thiểu 44 × 44 px.
 - Thanh tab: cao 64 px, nổi cách đáy 10 px, không viền, viên nén trượt trong 380 ms. Nội dung cuộn bên dưới thanh; một lớp chuyển màu mờ dần về màu nền ở đáy màn hình giữ thanh dễ đọc.
 

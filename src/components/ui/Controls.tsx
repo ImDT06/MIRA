@@ -44,7 +44,7 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
         placeholder={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="t-body h-12 w-full rounded-full border border-transparent bg-bg-surface pl-11 pr-4 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-text-secondary focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        className="t-body h-12 w-full rounded-full border border-border-default bg-bg-surface pl-11 pr-4 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-text-secondary focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
       />
     </div>
   )
