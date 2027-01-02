@@ -24,3 +24,13 @@ export function removeTask(task: Task) {
     }),
   )
 }
+
+export function moveTask(task: Task, due: string) {
+  const set = (value: string) =>
+    updateData((data) => {
+      const target = data.tasks.find((item) => item.id === task.id)
+      if (target) target.due = value
+    })
+  set(due)
+  toast(`Đã dời “${task.title}” sang mai`, () => set(task.due))
+}

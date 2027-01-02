@@ -1,6 +1,6 @@
 import { Check, Flame, Pencil, Repeat, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, Tag, type TagTone } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
@@ -16,9 +16,9 @@ import { SpaceScreen } from './SpaceScreen'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 
 const GOAL_STATUSES: Goal['status'][] = ['Chưa bắt đầu', 'Đang thực hiện', 'Hoàn thành', 'Tạm dừng']
-const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'info', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
+export const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'info', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
 
-function GoalSheet({ goal, onClose, onDelete }: { goal: Goal | null; onClose: () => void; onDelete: () => void }) {
+export function GoalSheet({ goal, onClose, onDelete }: { goal: Goal | null; onClose: () => void; onDelete: () => void }) {
   const [title, setTitle] = useState(goal?.title ?? '')
   const [progress, setProgress] = useState(goal?.progress ?? 0)
   const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'Chưa bắt đầu')
@@ -141,21 +141,21 @@ function HabitRow({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => voi
   )
 }
 
-function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
+function GoalCard({ goal }: { goal: Goal }) {
   return (
-    <button type="button" onClick={onOpen} className="w-full rounded-card border border-border-default bg-bg-surface p-4 text-left shadow-card">
+    <Link to={`/space/goals/${goal.id}`} className="block w-full rounded-card border border-border-default bg-bg-surface p-4 text-left shadow-card">
       <span className="flex items-start justify-between gap-2">
         <span className="t-title min-w-0">{goal.title}</span>
         <Tag tone={STATUS_TONE[goal.status]}>{goal.status}</Tag>
       </span>
       <ProgressBar value={goal.progress} paused={goal.status === 'Tạm dừng'} label={`Tiến độ ${goal.title}`} showValue className="mt-3" />
-    </button>
+    </Link>
   )
 }
 
 type Deleting = { kind: 'goals'; item: Goal } | { kind: 'habits'; item: Habit }
 
-const remove = ({ kind, item }: Deleting) => {
+export const removeGoalItem = ({ kind, item }: Deleting) => {
   updateData((data: UserData) => {
     if (kind === 'goals') data.goals = data.goals.filter(({ id }) => id !== item.id)
     else data.habits = data.habits.filter(({ id }) => id !== item.id)
@@ -172,7 +172,7 @@ const remove = ({ kind, item }: Deleting) => {
 export function GoalsPage() {
   const goals = useData((data) => data.goals)
   const habits = useData((data) => data.habits)
-  const [goalSheet, setGoalSheet] = useState<Goal | 'new' | null>(null)
+  const [goalSheet, setGoalSheet] = useState(false)
   const [habitSheet, setHabitSheet] = useState<Habit | 'new' | null>(null)
   const [choosing, setChoosing] = useState(false)
   const [deleting, setDeleting] = useState<Deleting | null>(null)
@@ -218,7 +218,7 @@ export function GoalsPage() {
               <ul className="mt-2 flex flex-col gap-3">
                 {goals.map((goal) => (
                   <li key={goal.id}>
-                    <GoalCard goal={goal} onOpen={() => setGoalSheet(goal)} />
+                    <GoalCard goal={goal} />
                   </li>
                 ))}
               </ul>
@@ -244,7 +244,7 @@ export function GoalsPage() {
               variant="secondary"
               onClick={() => {
                 setChoosing(false)
-                setGoalSheet('new')
+                setGoalSheet(true)
               }}
             >
               <Target size={20} />
@@ -253,9 +253,7 @@ export function GoalsPage() {
           </div>
         </Dialog>
       )}
-      {goalSheet && !deleting && (
-        <GoalSheet goal={goalSheet === 'new' ? null : goalSheet} onClose={() => setGoalSheet(null)} onDelete={() => goalSheet !== 'new' && setDeleting({ kind: 'goals', item: goalSheet })} />
-      )}
+      {goalSheet && <GoalSheet goal={null} onClose={() => setGoalSheet(false)} onDelete={() => undefined} />}
       {habitSheet && <HabitSheet habit={habitSheet === 'new' ? null : habitSheet} onClose={() => setHabitSheet(null)} />}
       {deleting && (
         <ConfirmDelete
@@ -263,9 +261,8 @@ export function GoalsPage() {
           confirmLabel="Xóa"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove(deleting)
+            removeGoalItem(deleting)
             setDeleting(null)
-            setGoalSheet(null)
           }}
         >
           “{deleting.item.title}” và tiến độ đã ghi sẽ bị xóa.

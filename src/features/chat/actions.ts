@@ -6,6 +6,7 @@ import { useSim } from '../../store/useSim'
 import { useToast, toast } from '../../store/useToast'
 import type { Activity, Card, RescheduleItem, Slot, UserData } from '../../store/types'
 import type { ActionSummary } from '../permissions/ActionConfirm'
+import { addLink } from '../links/links'
 import { findConversation } from './engine'
 
 export interface MessageRef {
@@ -65,6 +66,16 @@ export const undoEntry = (id: string) =>
       const index = list.findIndex((item) => item.id === undo.id)
       if (index >= 0) list.splice(index, 1)
     }
+    if (undo.kind === 'reminder') {
+      data.reminders = data.reminders.filter((item) => item.id !== undo.id)
+      if (undo.from) data.reminders.push(undo.from)
+    }
+    if (undo.kind === 'plan') {
+      data.tasks = data.tasks.filter((task) => !undo.tasks.includes(task.id))
+      data.events = data.events.filter((event) => !undo.events.includes(event.id))
+      const task = undo.steps && data.tasks.find((item) => item.id === undo.steps?.taskId)
+      if (task) task.steps = undo.steps?.from
+    }
     if (undo.kind === 'patch') {
       const item = (data[undo.collection] as Array<{ id: string }>).find(({ id: itemId }) => itemId === undo.id)
       if (item) Object.assign(item, undo.from)
@@ -73,7 +84,7 @@ export const undoEntry = (id: string) =>
     if (!origin) return
     if ('messageId' in origin) {
       const card = findConversation(data, origin.conversationId)?.messages.find((item) => item.id === origin.messageId)?.card
-      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note' || card?.kind === 'task' || card?.kind === 'confirm') card.state = 'draft'
+      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note' || card?.kind === 'task' || card?.kind === 'confirm' || card?.kind === 'plan') card.state = 'draft'
     } else {
       const run = data.workflows.find((item) => item.id === origin.workflowId)?.runs.find((item) => item.id === origin.runId)
       if (run?.proposal) run.proposal.state = 'pending'
@@ -168,6 +179,7 @@ export function executeNote(ref: MessageRef) {
   patchCard(ref, 'note', (card, data) => {
     data.notes.unshift({ id: noteId, title: card.title, body: card.body, createdAt: addDays(0), source: 'mira' })
     card.noteId = noteId
+    if (card.about) addLink(data, card.about, `note:${noteId}`)
     card.state = 'done'
     entryId = logActivity(data, { text: `Tạo ghi chú “${card.title}”`, permission: 'Trong MIRA', undo: { kind: 'note', noteId }, origin: ref })
   })
@@ -180,13 +192,22 @@ export function executeTask(ref: MessageRef) {
   patchCard(ref, 'task', (card, data) => {
     data.tasks.unshift({ id: taskId, title: card.title, due: card.due, time: card.time, priority: card.priority, status: 'Cần làm', source: 'mira' })
     card.taskId = taskId
+    // Việc có giờ hẹn thì tới giờ MIRA nhắc luôn.
+    if (card.due && card.time) data.reminders.push({ id: uid(), title: card.title, at: new Date(`${card.due}T${card.time}`).toISOString(), setAt: new Date().toISOString(), state: 'waiting', taskId })
     card.state = 'done'
     entryId = logActivity(data, { text: `Tạo việc “${card.title}”`, permission: 'Trong MIRA', undo: { kind: 'newTask', taskId }, origin: ref })
   })
   toast('Đã thêm 1 việc', () => undoEntry(entryId))
 }
 
-export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note' | 'task' | 'confirm') =>
+// Gỡ thẻ khỏi tin nhắn khi người dùng đã chuyển sang cách làm khác.
+export const dropCard = (ref: MessageRef) =>
+  updateData((data) => {
+    const message = findConversation(data, ref.conversationId)?.messages.find((item) => item.id === ref.messageId)
+    if (message) message.card = undefined
+  })
+
+export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note' | 'task' | 'confirm' | 'plan') =>
   patchCard(ref, kind, (card) => {
     card.state = 'rejected'
   })

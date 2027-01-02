@@ -1,5 +1,6 @@
 import { ListChecks, Pencil, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { GroupHeading, MetaLine, taskStatusParts } from '../../components/SourceTag'
 import { Button } from '../../components/ui/Button'
 import { Card, Checkbox, EmptyState } from '../../components/ui/Controls'
@@ -42,7 +43,7 @@ const groupOf = (task: Task): Group => {
 
 type Draft = Omit<Task, 'id'> & { id?: string }
 
-function TaskSheet({ draft, onClose, onDelete }: { draft: Draft; onClose: () => void; onDelete: () => void }) {
+export function TaskSheet({ draft, onClose, onDelete }: { draft: Draft; onClose: () => void; onDelete: () => void }) {
   const [form, setForm] = useState(draft)
   const [error, setError] = useState('')
 
@@ -119,12 +120,12 @@ function TaskRow({ task, inToday, onEdit, onDelete }: { task: Task; inToday?: bo
             onChange={(checked) => (checked && !finished ? complete() : setTaskDone(task, checked))}
           />
           <div className="flex min-w-0 flex-1 items-center">
-            <button type="button" onClick={onEdit} className="min-w-0 flex-1 basis-32 rounded-tag py-1 text-left">
+            <Link to={`/space/tasks/${task.id}`} className="min-w-0 flex-1 basis-32 rounded-tag py-1 text-left">
               <span className={cn('t-title block transition-colors duration-300', struck && 'text-text-secondary')}>
                 <span className={cn('strike', struck && 'strike-on', finished && 'strike-now')}>{task.title}</span>
               </span>
-              <MetaLine parts={[...(finished ? [] : taskStatusParts(task)), { text: dueText(task, inToday) }]} />
-            </button>
+              <MetaLine parts={[...(finished ? [] : taskStatusParts(task)), { text: dueText(task, inToday) }, Boolean(!finished && task.steps?.length) && { text: `${task.steps?.filter((step) => step.done).length}/${task.steps?.length} bước` }]} />
+            </Link>
           </div>
           <RowMenu
             label={`Thao tác cho: ${task.title}`}
