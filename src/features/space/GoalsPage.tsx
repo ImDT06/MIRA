@@ -122,7 +122,7 @@ function HabitRow({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => voi
             aria-pressed={done}
             aria-label={`${habit.title}: hôm nay`}
             onClick={toggle}
-            className={cn('t-small press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold', done ? 'border-transparent bg-success-soft text-success' : 'border-text-primary bg-bg-surface hover:bg-accent-soft')}
+            className={cn('t-small press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold', done ? 'border-transparent bg-success-soft text-success' : 'border-transparent bg-bg-muted hover:bg-accent-soft')}
           >
             {done && <Check size={16} strokeWidth={3} aria-hidden="true" />}
             Hôm nay

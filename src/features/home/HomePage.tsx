@@ -1,5 +1,5 @@
 import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, MessageCircle, Moon, Sun } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Sparkle } from '../../components/Logo'
 import { GroupHeading, MetaLine } from '../../components/SourceTag'
@@ -8,7 +8,7 @@ import { Card, Checkbox, Chip, EmptyState } from '../../components/ui/Controls'
 import { Dialog } from '../../components/ui/Dialog'
 import { linkClass, Screen } from '../../layout/Screen'
 import { useMinutes } from '../../lib/hooks'
-import { addDays, fromMinutes, longDate, toMinutes } from '../../lib/utils'
+import { addDays, cn, fromMinutes, longDate, toMinutes } from '../../lib/utils'
 import { isOpenTask, isSlow, occursOn, useEvents } from '../../store/selectors'
 import { getData, updateData, useAccount, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
@@ -17,7 +17,7 @@ import { summarize } from '../automation/run'
 import { startCareChat, startChat } from '../chat/engine'
 import { HoldMic } from '../chat/HoldMic'
 import { useWorkSummary } from '../jobs/summary'
-import { setTaskDone } from '../space/taskActions'
+import { collapseClass, useCompleteTask } from '../space/useCompleteTask'
 
 const MAX_ITEMS = 4
 
@@ -205,15 +205,34 @@ function BriefCard({ workflow, today }: { workflow: Workflow; today: ReturnType<
   )
 }
 
+function TaskItemCard({ item }: { item: Extract<Item, { kind: 'task' }> }) {
+  const { phase, complete } = useCompleteTask(item.task)
+  return (
+    <li className={collapseClass(phase)}>
+      <div className="min-h-0 overflow-hidden">
+        <ItemBody item={item} checkbox={<Checkbox hideLabel label={`Đánh dấu xong: ${item.task.title}`} checked={phase !== 'idle'} onChange={complete} />} struck={phase !== 'idle'} />
+      </div>
+    </li>
+  )
+}
+
 function ItemCard({ item }: { item: Item }) {
+  if (item.kind === 'task') return <TaskItemCard item={item} />
+  return (
+    <li>
+      <ItemBody item={item} />
+    </li>
+  )
+}
+
+function ItemBody({ item, checkbox, struck }: { item: Item; checkbox?: ReactNode; struck?: boolean }) {
   const isTask = item.kind === 'task'
   const title = isTask ? item.task.title : item.event.title
   const mira = isTask ? item.task.source === 'mira' : item.event.source === 'mira'
   return (
-    <li>
-      <Card className="flex min-h-16 items-center gap-3 py-2 pl-3 pr-4">
-        {isTask ? (
-          <Checkbox hideLabel label={`Đánh dấu xong: ${title}`} checked={false} onChange={() => setTaskDone(item.task, true)} />
+      <Card className="mb-3 flex min-h-16 items-center gap-3 py-2 pl-3 pr-4">
+        {checkbox ? (
+          checkbox
         ) : (
           <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-ctl bg-navy-soft text-text-primary" aria-hidden="true">
             <CalendarDays size={20} />
@@ -221,7 +240,9 @@ function ItemCard({ item }: { item: Item }) {
         )}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
           <Link to={isTask ? '/space/tasks' : `/space/calendar?event=${item.event.id}`} className="min-w-0 flex-1 basis-32 rounded-tag py-1">
-            <span className="t-title block">{title}</span>
+            <span className={cn('t-title block transition-colors duration-300', struck && 'text-text-secondary')}>
+              <span className={cn('strike', struck && 'strike-on')}>{title}</span>
+            </span>
             <MetaLine
               parts={[
                 isImportant(item) && { text: 'Quan trọng', tone: 'warning' },
@@ -232,7 +253,6 @@ function ItemCard({ item }: { item: Item }) {
           </Link>
         </div>
       </Card>
-    </li>
   )
 }
 
@@ -324,7 +344,7 @@ export function HomePage() {
           }
         />
         {today.items.length > 0 ? (
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul className="mt-2 flex flex-col">
             {today.items.slice(0, MAX_ITEMS).map((item) => (
               <ItemCard key={item.kind === 'task' ? item.task.id : item.event.id} item={item} />
             ))}

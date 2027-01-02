@@ -14,6 +14,7 @@ import { toast } from '../../store/useToast'
 import type { Priority, Task, TaskStatus } from '../../store/types'
 import { SpaceScreen } from './SpaceScreen'
 import { removeTask, setTaskDone } from './taskActions'
+import { collapseClass, useCompleteTask } from './useCompleteTask'
 
 const STATUSES: TaskStatus[] = ['Cần làm', 'Đang làm', 'Đã xong', 'Đã hủy']
 const PRIORITIES: Record<string, Priority> = { 'Quan trọng': 'Cao', 'Bình thường': 'Vừa', 'Chưa gấp': 'Thấp' }
@@ -103,14 +104,24 @@ const dueText = (task: Task, inToday = false) => [task.due && !inToday ? dueLabe
 
 function TaskRow({ task, inToday, onEdit, onDelete }: { task: Task; inToday?: boolean; onEdit: () => void; onDelete: () => void }) {
   const finished = !isOpenTask(task)
+  const { phase, complete } = useCompleteTask(task)
+  const struck = finished || phase !== 'idle'
   return (
-    <li>
+    <li className={collapseClass(phase)}>
+      <div className="min-h-0 overflow-hidden">
       <SwipeRow onDelete={onDelete}>
         <div className="flex min-h-16 items-center gap-1 py-1 pl-2 pr-1">
-          <Checkbox hideLabel label={`Đánh dấu xong: ${task.title}`} checked={task.status === 'Đã xong'} onChange={(checked) => setTaskDone(task, checked)} />
+          <Checkbox
+            hideLabel
+            label={`Đánh dấu xong: ${task.title}`}
+            checked={task.status === 'Đã xong' || phase !== 'idle'}
+            onChange={(checked) => (checked && !finished ? complete() : setTaskDone(task, checked))}
+          />
           <div className="flex min-w-0 flex-1 items-center">
             <button type="button" onClick={onEdit} className="min-w-0 flex-1 basis-32 rounded-tag py-1 text-left">
-              <span className={cn('t-title block', finished && 'text-text-secondary line-through')}>{task.title}</span>
+              <span className={cn('t-title block transition-colors duration-300', struck && 'text-text-secondary')}>
+                <span className={cn('strike', struck && 'strike-on', finished && 'strike-now')}>{task.title}</span>
+              </span>
               <MetaLine parts={[...(finished ? [] : taskStatusParts(task)), { text: dueText(task, inToday) }]} />
             </button>
           </div>
@@ -123,6 +134,7 @@ function TaskRow({ task, inToday, onEdit, onDelete }: { task: Task; inToday?: bo
           />
         </div>
       </SwipeRow>
+      </div>
     </li>
   )
 }
