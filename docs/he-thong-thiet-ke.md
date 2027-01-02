@@ -6,30 +6,30 @@ Toàn bộ token nằm trong `src/index.css`. Mỗi token giữ nguyên vai trò
 
 | Token | Sáng | Tối | Dùng cho |
 | --- | --- | --- | --- |
-| `--primary` | `#5337D9` | `#B4A7FF` | Nút chính, mục đang chọn, công tắc, nút nổi |
+| `--primary` | `#5337D9` | `#B4A7FF` | Nút chính, mục đang chọn, công tắc |
 | `--accent` | `#5337D9` | `#B4A7FF` | Link, icon tab đang chọn, nhãn “MIRA tạo” |
 | `--accent-soft` | `#EFECFF` | `#25214A` | Nền thẻ đề xuất, banner “Đang chậm lại” |
 | `--bg-default` | `#F6F6F7` | `#0D0D0F` | Nền màn hình |
-| `--bg-surface` | `#FFFFFF` | `#17171A` | Thẻ, thanh tab |
+| `--bg-surface` | `#FFFFFF` | `#17171A` | Thẻ, ô nhắn |
 | `--text-primary` | `#131316` | `#F1F1F4` | Chữ chính |
 | `--text-secondary` | `#55555F` | `#A9A9B3` | Chữ phụ |
-| `--border-default` | đen 8% | trắng 9% | Viền mảnh trung tính cho ô nhập, thẻ và đường chia hàng; không dùng cho nút, chip, thanh tab |
-| `--grid-line` | `#E2E2E7` | `#2D2D33` | Đường lưới trong Lịch tuần |
+| `--border-default` | đen 8% | trắng 9% | Viền mảnh trung tính cho ô nhập, thẻ và đường chia hàng; không dùng cho nút; chip câu gợi ý có viền để tách khỏi nền |
+| `--grid-line` | `#E2E2E7` | `#2D2D33` | Đường lưới trong Lịch tuần (từ 768 px) |
 | `--success` | `#137A45` | `#5FD38C` | Đã xong, thành công |
 | `--warning` | `#A84D0C` | `#F4A45C` | Cần chú ý, quan trọng, đang chờ xác nhận |
 | `--danger` | `#D81139` | `#FF4757` | Lỗi, xóa |
-| `--brief-bg` | `#221A4D` | `#1D1838` | Thẻ Bản tin, khối đậm duy nhất trên Trang chủ |
 
 ## Chữ
 
-Manrope (bản variable), dùng bốn độ đậm 400, 500, 600, 700. Font có đủ bộ chữ tiếng Việt và nét hiện đại, trung tính; khoảng dòng rộng ở bảng dưới giữ cho dấu chồng hai tầng (ễ, ặ, ỗ) không chạm dòng trên.
+Google Sans Flex (bản variable), dùng ba độ đậm: 400 cho nội dung, 500 cho tên việc, nút và trạng thái, 600 cho tiêu đề (font này đậm hơn hẳn từ 600 nên không dùng cho dòng nhỏ). Font có đủ bộ chữ tiếng Việt và nét hiện đại, trung tính; khoảng dòng rộng ở bảng dưới giữ cho dấu chồng hai tầng (ễ, ặ, ỗ) không chạm dòng trên.
 
 | Tiện ích | Điện thoại (cỡ / dòng) | Từ 768 px | Dùng cho |
 | --- | --- | --- | --- |
-| `t-display` | 28 / 34 | 30 / 38 | Lời chào lớn |
-| `t-h1` | 24 / 31 | 26 / 34 | Tiêu đề màn tab |
+| `t-display` | 30 / 38 | 34 / 42 | Lời chào lớn |
+| `t-h1` | 26 / 34 | 28 / 36 | Lời chào Trang chủ, tiêu đề màn |
+| `t-speech` | 20 / 29 | 24 / 34 | Lời MIRA ở Trang chủ và Live |
 | `t-h2` | 18 / 25 | 18 / 25 | Tiêu đề mục |
-| `t-title` | 16 / 22 | 16 / 22 | Tên việc, tên thẻ |
+| `t-title` | 16 / 23 | 16 / 23 | Tên việc, tên thẻ |
 | `t-body` | 15 / 22 | 16 / 24 | Nội dung (ô nhập luôn 16 px) |
 | `t-small` | 13 / 19 | 14 / 21 | Dòng phụ |
 | `t-caption` | 12 / 16 | 12 / 16 | Chú thích |
@@ -77,9 +77,10 @@ Nút nào icon đã đủ rõ thì chỉ dùng icon, tên nằm trong `aria-labe
 ## Hình khối
 
 - Bo góc: thẻ 18 px, sheet 24 px, nút, chip và ô nhập bo tròn hoàn toàn.
-- Viền tiết chế: nút, chip và thanh tab không viền. Viền mảnh trung tính giữ ở ô nhập (cho biết chỗ gõ được), mép thẻ (tách khỏi nền, nhất là chế độ tối), đường chia hàng trong danh sách, ô mã xác thực và sự kiện do bạn tạo trong Lịch.
+- Viền tiết chế: nút và chip lựa chọn không viền. Viền mảnh trung tính giữ ở ô nhập (cho biết chỗ gõ được), mép thẻ (tách khỏi nền, nhất là chế độ tối), đường chia hàng trong danh sách, ô mã xác thực và sự kiện do bạn tạo trong Lịch.
 - Vùng chạm tối thiểu 44 × 44 px.
-- Thanh tab: cao 64 px, nổi cách đáy 10 px, không viền, viên nén trượt trong 380 ms. Nội dung cuộn bên dưới thanh; một lớp chuyển màu mờ dần về màu nền ở đáy màn hình giữ thanh dễ đọc.
+- Ô nhắn: cao 50 px, nổi ở đáy mọi màn. Dưới ô nhắn là thanh đáy 56 px ở Trò chuyện, Việc và Lịch: viên thuốc ba icon không chữ, viên nén xám trượt tới mục đang mở và icon ở đó chuyển từ nét viền sang tô đặc. Nút Live tròn 48 px nằm cạnh ô nhắn, đổi thành nút Gửi khi đã gõ chữ. Phía sau có lớp chuyển màu mờ dần về màu nền. Chip câu gợi ý chỉ hiện ở Trang chủ khi hôm nay chưa nhắn gì.
+- Lời MIRA ở Trang chủ dùng `t-speech` (22/31, từ 768 px là 26/36), câu chính màu đậm, câu phụ màu xám. Trong cuộc trò chuyện chính, MIRA nói bằng chữ thường không khung; chỉ tin của người dùng có bong bóng.
 
 ## Thành phần dùng chung
 
@@ -90,3 +91,12 @@ Nút nào icon đã đủ rõ thì chỉ dùng icon, tên nằm trong `aria-labe
 | `MetaLine`, `GroupHeading` | `src/components/SourceTag.tsx` |
 | `StateCard` (đề xuất / đang chờ / đã thực hiện) | `src/features/chat/Cards.tsx` |
 | `Screen`, `SectionHeading`, `Fab` | `src/layout/Screen.tsx` |
+
+## Chuyển động
+
+- Hai đường cong dùng chung, khai báo ở `src/index.css`: `--ease-glide` cho thứ đi vào (nhanh lúc đầu, dừng êm), `--ease-leave` cho thứ rời đi. Vào 220–340 ms, rời đi 110–220 ms.
+- Ưu tiên `transform`, `translate`, `opacity`. Không chuyển động `height`, `width`, `top` cho khối lớn; ngoại lệ là hàng việc thu lại khi đánh dấu xong.
+- Thứ gì trượt vào thì cũng phải trượt ra. `Dialog` để lại một bản sao chạy hiệu ứng đóng khi màn gỡ nó ngay; phần tử khác dùng `usePresence` ở `src/lib/motion.ts`.
+- Ô nhắn trượt tới chỗ mới khi thanh đáy hiện hay ẩn. Cuộc trò chuyện cuộn theo bằng `createGlide`, dừng ngay khi người dùng chạm vào.
+- Chữ đang hiện dần nằm ở `useStream`, không ghi vào kho chính từng chữ, để các phần khác không phải vẽ lại.
+- Máy bật giảm chuyển động (`prefers-reduced-motion`) thì chỉ còn mờ dần.
