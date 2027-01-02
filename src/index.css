@@ -1,51 +1,48 @@
 @import "tailwindcss";
 
-/* Bảng màu tươi, lấy cảm hứng từ DSA Lab: nền xám trung tính, chữ gần đen, điểm nhấn vàng chanh,
-   tím cho MIRA, xanh lá cho việc đã xong, đỏ cho lỗi và xóa. Mỗi token giữ vai trò ở Sáng và Tối. */
+/* Tím là màu chính của MIRA (nút chính, mục đang chọn, link). Nền trung tính, yên tĩnh.
+   Màu trạng thái chỉ dùng cho nhãn và dấu nhỏ: xanh lá là xong/thành công, cam là cần chú ý,
+   đỏ là lỗi hoặc xóa, xanh dương nhạt cho lịch Google. Mỗi token giữ vai trò ở Sáng và Tối. */
 :root {
   color-scheme: light;
   --bg-default: #f6f6f7;
   --bg-surface: #ffffff;
   --bg-muted: #eeeef1;
-  --primary: #222226;
-  --primary-pressed: #3a3a41;
+  --primary: #5337d9;
+  --primary-pressed: #4329c2;
   --on-primary: #ffffff;
   --navy-700: #45454e;
-  --navy-soft: #dcf0fc;
+  --navy-soft: #e3f0fd;
   --accent: #5337d9;
   --accent-icon: #7b63f0;
   --accent-deco: #d9d2ff;
-  --accent-soft: #eeebff;
+  --accent-soft: #efecff;
   --accent-strong: #2a1a8c;
   --on-accent: #ffffff;
-  --mark: #c9f452;
-  --mark-ink: #1a2600;
-  --mark-line: #86b014;
-  --mark-soft: #ecfbc2;
   --text-primary: #131316;
   --text-secondary: #55555f;
   --border-default: #e2e2e7;
-  --success: #0a6b41;
-  --success-soft: #d2f5df;
-  --success-line: #38b57f;
-  --warning: #a04a12;
-  --warning-soft: #ffe8da;
+  --success: #137a45;
+  --success-soft: #dcf5e5;
+  --success-line: #3dbb6e;
+  --warning: #a84d0c;
+  --warning-soft: #fdecd9;
   --danger: #d81139;
   --danger-soft: #ffe6ea;
   --disabled-bg: #eeeef1;
   --disabled-text: #8b8b95;
   --overlay: rgb(19 19 22 / 0.45);
-  --brief-bg: #222226;
+  --brief-bg: #221a4d;
   --brief-border: transparent;
   --brief-text: #ffffff;
-  --brief-muted: #c8c8d0;
-  --brief-overline: #c9f452;
-  --brief-button: #3a3a41;
+  --brief-muted: #d2ccf2;
+  --brief-overline: #bcb0ff;
+  --brief-button: #342a6e;
   --snack-bg: #222226;
   --snack-text: #ffffff;
   --card-shadow: 0 1px 2px rgb(20 20 28 / 0.04);
   --toggle-off: #d1d1d9;
-  --toggle-on: #1f9d63;
+  --toggle-on: #5337d9;
   --segment-bg: #e7e7eb;
 }
 
@@ -54,9 +51,9 @@
   --bg-default: #0d0d0f;
   --bg-surface: #17171a;
   --bg-muted: #26262b;
-  --primary: #f2f2f5;
-  --primary-pressed: #d4d4dc;
-  --on-primary: #131316;
+  --primary: #b4a7ff;
+  --primary-pressed: #cdc4ff;
+  --on-primary: #140b3d;
   --navy-700: #bdbdc6;
   --navy-soft: #163446;
   --accent: #b4a7ff;
@@ -65,34 +62,30 @@
   --accent-soft: #25214a;
   --accent-strong: #e0dbff;
   --on-accent: #140b3d;
-  --mark: #c9f452;
-  --mark-ink: #1a2600;
-  --mark-line: #c9f452;
-  --mark-soft: #2a3310;
   --text-primary: #f1f1f4;
   --text-secondary: #a9a9b3;
   --border-default: #2d2d33;
-  --success: #6bdca6;
-  --success-soft: #133523;
+  --success: #5fd38c;
+  --success-soft: #143524;
   --success-line: #3fae7c;
-  --warning: #ffa47a;
-  --warning-soft: #3a2317;
+  --warning: #f4a45c;
+  --warning-soft: #3a2614;
   --danger: #ff4757;
   --danger-soft: #2a1c20;
   --disabled-bg: #26262b;
   --disabled-text: #8b8b95;
   --overlay: rgb(0 0 0 / 0.55);
-  --brief-bg: #202024;
-  --brief-border: #2d2d33;
+  --brief-bg: #1d1838;
+  --brief-border: #2f2858;
   --brief-text: #f1f1f4;
-  --brief-muted: #bdbdc6;
-  --brief-overline: #c9f452;
-  --brief-button: #2f2f36;
+  --brief-muted: #c6c0e6;
+  --brief-overline: #b4a7ff;
+  --brief-button: #2f2858;
   --snack-bg: #2f2f36;
   --snack-text: #ffffff;
   --card-shadow: none;
   --toggle-off: #4d4d57;
-  --toggle-on: #3fae7c;
+  --toggle-on: #9d8cff;
   --segment-bg: #26262b;
 }
 
@@ -112,10 +105,6 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-mark: var(--mark);
-  --color-mark-ink: var(--mark-ink);
-  --color-mark-line: var(--mark-line);
-  --color-mark-soft: var(--mark-soft);
   --color-success-line: var(--success-line);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
