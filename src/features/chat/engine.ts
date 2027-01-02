@@ -299,6 +299,21 @@ export const startLiveConversation = () => {
   return conversation.id
 }
 
+export const liveUnderstands = (conversationId: string, text: string) => {
+  const conversation = findConversation(getData(), conversationId)
+  return Boolean(conversation && !buildReply(text, getData(), conversation).unknown)
+}
+
+// Lượt trò chuyện Gemini tự trả lời, không chạy lệnh nào: chỉ ghi lại hai câu.
+export const recordLiveTurn = (conversationId: string, userText: string, miraText: string) =>
+  updateData((data) => {
+    const current = findConversation(data, conversationId)
+    if (!current) return
+    if (userText) current.messages.push({ id: uid(), role: 'user', text: userText, status: 'done' })
+    if (miraText) current.messages.push({ id: uid(), role: 'mira', text: miraText, status: 'done' })
+    current.updatedAt = addDays(0)
+  })
+
 export const addLiveTurn = (conversationId: string, userText: string) => {
   const conversation = findConversation(getData(), conversationId)
   if (!conversation) return null

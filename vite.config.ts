@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Khi dev, chạy api/chat.js ngay trong Vite, giống Vercel Function lúc deploy.
+// Khi dev, chạy api/chat.js và api/live.js ngay trong Vite, giống Vercel Function lúc deploy.
 // Đọc .env.local ở mỗi lần gọi để đổi key không cần khởi động lại.
 const localKey = () => {
   try {
@@ -18,14 +18,14 @@ const devApi = (): Plugin => ({
   name: 'mira-dev-api',
   configureServer(server) {
     const shellKey = process.env.GEMINI_API_KEY
-    server.middlewares.use('/api/chat', async (req, res, next) => {
+    for (const path of ['/api/chat', '/api/live']) server.middlewares.use(path, async (req, res, next) => {
       if (req.method !== 'POST') return next()
       try {
         const chunks: Buffer[] = []
         for await (const chunk of req) chunks.push(chunk as Buffer)
         process.env.GEMINI_API_KEY = localKey() || shellKey || ''
-        const { POST } = await server.ssrLoadModule('/api/chat.js')
-        const response: Response = await POST(new Request('http://localhost/api/chat', { method: 'POST', body: Buffer.concat(chunks) }))
+        const { POST } = await server.ssrLoadModule(`${path}.js`)
+        const response: Response = await POST(new Request(`http://localhost${path}`, { method: 'POST', body: Buffer.concat(chunks) }))
         res.statusCode = response.status
         res.setHeader('Content-Type', 'application/json')
         res.end(await response.text())

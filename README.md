@@ -194,10 +194,10 @@ Mở từ màn Tôi, nút bình thí nghiệm ở màn đăng nhập, hoặc Ctr
 
 - Lịch chạy tự động chỉ hoạt động khi app đang mở; mở app trong vòng 2 giờ sau giờ hẹn thì chạy bù. Không có thông báo đẩy khi app đã đóng; trên máy tính, nếu cho phép thì MIRA báo được khi tab đang ẩn.
 - Việc nền và tin chủ động cũng chỉ chạy khi app đang mở. Có năm việc giao được, các bước và kết quả là kịch bản có dùng ghi chú và ký ức đang lưu.
-- MIRA hiểu lệnh bằng quy tắc. Câu ngoài các mẫu thì Gemini trả lời, chỉ để trò chuyện: chưa tạo được việc, lịch hay email, và không thấy dữ liệu việc, lịch, ký ức. Nội dung cuộc trò chuyện đó (20 tin gần nhất) được gửi tới Google; trò chuyện tạm thời và Live thì không gửi.
+- MIRA hiểu lệnh bằng quy tắc. Câu ngoài các mẫu thì Gemini trả lời, chỉ để trò chuyện: chưa tạo được việc, lịch hay email, và không thấy dữ liệu việc, lịch, ký ức. Nội dung cuộc trò chuyện đó (20 tin gần nhất) được gửi tới Google; trò chuyện tạm thời thì không gửi. Riêng Live gửi giọng nói và kết quả các lệnh bạn nhờ (ví dụ lịch hôm nay) tới Gemini, màn Live có ghi rõ.
 - Google, Gmail và OTP đều là mô phỏng, không có email hay sự kiện nào được gửi ra ngoài.
 - Nút mic trong ô chat chỉ mô phỏng: giữ rồi thả thì điền sẵn một câu mẫu.
-- Live dùng Web Speech API của trình duyệt: nhận giọng nói tiếng Việt hoạt động trên Chrome và Edge (cần mạng), đọc to dùng giọng có sẵn trên máy. Trình duyệt không hỗ trợ thì Live hiện câu gợi ý để chạm và ô gõ. Câu trả lời vẫn theo kịch bản, camera chỉ hiện hình xem trước, MIRA chưa nhìn được hình.
+- Live nói chuyện qua Gemini Live, lệnh thì vẫn do MIRA thực hiện. Mỗi phiên tối đa 15 phút rồi tự nối lại. Không dùng được Gemini thì Live quay về Web Speech API của trình duyệt: nhận giọng nói tiếng Việt hoạt động trên Chrome và Edge (cần mạng), đọc to dùng giọng có sẵn trên máy. Trình duyệt không hỗ trợ thì Live hiện câu gợi ý để chạm và ô gõ. Camera chỉ hiện hình xem trước, MIRA chưa nhìn được hình.
 - Nút “Tiếp tục với Google” là mô phỏng: vào bằng tài khoản mẫu, không kết nối Google thật.
 - Tính cách MIRA mới đổi câu mở đầu trong kịch bản chia sẻ áp lực. Ngôn ngữ và múi giờ chỉ được lưu, chưa có tác dụng.
 - Nhắc hẹn chỉ gọi khi app đang mở. Kế hoạch và các bước chia nhỏ được lập bằng quy tắc và mẫu có sẵn, chưa dùng Gemini.

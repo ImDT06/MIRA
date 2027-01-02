@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai'
+import { TONE } from './_tone.js'
 
 // Chạy trên server (Vercel Function, hoặc middleware trong vite.config.ts khi dev) để key không xuống trình duyệt.
 // Thử lần lượt: gói miễn phí giới hạn số câu mỗi ngày theo từng mô hình, nên lỗi, hết lượt hoặc quá chậm thì sang mô hình kế.
@@ -7,12 +8,6 @@ const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-fl
 const MODEL_TIMEOUT = 9000
 const MAX_MESSAGES = 20
 const MAX_CHARS = 4000
-
-const TONE = {
-  'Vui vẻ': 'Giọng vui vẻ, gần gũi.',
-  'Nhẹ nhàng': 'Giọng nhẹ nhàng, ấm áp.',
-  'Thẳng thắn': 'Giọng thẳng thắn, đi vào việc ngay nhưng vẫn tử tế.',
-}
 
 const instruction = (personality) => `Bạn là MIRA, người bạn đồng hành AI nói tiếng Việt. Xưng "mình", gọi người dùng là "bạn". ${TONE[personality] ?? TONE['Nhẹ nhàng']}
 Trả lời ngắn gọn, thường dưới 120 từ, trừ khi người dùng muốn chi tiết. Chỉ định dạng bằng **đậm**, danh sách "- " hoặc "1. "; không dùng bảng, khối mã hay liên kết.
