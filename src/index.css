@@ -22,7 +22,8 @@
   --text-primary: #131316;
   --text-secondary: #55555f;
   /* Viền mặc định trong suốt: thẻ, hàng và ô nhập tách nhau bằng nền và khoảng trắng, không bằng đường kẻ. */
-  --border-default: transparent;
+  /* Viền mảnh, trung tính: chỉ giữ ở ô nhập, thẻ và đường chia nhóm để tách vùng rõ. */
+  --border-default: rgb(19 19 22 / 0.08);
   --grid-line: #e2e2e7;
   --success: #137a45;
   --success-soft: #dcf5e5;
@@ -66,7 +67,7 @@
   --on-accent: #140b3d;
   --text-primary: #f1f1f4;
   --text-secondary: #a9a9b3;
-  --border-default: transparent;
+  --border-default: rgb(255 255 255 / 0.09);
   --grid-line: #2d2d33;
   --success: #5fd38c;
   --success-soft: #143524;
@@ -149,51 +150,55 @@
 /* Dùng rem (16 px = 1rem) để chữ phóng theo cài đặt cỡ chữ của người dùng, tối đa 200%.
    Thang chữ theo D2.3; không đặt cỡ nào ngoài thang này. */
 @utility t-display {
-  font-size: 1.75rem;
-  line-height: 2.25rem;
+  font-size: 1.875rem;
+  line-height: 2.375rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 @utility t-h1 {
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: 1.625rem;
+  line-height: 2.125rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
 }
 @utility t-h2 {
-  font-size: 1.125rem;
-  line-height: 1.625rem;
-  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.6875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 @utility t-title {
-  font-size: 1rem;
-  line-height: 1.375rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
+/* Thân chữ 16 px, dòng 1.5: đủ chỗ cho dấu tiếng Việt chồng hai tầng (ễ, ặ) và iOS không tự phóng to khi chạm vào ô nhập. */
 @utility t-body {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
   font-weight: 400;
 }
 @utility t-small {
   font-size: 0.875rem;
-  line-height: 1.25rem;
+  line-height: 1.3125rem;
   font-weight: 400;
 }
 @utility t-button {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.25rem;
   font-weight: 600;
 }
 @utility t-caption {
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 500;
 }
+/* Nhãn nhóm viết thường, không in hoa: chữ in hoa có dấu khó đọc vì mất hình dạng từ. */
 @utility t-overline {
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 @utility t-tab {
   /* Năm tab chia đều màn hẹp nên nhãn chỉ phóng tới 14 px, như cách iOS xử lý thanh tab. */

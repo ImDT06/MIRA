@@ -19,7 +19,7 @@ const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google'
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
   mira: 'bg-accent text-on-accent',
   google: 'bg-navy-soft text-text-primary',
-  user: 'bg-bg-muted text-text-primary',
+  user: 'border border-border-default bg-bg-surface text-text-primary',
 }
 
 const overlaps = (a: Pick<CalendarEvent, 'start' | 'end'>, b: Pick<CalendarEvent, 'start' | 'end'>) =>

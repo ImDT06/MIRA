@@ -8,7 +8,7 @@ import { IconButton } from './Button'
 const CONTROL =
   't-body w-full border bg-bg-muted text-text-primary placeholder:text-text-secondary transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:bg-disabled-bg disabled:text-disabled-text'
 
-const controlState = (error?: string) => (error ? 'border-danger' : 'border-transparent hover:bg-bg-muted/70')
+const controlState = (error?: string) => (error ? 'border-danger' : 'border-border-default hover:border-[color-mix(in_oklab,var(--text-secondary),transparent_55%)]')
 
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
