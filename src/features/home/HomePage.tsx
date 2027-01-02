@@ -2,11 +2,11 @@ import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, Mess
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Sparkle } from '../../components/Logo'
-import { ImportantTag, MiraTag } from '../../components/SourceTag'
+import { GroupHeading, MetaLine } from '../../components/SourceTag'
 import { Button, IconButton } from '../../components/ui/Button'
 import { Card, Checkbox, Chip, EmptyState } from '../../components/ui/Controls'
 import { Dialog } from '../../components/ui/Dialog'
-import { linkClass, Screen, SectionHeading } from '../../layout/Screen'
+import { linkClass, Screen } from '../../layout/Screen'
 import { useMinutes } from '../../lib/hooks'
 import { addDays, fromMinutes, longDate, toMinutes } from '../../lib/utils'
 import { isOpenTask, isSlow, occursOn, useEvents } from '../../store/selectors'
@@ -117,7 +117,7 @@ function WorkStrip() {
       <Icon size={20} className={running ? 'shrink-0 animate-spin text-accent' : 'shrink-0 text-accent'} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="t-title block">{running ? `MIRA đang làm ${running} việc` : 'MIRA chờ bạn quyết định'}</span>
-        {waiting > 0 && <span className="t-small block text-text-secondary">{waiting} mục chờ bạn xem</span>}
+        {waiting > 0 && <MetaLine parts={[{ text: 'Cần bạn phản hồi', tone: 'warning' }, { text: `${waiting} mục` }]} />}
       </span>
       <ChevronRight size={20} className="shrink-0 text-text-secondary" aria-hidden="true" />
     </Link>
@@ -222,9 +222,14 @@ function ItemCard({ item }: { item: Item }) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
           <Link to={isTask ? '/space/tasks' : `/space/calendar?event=${item.event.id}`} className="min-w-0 flex-1 basis-32 rounded-tag py-1">
             <span className="t-title block">{title}</span>
-            <span className="t-small block tabular-nums text-text-secondary">{isTask ? (item.task.time ? `Hạn ${item.task.time}` : 'Trong hôm nay') : `${item.event.start}–${item.event.end}`}</span>
+            <MetaLine
+              parts={[
+                isImportant(item) && { text: 'Quan trọng', tone: 'warning' },
+                mira && { text: 'MIRA tạo', tone: 'accent' },
+                { text: isTask ? (item.task.time ? `Hạn ${item.task.time}` : 'Trong hôm nay') : `${item.event.start}–${item.event.end}` },
+              ]}
+            />
           </Link>
-          {isImportant(item) ? <ImportantTag /> : mira && <MiraTag />}
         </div>
       </Card>
     </li>
@@ -308,9 +313,10 @@ export function HomePage() {
       <WorkStrip />
 
       <section aria-labelledby="today-heading">
-        <SectionHeading
+        <GroupHeading
           id="today-heading"
           title="Hôm nay"
+          count={today.items.length}
           action={
             <Link to="/space/calendar" className={linkClass}>
               Xem lịch
