@@ -254,7 +254,7 @@ function AskMira() {
         ask()
       }}
     >
-      <div className="flex h-[3.25rem] items-center gap-3 rounded-full border-[1.5px] border-accent bg-bg-surface pl-4 pr-1 shadow-card focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
+      <div className="flex h-[3.25rem] items-center gap-3 rounded-full bg-bg-surface pl-4 pr-1 shadow-float focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
         <MessageCircle size={22} className="shrink-0 text-accent" aria-hidden="true" />
         <input
           id="ask-mira"
