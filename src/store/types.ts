@@ -3,6 +3,17 @@ export type TaskStatus = 'Cần làm' | 'Đang làm' | 'Đã xong' | 'Đã hủy
 export type Mood = 'Vui' | 'Bình thường' | 'Căng thẳng' | 'Mệt'
 export type Permission = 'calendar' | 'gmail'
 
+// Một bước nhỏ bên trong một việc.
+export interface Step {
+  id: string
+  title: string
+  done: boolean
+}
+
+// Địa chỉ của một mục trong app, ví dụ “task:ab12”. Hai mục nối với nhau thì mở được từ cả hai phía.
+export type RefKind = 'task' | 'event' | 'note' | 'goal' | 'habit' | 'memory' | 'chat'
+export type Ref = `${RefKind}:${string}`
+
 export interface Task {
   id: string
   title: string
@@ -13,6 +24,7 @@ export interface Task {
   priority: Priority
   status: TaskStatus
   source?: 'mira' | 'user'
+  steps?: Step[]
 }
 
 export interface Memory {
@@ -106,6 +118,7 @@ export interface NoteCard {
   body: string
   state: 'draft' | 'done' | 'rejected'
   noteId?: string
+  about?: Ref
 }
 
 export interface EmailCard {
@@ -118,7 +131,7 @@ export interface EmailCard {
   sentAt?: string
 }
 
-export type PlanId = 'slides' | 'scholarship' | 'group-mail'
+export type PlanId = 'slides' | 'scholarship' | 'group-mail' | 'report' | 'quiz'
 
 // Chưa có jobId là lời đề nghị, có rồi thì thẻ hiện tiến độ của việc đó.
 export interface JobCard {
@@ -156,7 +169,57 @@ export interface ConfirmCard {
   state: 'draft' | 'done' | 'rejected'
 }
 
-export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard | TaskCard | ConfirmCard
+// Một phần của kế hoạch: bước trong việc, việc mới, hoặc buổi làm trong lịch.
+export interface PlanItem {
+  id: string
+  kind: 'step' | 'task' | 'event'
+  title: string
+  date?: string
+  start?: string
+  end?: string
+  // Mục mà phần này phục vụ, khi kế hoạch gồm nhiều việc.
+  for?: Ref
+  // Người dùng bỏ chọn.
+  off?: boolean
+}
+
+// Gói việc MIRA lập sau khi đọc dữ liệu. Duyệt một lần, hoàn tác một lần.
+export interface PlanCard {
+  kind: 'plan'
+  title: string
+  about?: Ref
+  // Có tên nghĩa là tạo luôn một việc mới với các bước này.
+  create?: string
+  // Những gì MIRA đã xem, mở ra kiểm tra được.
+  sources: Array<{ text: string; to: string }>
+  items: PlanItem[]
+  // replaced: đã có bản sửa mới hơn ở câu trả lời sau.
+  state: 'draft' | 'done' | 'rejected' | 'replaced'
+}
+
+// Lời nhắc người dùng dặn bằng lời. Tới giờ thì MIRA gọi.
+export interface Reminder {
+  id: string
+  title: string
+  // Thời điểm nhắc và thời điểm đặt (hoặc dời gần nhất), dạng ISO.
+  at: string
+  setAt: string
+  state: 'waiting' | 'ringing' | 'done' | 'cancelled'
+  // Nhắc cho một việc có giờ hẹn.
+  taskId?: string
+  // Tin nhắn MIRA gửi khi tới giờ.
+  callId?: string
+}
+
+// Trạng thái đọc từ chính lời nhắc nên thẻ ở đâu cũng khớp.
+export interface ReminderCard {
+  kind: 'reminder'
+  reminderId: string
+  // Lần đầu dặn nhắc thì nói thêm khi nào MIRA gọi được.
+  first?: boolean
+}
+
+export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard | TaskCard | ConfirmCard | PlanCard | ReminderCard
 
 // Việc MIRA làm ở nền. Kết quả là một tin nhắn có thẻ chờ xác nhận.
 export interface Job {
@@ -171,6 +234,8 @@ export interface Job {
   updatedAt: string
   conversationId: string
   resultId?: string
+  // Mục đã giao việc này, để kết quả nối lại đúng chỗ.
+  about?: Ref
 }
 
 export interface ChatContext {
@@ -228,6 +293,7 @@ export type UndoData =
   // Ba cách hoàn tác chung cho các thao tác làm bằng lời: trả lại mục đã xóa, bỏ mục đã thêm, đặt lại giá trị cũ.
   | { kind: 'restore'; collection: Collection; item: { id: string } }
   | { kind: 'drop'; collection: Collection; id: string }
+  | { kind: 'reminder'; id: string; from?: Reminder } | { kind: 'plan'; tasks: string[]; events: string[]; steps?: { taskId: string; from?: Step[] } }
   | { kind: 'patch'; collection: Collection; id: string; from: Record<string, unknown> }
 
 export interface Activity {
@@ -270,7 +336,7 @@ export interface Workflow {
 export interface AppNotification {
   id: string
   at: string
-  kind: 'workflow' | 'memory' | 'permission' | 'error' | 'message' | 'job'
+  kind: 'workflow' | 'memory' | 'permission' | 'error' | 'message' | 'job' | 'reminder'
   title: string
   body: string
   to: string
@@ -313,6 +379,8 @@ export interface UserData {
   // Lần MIRA nhắn trước gần nhất và những chuyện đã nhắn hôm nay.
   nudges: { lastAt: string | null; sent: string[] }
   notifications: AppNotification[]
+  links: Array<[Ref, Ref]>
+  reminders: Reminder[]
   settings: Settings
 }
 

@@ -12,6 +12,8 @@ import { JobCardView } from '../jobs/JobProgress'
 import { executeConfirm } from '../agent/operations'
 import { dismissMemory, saveMemory } from '../memory/actions'
 import { addIeltsGoal, dayName, discardEmail, executeNote, executeTask, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
+import { ReminderCardView } from '../reminders/ReminderCard'
+import { PlanCardView } from '../agent/PlanCardView'
 import { slotLabel as weeklyLabel } from './script'
 
 type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
@@ -306,7 +308,7 @@ function NoteCardView({ card, target }: { card: NoteCard; target: MessageRef }) 
       <p className="t-small mt-3 whitespace-pre-line rounded-ctl bg-bg-default px-3 py-2">{card.body}</p>
       <CardActions>
         {done ? (
-          <Button variant="secondary" small onClick={() => navigate(`/space/notes?note=${card.noteId}`)}>
+          <Button variant="secondary" small onClick={() => navigate(`/space/notes/${card.noteId}`)}>
             Xem ghi chú
           </Button>
         ) : (
@@ -333,7 +335,7 @@ function TaskCardView({ card, target }: { card: TaskCard; target: MessageRef }) 
     <StateCard state={done ? 'done' : 'pending'} overline={done ? 'Đã thực hiện' : 'Xem trước'} status={done ? <DoneTag>Đã thêm</DoneTag> : undefined} title={card.title} description={`Việc trong MIRA · ${when}${card.priority === 'Cao' ? ' · Quan trọng' : ''}`}>
       <CardActions>
         {done ? (
-          <Button variant="secondary" small onClick={() => navigate('/space/tasks')}>
+          <Button variant="secondary" small onClick={() => navigate(card.taskId ? `/space/tasks/${card.taskId}` : '/space/tasks')}>
             Xem việc
           </Button>
         ) : (
@@ -444,5 +446,9 @@ export function CardView({ card, target, onRequest }: { card: Card; target: Mess
       return <TaskCardView card={card} target={target} />
     case 'confirm':
       return <ConfirmCardView card={card} target={target} />
+    case 'reminder':
+      return <ReminderCardView reminderId={card.reminderId} first={card.first} />
+    case 'plan':
+      return <PlanCardView card={card} target={target} />
   }
 }

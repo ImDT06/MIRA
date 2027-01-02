@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, CircleAlert, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { MetaLine } from '../../components/SourceTag'
 import { Button, IconButton } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Controls'
@@ -15,7 +15,7 @@ import type { CalendarEvent } from '../../store/types'
 import { SpaceScreen } from './SpaceScreen'
 
 const HOUR_HEIGHT = 52
-const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
+export const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
 // Màu theo nguồn, luôn kèm nhãn chữ (D3 mục 14).
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
   // Việc MIRA tạo mang tím thương hiệu, còn lại trung tính.
@@ -115,7 +115,7 @@ function removeEvent(event: CalendarEvent) {
   )
 }
 
-function EventSheet({ initial, onClose }: { initial: EventForm; onClose: () => void }) {
+export function EventSheet({ initial, onClose, onRemoved }: { initial: EventForm; onClose: () => void; onRemoved?: () => void }) {
   const events = useEvents()
   const [form, setForm] = useState(initial)
   const [errors, setErrors] = useState<{ title?: string; end?: string }>({})
@@ -151,6 +151,7 @@ function EventSheet({ initial, onClose }: { initial: EventForm; onClose: () => v
         onConfirm={() => {
           removeEvent(existing)
           onClose()
+          onRemoved?.()
         }}
       >
         “{existing.title}” sẽ bị xóa{existing.recurring && ', kể cả các tuần lặp lại'}{existing.source === 'google' && ' khỏi Google Calendar'}.
@@ -265,7 +266,7 @@ const findClash = (events: CalendarEvent[], dates: string[]) => {
   return null
 }
 
-const duration = (minutes: number) => {
+export const duration = (minutes: number) => {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   return [hours && `${hours} tiếng`, rest && `${rest} phút`].filter(Boolean).join(' ')
@@ -467,9 +468,12 @@ export function CalendarPage() {
   const events = useEvents()
   const minutes = useMinutes()
   const grid = useMedia(MEDIUM)
-  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const today = addDays(0)
-  const [selected, setSelected] = useState(params.get('date') ?? today)
+  // Ngày đang chọn nằm trên địa chỉ, để mở một lịch rồi quay lại vẫn đúng ngày đó.
+  const selected = params.get('date') ?? today
+  const setSelected = (date: string) => setParams({ date }, { replace: true })
   const [highlightId, setHighlightId] = useState(params.get('event'))
   const [form, setForm] = useState<EventForm | null>(null)
 
@@ -487,10 +491,11 @@ export function CalendarPage() {
     known.current = new Set(events.map((event) => event.id))
     if (added.length !== 1) return
     setHighlightId(added[0].id)
-    if (added[0].date) setSelected(added[0].date)
-  }, [events])
+    if (added[0].date) setParams({ date: added[0].date }, { replace: true })
+  }, [events, setParams])
 
-  const open = (event: CalendarEvent, date: string) =>
+  const open = (event: CalendarEvent, date: string) => void navigate(`/space/calendar/${event.id}?date=${date}`)
+  const edit = (event: CalendarEvent, date: string) =>
     setForm({ id: event.id, title: event.title, date: event.date ?? date, start: event.start, end: event.end, recurring: event.recurring, source: event.source })
   const create = (date = selected, start = '09:00', end = '10:00') => setForm({ title: '', date, start, end, recurring: false, source: 'user' })
   const shift = (days: number) => setSelected(shiftISODate(selected, days))
@@ -523,7 +528,7 @@ export function CalendarPage() {
       {!grid && <WeekStrip dates={dates} events={week} selected={selected} onSelect={setSelected} onShift={shift} />}
 
       {clash && (
-        <button type="button" onClick={() => open(clash.other, clash.date)} className="t-small flex min-h-11 items-start gap-2 rounded-ctl bg-warning-soft px-4 py-3 text-left text-warning">
+        <button type="button" onClick={() => edit(clash.other, clash.date)} className="t-small flex min-h-11 items-start gap-2 rounded-ctl bg-warning-soft px-4 py-3 text-left text-warning">
           <CircleAlert size={18} className="mt-px shrink-0" aria-hidden="true" />
           <span>
             {WEEKDAYS[parseISODate(clash.date).getDay()]}: “{clash.event.title}” trùng giờ với “{clash.other.title}”. Chạm để đổi giờ.

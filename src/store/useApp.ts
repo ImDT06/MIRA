@@ -146,6 +146,8 @@ export const useApp = create<AppState>()(
           data.notifications ??= []
           data.settings = { ...defaultSettings(), ...data.settings }
           data.jobs ??= []
+          data.links ??= []
+          data.reminders ??= []
           data.nudges ??= { lastAt: null, sent: [] }
           data.conversations = data.conversations.filter((c) => !c.temporary)
           if (!data.conversations.some((c) => c.id === data.activeConversationId)) data.activeConversationId = null

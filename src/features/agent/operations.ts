@@ -15,7 +15,7 @@ export const nounOf = (collection: Collection) => NOUN[collection]
 const done = (text: string) => `Đã ${text.charAt(0).toLowerCase()}${text.slice(1)}`
 
 // Sửa dữ liệu, ghi Nhật ký và cho hoàn tác; dùng cho mọi thao tác MIRA làm theo lời nhắn.
-function perform(text: string, recipe: (data: UserData) => UndoData | undefined, origin?: Activity['origin']) {
+export function perform(text: string, recipe: (data: UserData) => UndoData | undefined, origin?: Activity['origin']) {
   let entryId = ''
   let undoable = false
   updateData((data) => {

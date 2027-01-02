@@ -3,12 +3,14 @@ import { isOpenTask, occursOn, PRIORITY_RANK, visibleEvents } from '../../store/
 import { useSim } from '../../store/useSim'
 import type { AgentOp, Card, ChatContext, Collection, Conversation, Message, Task, UserData, Workflow } from '../../store/types'
 import { summarize } from '../automation/run'
-import { dayName, discardEmail, executeNote, executeReschedule, executeSchedule, executeTask, findConflict, patchCard, rejectCard, stillMovable, swapSlot, type MessageRef } from '../chat/actions'
+import { dropCard, dayName, discardEmail, executeNote, executeReschedule, executeSchedule, executeTask, findConflict, patchCard, rejectCard, stillMovable, swapSlot, type MessageRef } from '../chat/actions'
 import type { Reply } from '../chat/script'
 import { acceptOffer, dismissOffer } from '../jobs/actions'
 import { isWaitingCard, waitingItems } from '../jobs/status'
 import { dismissMemory, saveMemory } from '../memory/actions'
 import { capitalize, certain, cut, DAY_PHRASE, find, fold, parseDay, parseTimes, TIME_PHRASE } from './language'
+import { adjustPlan, executePlan, planLabel, planReply } from './planner'
+import { remindInstead, reminderReply } from '../reminders/reminders'
 import { changeNotifications, changePersonality, changeSlow, changeTheme, changeWorkflow, completeTask, executeConfirm, listOf, markHabit, nextUndo, nounOf, opStillValid, saveMood, setGoalProgress } from './operations'
 
 const UNDO = 'Hoàn tác'
@@ -70,6 +72,12 @@ function accept(card: Card, ref: MessageRef, data: UserData): Reply {
       return { text: 'Mình nhớ rồi. Bạn xem lại hoặc xóa lúc nào cũng được.', act: () => saveMemory(ref, card.content), replies: [UNDO, 'Bạn nhớ gì về mình?'] }
     case 'job':
       return { text: 'Mình bắt tay vào làm đây, xong mình nhắn bạn.', act: () => acceptOffer(ref) }
+    // Lời nhắc có hiệu lực ngay, không bao giờ nằm chờ duyệt.
+    case 'reminder':
+      return { text: 'Ừ, tới giờ mình gọi.' }
+    case 'plan':
+      if (!card.items.some((item) => !item.off)) return { text: 'Kế hoạch này chưa chọn mục nào. Bạn chọn ít nhất một mục rồi nhắn “ok” nhé.' }
+      return { text: `Xong, mình đã thêm ${planLabel(card.items)}. Cần đổi gì bạn cứ nhắn.`, act: () => executePlan(ref), replies: [UNDO, ...(card.items.some((item) => item.kind === 'event' && !item.off) ? ['Mở lịch'] : [])] }
     case 'confirm':
       return opStillValid(card.op, data)
         ? { text: 'Xong rồi nhé.', act: () => executeConfirm(ref), replies: card.op.type === 'forget' ? undefined : [UNDO] }
@@ -86,7 +94,7 @@ function decline(card: Card, ref: MessageRef): Reply {
     if (card.kind === 'email') discardEmail(ref)
     else if (card.kind === 'memory') dismissMemory(ref)
     else if (card.kind === 'job') dismissOffer(ref)
-    else rejectCard(ref, card.kind)
+    else if (card.kind !== 'reminder') rejectCard(ref, card.kind)
   }
   return { text: card.kind === 'email' ? 'Được, mình bỏ bản nháp này.' : 'Được, mình không làm gì cả.', act }
 }
@@ -184,6 +192,8 @@ export const cardTitle = (card?: Card) => {
   if (card.kind === 'email') return `Email “${card.subject}”`
   if (card.kind === 'reschedule') return `Dời ${card.items.length} việc`
   if (card.kind === 'note') return `Ghi chú “${card.title}”`
+  if (card.kind === 'reminder') return 'Lời nhắc'
+  if (card.kind === 'plan') return card.about || card.create ? `Kế hoạch “${card.title}”` : card.title
   return 'title' in card ? `“${card.title}”` : 'Một đề xuất'
 }
 
@@ -199,6 +209,8 @@ function briefReply(data: UserData, workflow: Workflow): Reply {
 
 export const HELP = [
   '- **Việc:** “Nhắc mình nộp báo cáo lúc 5 giờ chiều”, “Xong báo cáo”, “Dời việc chưa gấp sang mai”',
+  '- **Nhắc hẹn:** “Tí nhắc mình tắt bếp”, “30 phút nữa nhắc mình gọi mẹ”, “9h tối nay nhắc mình xem phim”',
+  '- **Giao cho MIRA lo:** “Lên kế hoạch tuần này”, “Lên kế hoạch cho báo cáo”, “Chia nhỏ bài thuyết trình”, “Tìm giờ làm báo cáo”',
   '- **Lịch:** “Đặt lịch họp nhóm thứ Sáu 9h”, “Mai có gì?”, “Xếp lịch ôn IELTS”',
   '- **Ghi chú, trí nhớ:** “Ghi chú: …”, “Nhớ giúp mình là…”, “Tìm học bổng”',
   '- **Mục tiêu:** “Đọc sách 50%”, “Thêm thói quen thiền 10 phút”',
@@ -236,7 +248,7 @@ function openReply(folded: string, original: string, data: UserData): Reply | nu
   if (/\bghi chu\b/.test(folded)) {
     const query = cut(original, /^(mo|vao|xem|cho minh xem|cho xem)\b/, /\bghi chu( ve)?\b/, FILLER)
     const note = query ? find(data.notes, query)[0]?.item : undefined
-    if (note) return { text: `Mình mở ghi chú **${note.title}**.`, open: `/space/notes?note=${note.id}` }
+    if (note) return { text: `Mình mở ghi chú **${note.title}**.`, open: `/space/notes/${note.id}` }
   }
   if (!screen) return null
   return { text: `Mình mở **${screen[2]}** cho bạn.`, open: screen[1] }
@@ -502,12 +514,17 @@ export function agentReply(original: string, data: UserData, conversation: Conve
   const folded = fold(text).replace(/[.!]+$/, '').replace(/^(mira oi|mira|ban oi)[, ]+/, '').replace(/\s+/g, ' ').trim()
   const clean = text.replace(/[.!]+$/, '').replace(/^(mira ơi|mira|bạn ơi)[, ]+/i, '').trim()
 
+  const reminder = reminderReply(clean, folded, data, conversation)
+  if (reminder) return reminder
+
   const pending = pendingMessage(conversation)
   if (pending) {
     const ref = { conversationId: conversation.id, messageId: pending.id }
+    const instead = pending.card.kind === 'task' && !pending.card.time ? remindInstead(clean, folded, pending.card.title) : null
+    if (instead) return { ...instead, act: () => { dropCard(ref); instead.act?.() } }
     const decision = decisionOf(clean)
     if (decision) return decision === 'yes' ? accept(pending.card, ref, data) : decline(pending.card, ref)
-    const adjusted = adjust(folded, pending, ref)
+    const adjusted = pending.card.kind === 'plan' ? adjustPlan(clean, folded, pending.card, ref, data) : adjust(folded, pending, ref)
     if (adjusted) return adjusted
   } else if (decisionOf(clean)) {
     return { text: 'Hiện không có gì đang chờ bạn duyệt ở đây. Bạn cần mình làm gì tiếp?' }
@@ -517,6 +534,8 @@ export function agentReply(original: string, data: UserData, conversation: Conve
     const undo = nextUndo(data)
     return undo ? { text: `Mình đã hoàn tác: **${undo.text.replace(/^Đã /, '').toLowerCase().slice(0, 1)}${undo.text.replace(/^Đã /, '').slice(1)}**.`, act: undo.run } : { text: 'Không có việc nào để hoàn tác.' }
   }
+  const plan = planReply(clean, folded, data)
+  if (plan) return plan
   if (WRITING.test(folded)) return null
   if (/\b(lam|giup) duoc (nhung )?gi\b|\b(huong dan|tro giup)\b|^help$/.test(folded)) return { text: `Bạn cứ nhắn như nói chuyện, ví dụ:\n\n${HELP}` }
   if (/\b(dang cho (minh|duyet|toi)|cho minh (duyet|quyet dinh)|can minh (duyet|quyet dinh|phan hoi))\b/.test(folded) && !/^mo\b/.test(folded)) return waitingReply(data)

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { selectConversation, stopReply } from '../features/chat/engine'
 import { holdNudges, sendNudge } from '../features/jobs/nudges'
+import { ringNext } from '../features/reminders/reminders'
 import { Button, IconButton } from '../components/ui/Button'
 import { Checkbox, Segmented } from '../components/ui/Controls'
 import { addDays, uid } from '../lib/utils'
@@ -124,6 +125,11 @@ export function DemoPanel() {
     if (!sendNudge(true)) useToast.getState().show({ text: 'Không còn chuyện gì mới để MIRA nhắn', kind: 'error' })
   }
 
+  const ringNow = () => {
+    sim.set({ demoOpen: false })
+    if (!ringNext()) useToast.getState().show({ text: 'Chưa có lời nhắc nào. Nhắn “tí nhắc mình tắt bếp” trước nhé', kind: 'error' })
+  }
+
   const loadEmpty = () => {
     stopReply()
     useApp.getState().replaceDemoData(emptyData())
@@ -161,6 +167,9 @@ export function DemoPanel() {
                 {flow.label}
               </Button>
             ))}
+            <Button variant="secondary" small className="w-full" onClick={ringNow}>
+              Tua tới giờ nhắc gần nhất
+            </Button>
             <Button variant="secondary" small className="w-full" onClick={loadEmpty}>
               Tài khoản Minh, dữ liệu trống
             </Button>

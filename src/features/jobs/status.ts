@@ -4,7 +4,7 @@ export type JobState = 'running' | 'failed' | 'stopped' | 'waiting' | 'done' | '
 
 // Ký ức được duyệt ở màn Trí nhớ nên không gom vào đây.
 export const isWaitingCard = (card?: Card) =>
-  card !== undefined && card.kind !== 'memory' && card.kind !== 'job' && (card.state === 'draft' || card.state === 'cancelled' || card.state === 'failed')
+  card !== undefined && card.kind !== 'memory' && card.kind !== 'job' && card.kind !== 'reminder' && (card.state === 'draft' || card.state === 'cancelled' || card.state === 'failed')
 
 // Trạng thái sau khi làm xong lấy từ chính thẻ kết quả, nên duyệt hay hoàn tác ở đâu cũng khớp.
 // Trả về null khi cuộc trò chuyện chứa việc này đã bị xóa.

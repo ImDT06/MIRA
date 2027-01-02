@@ -686,6 +686,23 @@
 .live-halo {
   background: radial-gradient(circle, rgb(124 99 255 / 0.22) 0%, rgb(110 168 255 / 0.1) 45%, transparent 70%);
 }
+/* MIRA gọi khi tới giờ nhắc: thẻ trượt từ mép trên, quả cầu lan hai vòng rồi yên. */
+.call-in {
+  animation: call-in 420ms var(--ease-glide) both;
+}
+.call-out {
+  animation: call-in 200ms ease-in reverse both;
+}
+@keyframes call-in {
+  from { opacity: 0; transform: translateY(-110%); }
+}
+.call-orb {
+  animation: call-ping 1.4s ease-out 3;
+}
+@keyframes call-ping {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent); }
+  to { box-shadow: 0 0 0 16px transparent; }
+}
 @keyframes orb-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }

@@ -12,6 +12,10 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Dòng trạng thái cạnh quả cầu: “Đang nghĩ…”, “2 mục chờ bạn” | **Feedback**: luôn biết MIRA đang làm gì và đang cần gì ở mình | `Presence` trong `src/features/home/HomePage.tsx` |
 | Lịch trên điện thoại là dải bảy ngày và danh sách theo giờ, không nhồi lưới bảy cột; ngày đang chọn được tô đặc như thanh đáy | **Recognition over recall**: đọc được đủ tên và giờ mà không phải mở từng ô | `src/features/space/CalendarPage.tsx` |
 | Việc đảo ngược được thì làm ngay, việc xóa, dời, đặt lịch phải xác nhận, gửi email có bước xem lại riêng | **Constraints** theo mức rủi ro | `src/features/agent/intents.ts` |
+| “Tí nhắc mình…” được đặt ngay, MIRA đọc lại mốc giờ và nói rõ là mình đoán | **Feedback** và phòng lỗi: câu nói mơ hồ thì cho thấy máy đã hiểu thế nào để sửa liền | `src/features/reminders/` |
+| Tới giờ, MIRA gọi từ mép trên, không cướp con trỏ đang gõ và không tự biến mất | **Feedback** đúng lúc nhưng người dùng vẫn giữ quyền kiểm soát | `src/features/reminders/Ringing.tsx` |
+| Lời nhắc đang giữ hiện ở Trang chủ với vòng vơi dần | **Knowledge in the world**: khỏi phải nhớ là mình đã dặn gì | `src/features/reminders/ReminderCard.tsx` |
+| Kế hoạch liệt kê MIRA đã xem những gì, mở ra kiểm tra được | **Conceptual model**: hiểu vì sao MIRA đề xuất như vậy thì mới tin đúng mức | `src/features/agent/PlanCardView.tsx` |
 | Nhóm “Đã xong” thu gọn sẵn, mũi tên xoay khi mở/đóng | **Signifier** (mũi tên báo bấm được) và **Feedback** (mũi tên đổi hướng) | `GroupHeading` trong `src/components/SourceTag.tsx` |
 | Ô vuông bên trái mỗi việc, cả hàng bấm được để sửa, nút “…” cho thao tác khác | **Affordance**: hình dạng gợi cách dùng | `src/features/space/TasksPage.tsx` |
 | Mỗi thẻ chỉ có một nút chính tô tím đặc, nút phụ nền xám nhạt | **Constraints**: giảm bấm nhầm, hành động mong muốn nổi bật nhất | `src/components/ui/Button.tsx` |
