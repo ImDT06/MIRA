@@ -59,11 +59,11 @@ export function TabBar() {
   const activeIndex = NAV.findIndex(({ match }) => match(pathname))
   return (
     <div className="shrink-0 bg-bg-default px-4 pb-[calc(var(--safe-bottom)+10px)] pt-2 md:hidden">
-      <nav aria-label="Điều hướng chính" className="relative mx-auto flex h-16 max-w-[420px] rounded-full border border-border-default bg-bg-surface p-1.5 shadow-float">
+      <nav aria-label="Điều hướng chính" className="relative mx-auto flex h-16 max-w-[420px] rounded-full bg-bg-surface p-1.5 shadow-float">
         {activeIndex >= 0 && (
           <span
             aria-hidden="true"
-            className="tab-pill absolute inset-y-1.5 left-1.5 rounded-full border border-border-default bg-bg-muted"
+            className="tab-pill absolute inset-y-1.5 left-1.5 rounded-full bg-bg-muted"
             style={{ width: `calc((100% - 12px) / ${NAV.length})`, transform: `translateX(${activeIndex * 100}%)` }}
           />
         )}
