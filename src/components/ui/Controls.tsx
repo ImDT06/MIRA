@@ -61,8 +61,8 @@ export function Chip({ selected, className, ...props }: ChipProps) {
       aria-pressed={selected}
       className={cn(
         't-small press inline-flex min-h-10 items-center gap-2 rounded-full border px-4',
-        // Đang chọn: nền vàng chanh, chữ đậm.
-        selected ? 'border-mark-line bg-mark font-semibold text-mark-ink' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
+        // Đang chọn: nền tím nhạt, viền tím, chữ đậm.
+        selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
         className,
       )}
       {...props}
