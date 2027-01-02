@@ -1,12 +1,12 @@
 import { MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, IconButton } from '../../components/ui/Button'
+import { Button } from '../../components/ui/Button'
 import { EmptyState, SearchField } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
-import { Screen } from '../../layout/Screen'
+import { Fab, Screen } from '../../layout/Screen'
 import { addDays, cn, dueLabel } from '../../lib/utils'
 import { useData } from '../../store/useApp'
 import type { Conversation } from '../../store/types'
@@ -84,10 +84,11 @@ export function ChatList() {
   return (
     <Screen
       title="Trò chuyện"
-      actions={
-        <IconButton label="Trò chuyện mới" tone="solid" onClick={() => open(null)}>
-          <Plus size={22} />
-        </IconButton>
+      // Nút “+” nổi ở góc dưới phải, cùng vị trí với Không gian: dễ với ngón cái và nhất quán giữa các màn.
+      fab={
+        <Fab label="Trò chuyện mới" onClick={() => open(null)}>
+          <Plus size={26} />
+        </Fab>
       }
       top={saved.length > 0 && <SearchField label="Tìm cuộc trò chuyện" value={query} onChange={setQuery} />}
     >

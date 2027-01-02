@@ -7,7 +7,7 @@ import { Card, EmptyState, SearchField } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { TextareaField } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
-import { Screen } from '../../layout/Screen'
+import { Fab, Screen } from '../../layout/Screen'
 import { useWide } from '../../lib/hooks'
 import { addDays, cn, dueLabel } from '../../lib/utils'
 import { useData } from '../../store/useApp'
@@ -182,10 +182,11 @@ export function MemoryPage() {
       <div className="h-full w-full lg:w-[440px] lg:shrink-0 lg:border-r lg:border-border-default">
         <Screen
           title="Trí nhớ"
-          actions={
-            <IconButton label="Thêm ký ức" tone="solid" onClick={() => setAdding(true)}>
-              <Plus size={22} />
-            </IconButton>
+          // Nút “+” nổi ở góc dưới phải, cùng vị trí với Không gian: dễ với ngón cái và nhất quán giữa các màn.
+          fab={
+            <Fab label="Thêm ký ức" onClick={() => setAdding(true)}>
+              <Plus size={26} />
+            </Fab>
           }
           top={active.length > 0 && <SearchField label="Tìm trong trí nhớ" value={query} onChange={setQuery} />}
         >
