@@ -179,7 +179,7 @@
   --color-toggle-on: var(--toggle-on);
   --color-segment-bg: var(--segment-bg);
 
-  --font-sans: "Be Vietnam Pro", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
+  --font-sans: "Manrope Variable", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
 
   /* Thẻ 18, sheet 24; nút, chip, ô nhập bo tròn hoàn toàn (D2.1.1). */
   --radius-tag: 8px;

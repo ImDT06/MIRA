@@ -59,7 +59,7 @@ Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, �
 
 - **Màu:** theo cách Claude Duet dùng màu: nền và chữ trung tính, tím `#5337D9` cho thương hiệu và nút chính, màu trạng thái chỉ là chấm hoặc icon nhỏ cạnh một chữ (xanh dương đang làm, cam cần chú ý, xanh lá xong, đỏ lỗi).
 - **Tiến độ:** một kiểu thanh cho cả app, màu theo mức: 0% xám, 1–39% vàng cam, 40–79% xanh dương, 80–99% xanh ngọc, 100% xanh lá kèm dấu tích.
-- **Chữ:** Be Vietnam Pro (làm riêng cho tiếng Việt), thân chữ 16 px, khoảng dòng 1,5, dùng `rem` để phóng theo cài đặt của người dùng.
+- **Chữ:** Manrope (có đủ bộ chữ tiếng Việt), thân chữ 16 px, khoảng dòng 1,5, dùng `rem` để phóng theo cài đặt của người dùng.
 - **Điều hướng:** thanh tab nổi dạng viên thuốc, một viên nén trượt tới tab đang chọn, chỉ icon tab đó được tô màu. Từ 768 px chuyển thành thanh điều hướng dọc.
 - **Nguyên tắc:** các quyết định giao diện được đối chiếu với Don Norman, Gestalt, Nielsen, Fitts, Hick và tâm lý học màu sắc, xem [docs/nguyen-tac-thiet-ke.md](docs/nguyen-tac-thiet-ke.md). Token màu và chữ được mô tả ở [docs/he-thong-thiet-ke.md](docs/he-thong-thiet-ke.md).
 
@@ -72,7 +72,7 @@ Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, �
 
 ## Công nghệ
 
-React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · Radix UI (dialog, popover, select, switch, tabs, tooltip) · Zustand + Immer · React Router · lucide-react · Be Vietnam Pro (Fontsource)
+React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · Radix UI (dialog, popover, select, switch, tabs, tooltip) · Zustand + Immer · React Router · lucide-react · Manrope (Fontsource)
 
 ## Chạy thử
 
