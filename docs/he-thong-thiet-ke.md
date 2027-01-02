@@ -22,7 +22,7 @@ Toàn bộ token nằm trong `src/index.css`. Mỗi token giữ nguyên vai trò
 
 ## Chữ
 
-Be Vietnam Pro, bốn độ đậm 400, 500, 600, 700. Giữ font này vì nó được thiết kế riêng cho tiếng Việt: dấu chồng hai tầng (ễ, ặ, ỗ) không đè lên dòng trên, chữ có độ mở rộng nên dễ đọc ở cỡ nhỏ.
+Manrope (bản variable), dùng bốn độ đậm 400, 500, 600, 700. Font có đủ bộ chữ tiếng Việt và nét hiện đại, trung tính; khoảng dòng rộng ở bảng dưới giữ cho dấu chồng hai tầng (ễ, ặ, ỗ) không chạm dòng trên.
 
 | Tiện ích | Điện thoại (cỡ / dòng) | Từ 768 px | Dùng cho |
 | --- | --- | --- | --- |
