@@ -7,7 +7,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed',
-  secondary: 'border border-text-primary bg-bg-surface text-text-primary hover:bg-accent-soft active:bg-accent-soft',
+  // Nút phụ như mockup D3: nền trắng, viền xám nhạt, chữ navy.
+  secondary: 'border border-border-default bg-bg-surface text-text-primary hover:border-text-secondary hover:bg-bg-muted active:bg-bg-muted',
   text: 'text-accent hover:bg-accent-soft active:bg-accent-soft',
   // Hành động xóa: chữ đỏ trên nền trắng, không tô đỏ cả nút (D2.2).
   danger: 'border border-border-default bg-bg-surface text-danger hover:bg-danger-soft active:bg-danger-soft',

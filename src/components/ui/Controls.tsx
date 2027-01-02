@@ -60,7 +60,7 @@ export function Chip({ selected, className, ...props }: ChipProps) {
       type="button"
       aria-pressed={selected}
       className={cn(
-        't-small press inline-flex min-h-11 items-center gap-2 rounded-full border px-4',
+        't-small press inline-flex min-h-10 items-center gap-2 rounded-full border px-4',
         // Đang chọn: nền lavender nhạt, chữ navy và đậm hơn (D2.2).
         selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
         className,
@@ -108,9 +108,9 @@ export function Toggle({ label, srSuffix, checked, onChange, disabled, hideLabel
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}
-        className="relative h-[26px] w-[44px] shrink-0 before:absolute before:-inset-x-1 before:-inset-y-[9px] cursor-pointer rounded-full bg-disabled-text transition-colors duration-150 ease-out disabled:cursor-default disabled:bg-disabled-bg data-[state=checked]:bg-primary"
+        className="relative h-[26px] w-[44px] shrink-0 before:absolute before:-inset-x-1 before:-inset-y-[9px] cursor-pointer rounded-full bg-toggle-off transition-colors duration-150 ease-out disabled:cursor-default disabled:bg-disabled-bg data-[state=checked]:bg-accent"
       >
-        <RadixSwitch.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-bg-surface shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[20px]" />
+        <RadixSwitch.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-[#fff] shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[20px]" />
       </RadixSwitch.Root>
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 't-small cursor-pointer'}>
         {label}
@@ -133,8 +133,8 @@ export function Checkbox({ label, checked, onChange, hideLabel }: ToggleProps) {
       <span
         aria-hidden="true"
         className={cn(
-          'inline-flex size-[22px] shrink-0 items-center justify-center rounded-[6px] border transition-colors duration-150 ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
-          checked ? 'border-primary bg-primary text-on-primary' : 'border-text-secondary bg-bg-surface group-hover/check:bg-accent-soft',
+          'inline-flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border-[1.6px] transition-colors duration-150 ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
+          checked ? 'border-primary bg-primary text-on-primary' : 'border-text-primary bg-bg-surface group-hover/check:bg-accent-soft',
         )}
       >
         {checked && <Check size={16} strokeWidth={3} className="check-pop" />}
@@ -154,13 +154,13 @@ interface SegmentedProps {
 export function Segmented({ label, value, onChange, options }: SegmentedProps) {
   return (
     <RadixTabs.Root value={value} onValueChange={onChange}>
-      <RadixTabs.List aria-label={label} className="flex w-full gap-1 overflow-x-auto rounded-full bg-bg-muted p-0.5 [scrollbar-width:none]">
+      <RadixTabs.List aria-label={label} className="flex w-full gap-1 overflow-x-auto rounded-full bg-segment-bg p-1 [scrollbar-width:none]">
         {options.map((option) => (
           <RadixTabs.Trigger
             key={option.value}
             value={option.value}
             className={cn(
-              't-small inline-flex min-h-11 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 font-medium text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary data-[state=active]:bg-bg-surface data-[state=active]:font-semibold data-[state=active]:text-text-primary data-[state=active]:shadow-card',
+              't-small inline-flex min-h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary data-[state=active]:bg-bg-surface data-[state=active]:font-semibold data-[state=active]:text-text-primary data-[state=active]:shadow-card',
             )}
           >
             {option.icon}

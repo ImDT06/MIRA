@@ -2,8 +2,7 @@ import { Check, CircleAlert } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { useSim } from '../../store/useSim'
 import { useToast } from '../../store/useToast'
-
-const ROOT = /^\/($|chat|space|memory|me$)/
+import { hasTabBar } from '../../layout/nav'
 
 // Snackbar nổi cách mép trên thanh tab hoặc vùng hành động 12 px (D2.1.2).
 export function Toaster() {
@@ -13,7 +12,7 @@ export function Toaster() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const action = pathname === '/' ? 76 : pathname === '/chat/thread' ? 88 : pathname.startsWith('/me/automation/') ? 72 : 0
-  const tabbar = ROOT.test(pathname) && !typing ? 'var(--tabbar)' : 'var(--safe-bottom)'
+  const tabbar = hasTabBar(pathname) && !typing ? 'var(--tabbar)' : 'var(--safe-bottom)'
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-4 z-[60] flex justify-center" style={{ bottom: `calc(${tabbar} + ${action + 12}px)` }}>
       {toasts.map((toast) => (
