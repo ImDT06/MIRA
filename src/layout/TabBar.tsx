@@ -10,7 +10,7 @@ import { NAV } from './nav'
 
 // Thanh tab chỉ có icon. Tên mục không hiện ra nhưng vẫn có trong aria-label (trình đọc màn hình)
 // và tooltip khi rê chuột hoặc focus bằng bàn phím.
-// Tab đang chọn có ba dấu hiệu: nền lavender quanh icon, icon đậm hơn, icon màu navy.
+// Tab đang chọn: nền vàng chanh quanh icon (như thanh điều hướng DSA Lab) và icon đậm hơn.
 function Items({ vertical }: { vertical?: boolean }) {
   const { pathname } = useLocation()
   const unread = useData((data) => data.conversations.some((conversation) => conversation.unread))
@@ -29,7 +29,7 @@ function Items({ vertical }: { vertical?: boolean }) {
             <span
               className={cn(
                 'relative inline-flex h-9 w-14 items-center justify-center rounded-full transition-colors duration-150 ease-out',
-                active ? 'bg-accent-soft text-accent-strong' : 'text-text-secondary group-hover:bg-bg-muted group-hover:text-text-primary',
+                active ? 'bg-mark text-mark-ink' : 'text-text-secondary group-hover:bg-bg-muted group-hover:text-text-primary',
               )}
             >
               <Icon size={24} strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />

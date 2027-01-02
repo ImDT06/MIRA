@@ -1,9 +1,9 @@
 import { cn } from '../lib/utils'
 
-// Avatar MIRA: ngôi sao bốn cánh trên nền navy, theo mockup trong D3.
+// Avatar MIRA: ngôi sao bốn cánh vàng chanh trên nền gần đen, giữ nguyên ở cả Sáng và Tối.
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-on-primary', className)} style={{ width: size, height: size }} aria-hidden="true">
+    <span className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-[#222226] text-mark', className)} style={{ width: size, height: size }} aria-hidden="true">
       <Sparkle size={size * 0.5} />
     </span>
   )
