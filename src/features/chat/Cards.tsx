@@ -16,7 +16,7 @@ import { slotLabel } from './script'
 type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
 const SHELL: Record<ShellState, string> = {
-  proposal: 'border-[1.5px] border-dashed border-accent bg-accent-soft',
+  proposal: 'border-transparent bg-accent-soft',
   pending: 'border-[1.5px] border-text-primary bg-bg-surface shadow-card',
   done: 'border-border-default bg-bg-surface shadow-card',
   active: 'border-border-default bg-bg-surface shadow-card',

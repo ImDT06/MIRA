@@ -47,7 +47,7 @@ export function GrantDialog({ permission, onGrant, onBack }: { permission: Permi
           const { name, purpose, icon: Icon } = PERMISSIONS[key]
           const requested = permission === 'all' || key === permission
           return (
-            <li key={key} className={cn('flex items-start gap-3 rounded-card border p-4', requested ? 'border-accent bg-accent-soft' : 'border-border-default')}>
+            <li key={key} className={cn('flex items-start gap-3 rounded-card border p-4', requested ? 'border-transparent bg-accent-soft' : 'border-border-default')}>
               <Icon size={22} className="mt-0.5 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="t-title">{name}</p>

@@ -91,7 +91,7 @@ function PersonalitySection({ current }: { current: Personality }) {
             role="radio"
             aria-checked={selected}
             onClick={() => setSetting('personality', value)}
-            className={cn('press flex min-h-14 items-center gap-3 rounded-card border px-4 py-3 text-left', selected ? 'border-accent bg-accent-soft' : 'border-border-default bg-bg-surface hover:bg-accent-soft')}
+            className={cn('press flex min-h-14 items-center gap-3 rounded-card border px-4 py-3 text-left', selected ? 'border-transparent bg-accent-soft' : 'border-border-default bg-bg-surface hover:bg-accent-soft')}
           >
             <span className="min-w-0 flex-1">
               <span className="t-title block">{value}</span>
