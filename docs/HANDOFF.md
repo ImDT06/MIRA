@@ -1,0 +1,48 @@
+# Bàn giao: MIRA web prototype
+
+Trạng thái ngày 2/1/2027. Đọc kèm [README](../README.md), [hệ thống thiết kế](he-thong-thiet-ke.md) và [nguyên tắc thiết kế](nguyen-tac-thiet-ke.md).
+
+## Hiện trạng
+
+- Prototype chạy hoàn toàn ở trình duyệt, không có backend. Dữ liệu nằm trong localStorage, khóa `mira-demo` (Zustand `persist`, có `migrate` theo phiên bản).
+- Nhánh `main` tự deploy lên Vercel khi push. Bản production: https://mira-one-liard.vercel.app
+- `npm run build` chạy `tsc --noEmit` (strict, `noUnusedLocals`) rồi `vite build`; import thừa là lỗi build.
+- Commit theo Conventional Commits: `feat|fix|style|docs|refactor(scope): ...`, scope là tên khu vực (`live`, `ui`, `chat`, `auth`, `design`…).
+
+## Chạy
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build && npm run preview
+```
+
+Tài khoản mẫu `minh@mira.demo` / `mira1234`, hoặc nút “Dùng tài khoản demo”. OTP luôn là `123456`. Bảng điều khiển demo: Ctrl+Shift+D.
+
+## Những chỗ quan trọng
+
+| Phần | Ở đâu | Ghi chú |
+| --- | --- | --- |
+| Token màu, chữ, bóng | `src/index.css` | Tailwind 4 `@theme inline`; `--color-*: initial` nên màu nào cũng phải khai báo (kể cả `white`, `black`). Sáng/Tối đổi qua `html[data-theme]`. |
+| Thang chữ | `src/index.css`, các `@utility t-*` | Mobile trước (thân 15/22, phụ 13/19), từ 768 px tăng một bậc. `html { text-size-adjust: 100% }` chặn Chrome Android tự phóng chữ. Ô nhập luôn 16 px. |
+| Thang màu tiến độ | `src/components/ui/ProgressBar.tsx`, hàm `progressFill` | 0% chỉ rãnh xám, 1–39% amber, 40–79% blue, 80–99% teal, 100% green kèm dấu tích, tạm dừng xám. Mọi thanh tiến độ dùng component này. |
+| Quy tắc dùng màu | `docs/he-thong-thiet-ke.md` | Tím chỉ cho thương hiệu, hành động chính, trạng thái chọn. Màu trạng thái chỉ là chấm hoặc icon kèm chữ ngắn. |
+| Live | `src/features/live/` | `LivePage.tsx`: Web Speech API (vi-VN), `speechSynthesis`, mức mic qua `AnalyserNode` ghi vào ref (không setState mỗi khung hình). `Aurora.tsx`: canvas nhỏ (≤160 px ngang) + CSS blur, một dải sóng nền và năm đám mây trôi; mỗi trạng thái (nghe, nghĩ, nói, tắt mic) chuyển động khác nhau. `LiveButton.tsx`: nút mở Live trong ô chat và Trang chủ. |
+| Kịch bản trả lời | `src/features/chat/script.ts`, `engine.ts` | Nhận ý định bằng quy tắc (“nhắc mình…”, “thêm việc”, “hôm nay có gì”…). Thay bằng gọi mô hình thật ở đây. |
+| Thẻ đề xuất và hoàn tác | `src/features/chat/Cards.tsx`, `actions.ts` | Mọi hành động của MIRA đi qua thẻ chờ xác nhận; có Hoàn tác. |
+| Dữ liệu và store | `src/store/` | `useApp.ts` (dữ liệu bền), `useSim.ts` (trạng thái mô phỏng), `seed.ts` (dữ liệu mẫu). |
+| Khung và điều hướng | `src/layout/` | Thanh tab viên nén trượt, ẩn khi bàn phím mở; từ 768 px là thanh dọc. |
+
+## Phần chỉ là demo
+
+- Google, Gmail, OTP là mô phỏng; không gửi gì ra ngoài.
+- Câu trả lời của MIRA theo kịch bản; Live nhận giọng thật nhưng trả lời vẫn theo kịch bản, camera chỉ xem trước.
+- Việc nền, tự động hóa và tin chủ động chỉ chạy khi app đang mở.
+- Mật khẩu lưu dạng chữ thường trong localStorage.
+- Danh sách đầy đủ ở mục “Giới hạn của bản demo” trong README.
+
+## Kiểm tra trước khi push
+
+- `npm run build` sạch.
+- Xem ở 390 × 844 (sáng và tối) và 1440 × 900; thử 360 px cho màn hẹp.
+- Live: thử trên Chrome thật vì headless không có mic.
