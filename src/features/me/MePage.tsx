@@ -1,15 +1,17 @@
 import { ChevronRight, FlaskConical, History, ListTodo, Plug, Settings, Zap, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Card } from '../../components/ui/Controls'
+import { cn } from '../../lib/utils'
+import { TONE_SOFT, type DataTone } from '../../lib/tones'
 import { Screen } from '../../layout/Screen'
 import { useAccount, useData } from '../../store/useApp'
 import { useSim } from '../../store/useSim'
 import { useWorkSummary } from '../jobs/summary'
 
-function RowBody({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+function RowBody({ icon: Icon, title, description, tone }: { icon: LucideIcon; title: string; description: string; tone?: DataTone }) {
   return (
     <>
-      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-ctl bg-accent-soft text-accent-strong" aria-hidden="true">
+      <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', tone ? TONE_SOFT[tone] : 'bg-bg-muted text-text-primary')} aria-hidden="true">
         <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
@@ -35,10 +37,10 @@ export function MePage() {
 
   const granted = [connections.calendar && 'Calendar', connections.gmail && 'Gmail'].filter(Boolean)
   const rows = [
-    { to: '/me/jobs', icon: ListTodo, title: 'MIRA đang làm', description: running || waiting ? `${running} việc đang chạy, ${waiting} mục chờ bạn` : 'Chưa có việc nào' },
-    { to: '/me/automation', icon: Zap, title: 'Tự động hóa', description: `${workflows.filter((workflow) => workflow.enabled).length} trên ${workflows.length} mẫu đang bật` },
-    { to: '/me/connections', icon: Plug, title: 'Kết nối & quyền', description: granted.length ? `Đang bật ${granted.join(' và ')}` : 'Chưa bật quyền nào' },
-    { to: '/me/activity', icon: History, title: 'Nhật ký', description: activity.length ? `MIRA đã làm ${activity.length} việc` : 'MIRA chưa làm việc nào' },
+    { to: '/me/jobs', icon: ListTodo, tone: 'blue' as DataTone, title: 'MIRA đang làm', description: running || waiting ? `${running} việc đang chạy, ${waiting} mục chờ bạn` : 'Chưa có việc nào' },
+    { to: '/me/automation', icon: Zap, tone: 'amber' as DataTone, title: 'Tự động hóa', description: `${workflows.filter((workflow) => workflow.enabled).length} trên ${workflows.length} mẫu đang bật` },
+    { to: '/me/connections', icon: Plug, tone: 'teal' as DataTone, title: 'Kết nối & quyền', description: granted.length ? `Đang bật ${granted.join(' và ')}` : 'Chưa bật quyền nào' },
+    { to: '/me/activity', icon: History, tone: 'coral' as DataTone, title: 'Nhật ký', description: activity.length ? `MIRA đã làm ${activity.length} việc` : 'MIRA chưa làm việc nào' },
     { to: '/me/settings', icon: Settings, title: 'Cài đặt', description: `Tính cách ${personality.toLowerCase()}, thông báo, riêng tư` },
   ]
 

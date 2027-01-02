@@ -42,6 +42,19 @@ Lý do đổi thang chữ (tháng 1/2027):
 - Tiêu đề lớn hơn và siết chữ nhẹ, độ đậm vừa phải: tạo phân cấp rõ (Gestalt: tương phản kích thước) mà không nặng nề.
 - Bỏ chữ in hoa ở nhãn nhỏ: chữ in hoa có dấu mất hình dạng từ nên đọc chậm hơn.
 
+## Màu dữ liệu
+
+Tím chỉ dành cho thương hiệu, nút chính và mục đang chọn. Dữ liệu dùng bốn màu phụ, mỗi màu có bản đậm (thanh, chấm), bản nhạt (nền ô) và bản chữ đạt tương phản 4,5:1 trên nền nhạt, ở cả chế độ sáng và tối.
+
+| Màu | Dùng cho |
+| --- | --- |
+| Xanh ngọc `--teal` | Sự kiện bạn tạo, kết nối, tổng kết tuần |
+| Xanh dương `--blue` | Sự kiện Google, trạng thái "Đang thực hiện", nhãn "Mới", số bước |
+| Vàng cam `--amber` | Chuỗi ngày thói quen, tự động hóa |
+| San hô `--coral` | Vạch giờ hiện tại trên Lịch, nhật ký |
+
+Thanh tiến độ mục tiêu lấy một trong bốn màu theo từng mục tiêu (cố định cho mục tiêu đó), và chuyển xanh lá khi đạt 100%. Màu luôn đi kèm chữ hoặc số, không dùng màu một mình để truyền nghĩa.
+
 ## Hình khối
 
 - Bo góc: thẻ 18 px, sheet 24 px, nút, chip và ô nhập bo tròn hoàn toàn.

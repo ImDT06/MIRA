@@ -1,7 +1,7 @@
 import * as RadixSwitch from '@radix-ui/react-switch'
 import * as RadixTabs from '@radix-ui/react-tabs'
 import { Check, Search } from 'lucide-react'
-import { useId, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -70,13 +70,14 @@ export function Chip({ selected, className, ...props }: ChipProps) {
   )
 }
 
-export type TagTone = 'success' | 'warning' | 'danger' | 'accent' | 'neutral'
+export type TagTone = 'success' | 'warning' | 'danger' | 'accent' | 'info' | 'neutral'
 
 const TAG_TONES: Record<TagTone, string> = {
   success: 'bg-success-soft text-success',
   warning: 'bg-warning-soft text-warning',
   danger: 'bg-danger-soft text-danger',
   accent: 'bg-accent-soft text-accent-strong',
+  info: 'bg-blue-soft text-blue-strong',
   neutral: 'bg-bg-muted text-text-primary',
 }
 
@@ -151,16 +152,51 @@ interface SegmentedProps {
   options: Array<{ value: string; label: string; icon?: ReactNode }>
 }
 
+// Vị trí viên nén lần trước của từng thanh. Khi đổi tab làm màn con gắn lại (như Không gian), viên nén
+// bắt đầu từ chỗ cũ rồi trượt sang chỗ mới, thay vì nhảy thẳng.
+const lastPill = new Map<string, { left: number; width: number }>()
+
 export function Segmented({ label, value, onChange, options }: SegmentedProps) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState(() => lastPill.get(label) ?? null)
+
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const active = list.querySelector<HTMLElement>('[data-state="active"]')
+      if (!active) return
+      const next = { left: active.offsetLeft, width: active.offsetWidth }
+      lastPill.set(label, next)
+      setPill(next)
+    }
+    // Chờ một khung hình để trình duyệt vẽ vị trí cũ trước, nhờ vậy chuyển động trượt mới chạy.
+    const frame = requestAnimationFrame(measure)
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [label, value])
+
   return (
     <RadixTabs.Root value={value} onValueChange={onChange}>
-      <RadixTabs.List aria-label={label} className="flex w-full gap-1 overflow-x-auto rounded-full bg-segment-bg p-1 [scrollbar-width:none]">
+      <RadixTabs.List ref={listRef} aria-label={label} className="relative flex w-full gap-1 overflow-x-auto rounded-full bg-segment-bg p-1 [scrollbar-width:none]">
+        {pill && (
+          <span
+            aria-hidden="true"
+            className="seg-pill pointer-events-none absolute inset-y-1 left-0 rounded-full bg-bg-surface shadow-card"
+            style={{ width: pill.width, transform: `translateX(${pill.left}px)` }}
+          />
+        )}
         {options.map((option) => (
           <RadixTabs.Trigger
             key={option.value}
             value={option.value}
             className={cn(
-              't-small inline-flex min-h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary data-[state=active]:bg-bg-surface data-[state=active]:font-semibold data-[state=active]:text-text-primary data-[state=active]:shadow-card',
+              't-small relative z-[1] inline-flex min-h-9 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-text-secondary transition-colors duration-200 ease-out hover:text-text-primary data-[state=active]:font-semibold data-[state=active]:text-text-primary',
+              !pill && 'data-[state=active]:bg-bg-surface data-[state=active]:shadow-card',
             )}
           >
             {option.icon}

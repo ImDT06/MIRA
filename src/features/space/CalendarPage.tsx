@@ -17,9 +17,10 @@ const HOUR_HEIGHT = 52
 const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
 // Màu theo nguồn, luôn kèm nhãn chữ (D3 mục 14).
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
-  mira: 'bg-accent text-on-accent',
-  google: 'bg-navy-soft text-text-primary',
-  user: 'border border-border-default bg-bg-surface text-text-primary',
+  // Mỗi nguồn một màu, có vạch màu bên trái để phân biệt cả khi ô rất hẹp.
+  mira: 'border-l-[3px] border-accent bg-accent-soft text-accent-strong',
+  google: 'border-l-[3px] border-blue bg-blue-soft text-blue-strong',
+  user: 'border-l-[3px] border-teal bg-teal-soft text-teal-strong',
 }
 
 const overlaps = (a: Pick<CalendarEvent, 'start' | 'end'>, b: Pick<CalendarEvent, 'start' | 'end'>) =>
@@ -216,13 +217,13 @@ function DayColumn({ date, events, from, hours, minutes, highlightId, onOpen }: 
   const isToday = date === addDays(0)
   const offset = (value: number) => ((value - from * 60) / 60) * HOUR_HEIGHT
   return (
-    <div className={cn('relative min-w-0 flex-1 border-l border-grid-line', isToday && 'bg-accent-soft/40')} style={{ height: HOUR_HEIGHT * hours }}>
+    <div className={cn('relative min-w-0 flex-1 border-l border-grid-line', isToday && 'bg-bg-muted/50')} style={{ height: HOUR_HEIGHT * hours }}>
       {Array.from({ length: hours }, (_, hour) => (
         <div key={hour} className="border-b border-grid-line" style={{ height: HOUR_HEIGHT }} />
       ))}
       {isToday && minutes >= from * 60 && minutes <= (from + hours) * 60 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 bg-accent" style={{ top: offset(minutes) }}>
-          <span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-accent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 bg-coral" style={{ top: offset(minutes) }}>
+          <span className="absolute -left-1 -top-[3px] size-2 rounded-full bg-coral" />
         </div>
       )}
       {placed.map(({ event, lane, lanes }) => {

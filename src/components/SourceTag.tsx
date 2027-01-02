@@ -11,11 +11,12 @@ export const MiraTag = () => <Tag tone="accent">MIRA tạo</Tag>
 
 // Trạng thái dạng chữ màu nhỏ trên dòng phụ, như Claude Duet: màu chỉ nằm ở chữ,
 // không tô cả khối, nên mắt vẫn đọc tên việc trước (hệ thống phân cấp, figure–ground).
-// Cam là cần chú ý, tím là MIRA làm, xanh lá là đã xong. Màu luôn đi kèm chữ, không dùng màu một mình.
-export type StatusTone = 'warning' | 'accent' | 'success' | 'danger' | 'muted'
+// Cam là cần chú ý, tím là MIRA làm, xanh dương là mới, xanh lá là đã xong. Màu luôn đi kèm chữ, không dùng màu một mình.
+export type StatusTone = 'warning' | 'accent' | 'info' | 'success' | 'danger' | 'muted'
 const STATUS_TONE: Record<StatusTone, string> = {
   warning: 'font-semibold text-warning',
   accent: 'font-semibold text-accent',
+  info: 'font-semibold text-blue-strong',
   success: 'font-semibold text-success',
   danger: 'font-semibold text-danger',
   muted: 'text-text-secondary',

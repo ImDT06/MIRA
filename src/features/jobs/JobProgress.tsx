@@ -44,7 +44,7 @@ const ENDED: Record<Exclude<JobState, 'running' | 'failed' | 'stopped'>, string>
 export function JobProgress({ job, state }: { job: Job; state: JobState }) {
   if (state === 'running') {
     return (
-      <StateCard state="active" overline="Đang làm" status={<Tag tone="accent">{`${job.step}/${job.steps.length} bước`}</Tag>} title={job.title}>
+      <StateCard state="active" overline="Đang làm" status={<Tag tone="info">{`${job.step}/${job.steps.length} bước`}</Tag>} title={job.title}>
         <Steps job={job} />
         <CardActions>
           <Button variant="secondary" small onClick={() => stopJob(job.id)}>
