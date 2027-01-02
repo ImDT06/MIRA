@@ -85,6 +85,13 @@ Tài khoản mẫu: `minh@mira.demo` / `mira1234`. Mã OTP khi đăng ký hoặc
 
 Khung thiết kế là 390 × 844. Trên máy tính, mở công cụ giả lập điện thoại của trình duyệt để xem đúng bản mobile; từ 768 px thanh tab chuyển thành thanh điều hướng dọc, từ 1024 px Trò chuyện và Trí nhớ có hai cột (D2.1.1 mục 4).
 
+## Cài như app trên điện thoại
+
+Mở bản online, rồi thêm vào màn hình chính. Mở từ icon MIRA thì app chạy toàn màn hình, không có thanh địa chỉ.
+
+- **Android:** mở bằng Chrome, bấm ⋮ → Thêm vào màn hình chính → Cài đặt.
+- **iPhone:** mở bằng Safari, bấm Chia sẻ → Thêm vào MH chính.
+
 ## Cấu trúc thư mục
 
 ```

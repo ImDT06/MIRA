@@ -157,6 +157,8 @@ export const checkLogin = (email: string, password: string) =>
 const applyTheme = (pref: ThemePref) => {
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  // Thanh trạng thái của máy cùng màu nền màn hình (--bg-default), nhất là khi mở như app từ màn hình chính.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d0d0f' : '#f7f7f9')
 }
 
 applyTheme(useApp.getState().theme)
