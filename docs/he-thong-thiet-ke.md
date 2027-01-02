@@ -55,7 +55,7 @@ Nền và chữ trung tính. Màu chỉ xuất hiện khi mang nghĩa, và luôn
 | Đỏ `--danger` | Lỗi, xóa, không hoàn tác | Thông báo lỗi, nút Xóa, nút kết thúc Live |
 | San hô `--coral` | Chưa đọc, thời điểm hiện tại | Chấm chưa đọc, vạch giờ hiện tại trên Lịch |
 
-Icon ở Tôi, Thông báo, Tự động hóa để trung tính; sự kiện Google và sự kiện bạn tạo dùng nền xám, chỉ sự kiện MIRA tạo mang tím.
+Icon ở Tôi, Tự động hóa để trung tính; ở Thông báo mỗi loại có một màu kèm tên loại để lướt là phân biệt được; sự kiện Google và sự kiện bạn tạo dùng nền xám, chỉ sự kiện MIRA tạo mang tím.
 
 ## Thang màu tiến độ
 

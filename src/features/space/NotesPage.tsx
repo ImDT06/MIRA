@@ -1,6 +1,6 @@
 import { Pencil, StickyNote, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { MiraTag } from '../../components/SourceTag'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, SearchField } from '../../components/ui/Controls'
@@ -13,7 +13,18 @@ import { toast } from '../../store/useToast'
 import type { Note } from '../../store/types'
 import { SpaceScreen } from './SpaceScreen'
 
-function NoteSheet({ note, onClose, onDelete }: { note: Note | null; onClose: () => void; onDelete: () => void }) {
+export const removeNote = (note: Note) => {
+  updateData((data) => {
+    data.notes = data.notes.filter((item) => item.id !== note.id)
+  })
+  toast('Đã xóa ghi chú', () =>
+    updateData((data) => {
+      data.notes.unshift(note)
+    }),
+  )
+}
+
+export function NoteSheet({ note, onClose, onDelete }: { note: Note | null; onClose: () => void; onDelete: () => void }) {
   const [title, setTitle] = useState(note?.title ?? '')
   const [body, setBody] = useState(note?.body ?? '')
   const [error, setError] = useState('')
@@ -56,28 +67,20 @@ function NoteSheet({ note, onClose, onDelete }: { note: Note | null; onClose: ()
 
 export function NotesPage() {
   const notes = useData((data) => data.notes)
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState<Note | null>(null)
 
-  const opened = notes.find((note) => note.id === params.get('note'))
-  const open = (id?: string) => setParams(id ? { note: id } : {}, { replace: true })
   const results = useMemo(() => {
     const term = query.trim().toLowerCase()
     return notes.filter((note) => `${note.title} ${note.body}`.toLowerCase().includes(term)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }, [notes, query])
 
-  const remove = (note: Note) => {
-    updateData((data) => {
-      data.notes = data.notes.filter((item) => item.id !== note.id)
-    })
-    toast('Đã xóa ghi chú', () =>
-      updateData((data) => {
-        data.notes.unshift(note)
-      }),
-    )
-  }
+  // Liên kết cũ dạng ?note= nay mở thẳng trang của ghi chú.
+  const linked = params.get('note')
+  if (linked) return <Navigate to={`/space/notes/${linked}`} replace />
 
   return (
     <SpaceScreen tab="notes" addLabel="Thêm ghi chú" onAdd={() => setCreating(true)}>
@@ -101,9 +104,9 @@ export function NotesPage() {
               {results.map((note) => (
                 <li key={note.id}>
                   <Card className="relative p-4 pr-12">
-                    <button type="button" onClick={() => open(note.id)} className="t-title line-clamp-2 text-left before:absolute before:inset-0 before:rounded-card">
+                    <Link to={`/space/notes/${note.id}`} className="t-title line-clamp-2 text-left before:absolute before:inset-0 before:rounded-card">
                       {note.title}
-                    </button>
+                    </Link>
                     <p className="t-small mt-1 line-clamp-2 whitespace-pre-line text-text-secondary">{note.body}</p>
                     <div className="mt-2 flex min-h-6 items-center gap-2">
                       <span className="t-caption text-text-secondary">{dueLabel(note.createdAt)}</span>
@@ -113,7 +116,7 @@ export function NotesPage() {
                       <RowMenu
                         label={`Thao tác cho: ${note.title}`}
                         items={[
-                          { label: 'Sửa', icon: Pencil, onSelect: () => open(note.id) },
+                          { label: 'Sửa', icon: Pencil, onSelect: () => void navigate(`/space/notes/${note.id}?edit=1`) },
                           { label: 'Xóa', icon: Trash2, danger: true, onSelect: () => setDeleting(note) },
                         ]}
                       />
@@ -127,16 +130,14 @@ export function NotesPage() {
       )}
 
       {creating && <NoteSheet note={null} onClose={() => setCreating(false)} onDelete={() => undefined} />}
-      {opened && !deleting && <NoteSheet key={opened.id} note={opened} onClose={() => open()} onDelete={() => setDeleting(opened)} />}
       {deleting && (
         <ConfirmDelete
           title="Xóa ghi chú này?"
           confirmLabel="Xóa"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
-            remove(deleting)
+            removeNote(deleting)
             setDeleting(null)
-            open()
           }}
         >
           “{deleting.title}” sẽ bị xóa khỏi Ghi chú.

@@ -14,9 +14,12 @@ export function useIdeas(): string[] {
     const today = addDays(0)
     const open = tasks.filter(isOpenTask)
     const overdue = open.some((task) => task.due && task.due < today)
+    const urgent = open.find((task) => task.priority === 'Cao' && task.due > today)
     const later = open.some((task) => task.due === today && task.priority !== 'Cao')
     return [
       waiting > 0 && 'Có gì đang chờ mình?',
+      open.length > 2 && 'Lên kế hoạch tuần này',
+      urgent && `Lên kế hoạch cho ${urgent.title}`,
       overdue && 'Dời việc quá hạn sang mai',
       later && 'Dời việc chưa gấp sang mai',
       evening && 'Mai có gì?',

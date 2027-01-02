@@ -19,6 +19,7 @@ import { askHere, FEED_ID, findConversation, startCareChat, todayMessages } from
 import { isSettled, MessageView, QuickReplies } from '../chat/MessageView'
 import { WorkList } from '../jobs/WorkList'
 import { useWorkSummary } from '../jobs/summary'
+import { UpcomingReminders } from '../reminders/ReminderCard'
 import { collapseClass, useCompleteTask } from '../space/useCompleteTask'
 
 const MAX_ITEMS = 4
@@ -239,7 +240,7 @@ function ItemBody({ item, checkbox, struck }: { item: Item; checkbox?: ReactNode
           <CalendarDays size={20} />
         </span>
       )}
-      <Link to={isTask ? '/space/tasks' : `/space/calendar?event=${item.event.id}`} className="min-w-0 flex-1 rounded-tag py-1">
+      <Link to={isTask ? `/space/tasks/${item.task.id}` : `/space/calendar/${item.event.id}?date=${addDays(0)}`} className="min-w-0 flex-1 rounded-tag py-1">
         <span className={cn('t-title block transition-colors duration-300', struck && 'text-text-secondary')}>
           <span className={cn('strike', struck && 'strike-on')}>{title}</span>
         </span>
@@ -418,11 +419,15 @@ export function HomePage() {
             </p>
           )}
           {today.slow ? <SlowLine /> : !checkedIn && <Checkin />}
+          {!wide && <UpcomingReminders />}
           {!wide && list}
           <TodayThread />
         </Screen>
       </div>
-      {wide && <WorkPanel>{list}</WorkPanel>}
+      {wide && <WorkPanel>
+          <UpcomingReminders />
+          {list}
+        </WorkPanel>}
     </div>
   )
 }

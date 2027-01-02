@@ -1,5 +1,5 @@
 import { addDays, uid } from '../lib/utils'
-import type { Account, Conversation, Message, Settings, UserData, Workflow } from './types'
+import type { Account, Conversation, Message, Ref, Settings, UserData, Workflow } from './types'
 
 export const DEMO_EMAIL = 'minh@mira.demo'
 export const DEMO_PASSWORD = 'mira1234'
@@ -69,6 +69,8 @@ export const emptyData = (): UserData => ({
   jobs: [],
   nudges: { lastAt: null, sent: [] },
   notifications: [],
+  links: [],
+  reminders: [],
   settings: defaultSettings(),
 })
 
@@ -81,6 +83,29 @@ const pastChat = (title: string, daysAgo: number, lines: Array<[Message['role'],
   ctx: {},
   messages: lines.map(([role, text]) => ({ id: uid(), role, text, status: 'done' })),
 })
+
+// Những mục của Minh đã nối sẵn với nhau, gọi theo tên cho dễ đọc.
+const LINKED: Array<[string, string]> = [
+  ['Nộp báo cáo thực tập', 'Dàn ý báo cáo thực tập'],
+  ['Nộp báo cáo thực tập', 'Hoàn thành thực tập học kỳ'],
+  ['Nộp báo cáo thực tập', 'Gặp thầy hướng dẫn'],
+  ['Chuẩn bị bài thuyết trình đồ án', 'Tóm tắt cuộc họp nhóm đồ án'],
+  ['Chuẩn bị bài thuyết trình đồ án', 'Họp nhóm'],
+  ['Viết thư xin học bổng', 'Hồ sơ học bổng cần chuẩn bị'],
+  ['Đọc 12 cuốn sách trong năm', 'Đọc sách 20 phút'],
+  ['Chạy được 5 km liên tục', 'Chạy bộ'],
+]
+
+const linkSeeds = (data: UserData): UserData => {
+  const refs = new Map<string, Ref>([
+    ...data.habits.map((item) => [item.title, `habit:${item.id}`] as const),
+    ...data.events.map((item) => [item.title, `event:${item.id}`] as const),
+    ...data.goals.map((item) => [item.title, `goal:${item.id}`] as const),
+    ...data.notes.map((item) => [item.title, `note:${item.id}`] as const),
+    ...data.tasks.map((item) => [item.title, `task:${item.id}`] as const),
+  ])
+  return { ...data, links: LINKED.map(([a, b]) => [refs.get(a)!, refs.get(b)!]) }
+}
 
 // Dữ liệu của nhân vật Minh trong User Flow: đã kết nối Google nhưng chưa cấp quyền Gmail (điểm bắt đầu F5).
 // Hôm nay giữ đúng 3 việc chưa xong và các khung sáng còn trống, vì F4 và F6 dựa vào đó.
@@ -129,7 +154,7 @@ export const minhData = (): UserData => {
     summary: 'Đã xong: Gửi dàn ý cho thầy, Làm slide nhóm.\nCòn lại: Ôn từ vựng tuần 3.\nGợi ý ngày mai: làm báo cáo thực tập trước buổi họp.',
     proposal: { items: [{ taskId: leftoverId, title: 'Ôn từ vựng tuần 3', from: addDays(-1), to: today }], state: 'pending' },
   })
-  return {
+  return linkSeeds({
     ...emptyData(),
     workflows,
     notifications: [
@@ -147,7 +172,7 @@ export const minhData = (): UserData => {
       memory('Tối Chủ nhật thường gọi điện về nhà', 20),
     ],
     tasks: [
-      { id: uid(), title: 'Nộp báo cáo thực tập', due: today, time: '17:00', priority: 'Cao', status: 'Cần làm' },
+      { id: uid(), title: 'Nộp báo cáo thực tập', due: today, time: '17:00', priority: 'Cao', status: 'Cần làm', steps: [{ id: uid(), title: 'Viết phần mở đầu', done: true }, { id: uid(), title: 'Viết các việc đã làm mỗi tuần', done: true }, { id: uid(), title: 'Viết kết luận', done: false }, { id: uid(), title: 'Đọc lại rồi nộp', done: false }] },
       { id: uid(), title: 'Đọc tài liệu môn học', due: today, priority: 'Vừa', status: 'Cần làm' },
       { id: uid(), title: 'Dọn lại ghi chú tuần trước', due: today, priority: 'Thấp', status: 'Cần làm' },
       { id: uid(), title: 'Trả lời mail của nhóm đồ án', due: today, priority: 'Vừa', status: 'Đã xong' },
@@ -229,7 +254,7 @@ export const minhData = (): UserData => {
         ['mira', 'Thường cần các giấy tờ sau, bạn kiểm tra lại yêu cầu của từng trường nhé:\n\n- Bảng điểm\n- Thư giới thiệu\n- Chứng chỉ ngoại ngữ\n- Bài luận cá nhân\n\nMình đã ghi danh sách này vào Ghi chú.'],
       ]),
     ],
-  }
+  })
 }
 
 export const demoAccount = (): Account => ({

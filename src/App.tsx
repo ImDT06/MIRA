@@ -18,6 +18,11 @@ import { SettingsPage } from './features/settings/SettingsPage'
 import { CalendarPage } from './features/space/CalendarPage'
 import { GoalsPage } from './features/space/GoalsPage'
 import { NotesPage } from './features/space/NotesPage'
+import { EventPage } from './features/space/EventPage'
+import { GoalPage } from './features/space/GoalPage'
+import { NotePage } from './features/space/NotePage'
+import { TaskPage } from './features/space/TaskPage'
+import { Ringing } from './features/reminders/Ringing'
 import { TasksPage } from './features/space/TasksPage'
 import { AppShell } from './layout/AppShell'
 import { useApp } from './store/useApp'
@@ -53,9 +58,13 @@ export function App() {
             <Route path="space">
               <Route index element={<Navigate to="tasks" replace />} />
               <Route path="tasks" element={<TasksPage />} />
+              <Route path="tasks/:id" element={<TaskPage />} />
               <Route path="calendar" element={<CalendarPage />} />
+              <Route path="calendar/:id" element={<EventPage />} />
               <Route path="notes" element={<NotesPage />} />
+              <Route path="notes/:id" element={<NotePage />} />
               <Route path="goals" element={<GoalsPage />} />
+              <Route path="goals/:id" element={<GoalPage />} />
             </Route>
             <Route path="memory" element={<MemoryPage />} />
             <Route path="me" element={<MePage />} />
@@ -70,6 +79,7 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Ringing />
       <Toaster />
       <DemoPanel />
     </Tooltip.Provider>

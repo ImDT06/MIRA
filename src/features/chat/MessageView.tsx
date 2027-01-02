@@ -8,15 +8,15 @@ import { useAgent } from '../../store/useAgent'
 import { useApp } from '../../store/useApp'
 import { useStream } from '../../store/useStream'
 import { toast } from '../../store/useToast'
-import type { Card, JobCard, Message } from '../../store/types'
+import type { Card, JobCard, ReminderCard, Message } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
 import { CardView } from './Cards'
 import { findConversation, regenerate } from './engine'
 import { plainText, RichText } from './RichText'
 
-export const isSettled = (card?: Card) => card && (card.kind === 'job' || isDecided(card))
+export const isSettled = (card?: Card) => card && (card.kind === 'job' || card.kind === 'reminder' || isDecided(card))
 
-const isDecided = (card: Exclude<Card, JobCard>) => card.state !== 'draft' && card.state !== 'proposed' && card.state !== 'editing' && card.state !== 'cancelled' && card.state !== 'failed'
+const isDecided = (card: Exclude<Card, JobCard | ReminderCard>) => card.state !== 'draft' && card.state !== 'proposed' && card.state !== 'editing' && card.state !== 'cancelled' && card.state !== 'failed'
 
 interface MessageViewProps {
   message: Message

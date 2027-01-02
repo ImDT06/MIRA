@@ -13,10 +13,16 @@ import { askHere, FEED_ID, findConversation, startChat, todayMessages } from '..
 import { MessageView, QuickReplies } from '../chat/MessageView'
 import { hasNavBar } from '../../layout/nav'
 import { NavBar } from '../../layout/NavRail'
+import { isReminderCommand } from '../reminders/reminders'
+import { withContext } from './here'
 import { useIdeas } from './ideas'
 
 // Mỗi màn gợi một câu đúng với nội dung đang xem, để người dùng biết có thể nói gì ở đây.
 const PLACEHOLDERS: Array<[RegExp, string]> = [
+  [/^\/space\/tasks\/./, 'Thử “lên kế hoạch”'],
+  [/^\/space\/goals\/./, 'Thử “lên kế hoạch”'],
+  [/^\/space\/calendar\/./, 'Thử “chuẩn bị giúp mình”'],
+  [/^\/space\/notes\/./, 'Thử “tách thành việc”'],
   [/^\/space\/tasks/, 'Thử “xong báo cáo”'],
   [/^\/space\/calendar/, 'Thử “họp thứ Sáu 9h”'],
   [/^\/space\/notes/, 'Thử “ghi chú: …”'],
@@ -43,8 +49,9 @@ function Reply({ leaving, onClose }: { leaving: boolean; onClose: () => void }) 
   const message = messages[messages.length - 1]
   const asked = messages[messages.length - 2]
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Kế hoạch dài thì đọc từ đầu; thẻ ngắn thì đưa nút vào tầm nhìn.
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: message?.card ? scrollRef.current.scrollHeight : 0 })
+    scrollRef.current?.scrollTo({ top: message?.card && message.card.kind !== 'plan' ? scrollRef.current.scrollHeight : 0 })
   }, [message?.card])
   if (!conversation || message?.role !== 'mira') return null
   const busy = message.status === 'streaming'
@@ -59,7 +66,7 @@ function Reply({ leaving, onClose }: { leaving: boolean; onClose: () => void }) 
           <X size={20} />
         </IconButton>
       </div>
-      <div ref={scrollRef} className="max-h-[46dvh] overflow-y-auto px-4 pb-4">
+      <div ref={scrollRef} className="max-h-[56dvh] overflow-y-auto px-4 pb-4">
         <MessageView
           bare
           message={message}
@@ -126,7 +133,8 @@ export function AgentDock() {
       navigate('/chat/thread')
       return
     }
-    askHere(text, attachments)
+    // Đang xem câu trả lời trước thì “xong”, “dời sang mai” là nói tiếp với nó, không phải với mục trên màn.
+    askHere(replyOpen || isReminderCommand(text) ? text : withContext(text, pathname), attachments)
     if (!home) useAgent.getState().set({ replyOpen: true })
   }
 
