@@ -24,20 +24,20 @@ Toàn bộ token nằm trong `src/index.css`. Mỗi token giữ nguyên vai trò
 
 Be Vietnam Pro, bốn độ đậm 400, 500, 600, 700. Giữ font này vì nó được thiết kế riêng cho tiếng Việt: dấu chồng hai tầng (ễ, ặ, ỗ) không đè lên dòng trên, chữ có độ mở rộng nên dễ đọc ở cỡ nhỏ.
 
-| Tiện ích | Cỡ / dòng | Dùng cho |
-| --- | --- | --- |
-| `t-display` | 30 / 38, giãn chữ -2% | Lời chào ở màn đăng nhập |
-| `t-h1` | 26 / 34, giãn chữ -1,5% | Tiêu đề màn tab |
-| `t-h2` | 19 / 27, đậm 600 | Tiêu đề mục |
-| `t-title` | 17 / 24 | Tên việc, tên thẻ |
-| `t-body` | 16 / 24 | Nội dung, ô nhập |
-| `t-small` | 14 / 21 | Dòng phụ |
-| `t-caption` | 13 / 18 | Chú thích |
-| `t-overline` | 13 / 18, đậm 600, viết thường | Nhãn nhóm nhỏ |
+| Tiện ích | Điện thoại (cỡ / dòng) | Từ 768 px | Dùng cho |
+| --- | --- | --- | --- |
+| `t-display` | 28 / 34 | 30 / 38 | Lời chào lớn |
+| `t-h1` | 24 / 31 | 26 / 34 | Tiêu đề màn tab |
+| `t-h2` | 18 / 25 | 18 / 25 | Tiêu đề mục |
+| `t-title` | 16 / 22 | 16 / 22 | Tên việc, tên thẻ |
+| `t-body` | 15 / 22 | 16 / 24 | Nội dung (ô nhập luôn 16 px) |
+| `t-small` | 13 / 19 | 14 / 21 | Dòng phụ |
+| `t-caption` | 12 / 16 | 12 / 16 | Chú thích |
+| `t-overline` | 12 / 16, viết thường | 12 / 16 | Nhãn nhóm nhỏ |
 
-Lý do đổi thang chữ (tháng 1/2027):
+Lý do chọn thang chữ (tháng 1/2027):
 
-- Thân chữ 16 px thay vì 15 px: cỡ tối thiểu dễ đọc trên điện thoại, và iOS không tự phóng to trang khi chạm vào ô nhập dưới 16 px.
+- Trên điện thoại thân chữ 15 px, dòng phụ 13 px cho gọn; `text-size-adjust: 100%` chặn Chrome Android tự phóng chữ. Ô nhập giữ 16 px để iOS không tự phóng to trang khi chạm vào.
 - Khoảng dòng 1,5 cho thân chữ: tiếng Việt có dấu trên và dưới, dòng chật làm dấu dính vào dòng kề.
 - Tiêu đề lớn hơn và siết chữ nhẹ, độ đậm vừa phải: tạo phân cấp rõ (Gestalt: tương phản kích thước) mà không nặng nề.
 - Bỏ chữ in hoa ở nhãn nhỏ: chữ in hoa có dấu mất hình dạng từ nên đọc chậm hơn.

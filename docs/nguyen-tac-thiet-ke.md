@@ -43,8 +43,8 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Các nút “Tiếp tục với…” ở nửa dưới màn đăng nhập, nút Live cao 64 px ở đáy màn | **Fitts**: mục tiêu lớn, nằm trong tầm ngón cái |
 | Đăng nhập tách bước: chọn cách vào, rồi email, rồi mật khẩu; mỗi màn một câu hỏi | **Hick**: ít lựa chọn mỗi lúc thì quyết định nhanh hơn |
 | Icon thay chữ cho các nút quen thuộc, tên vẫn có trong tooltip | Giảm tải nhận thức, giữ **khả năng khám phá** |
-| Live chỉ có một quả cầu mềm, một chữ trạng thái và ba nút tròn ở đáy; phụ đề nhỏ, tắt được | **Tối giản** (Nielsen 8) và **Fitts**: nút lớn trong tầm ngón cái |
-| Trạng thái Live thể hiện bằng chuyển động (phồng theo giọng, xoay nhanh khi nghĩ, nhạt khi tắt micro) kèm một chữ | **Feedback** của Norman, không dựa vào màu một mình |
+| Live theo kiểu Gemini Live: một dải sáng tím dâng từ đáy, một chữ trạng thái, phụ đề tắt được và ba nút tròn lớn ở đáy, nút kết thúc màu đỏ | **Tối giản** (Nielsen 8) và **Fitts**: nút lớn trong tầm ngón cái |
+| Trạng thái Live thể hiện bằng chuyển động của dải sáng (dâng theo giọng, chảy nhanh hơn khi nghĩ, xám lại khi tắt micro) kèm một chữ | **Feedback** của Norman, không dựa vào màu một mình |
 
 ## Màu và khả năng tiếp cận
 
