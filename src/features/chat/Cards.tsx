@@ -16,7 +16,7 @@ import { slotLabel } from './script'
 type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
 const SHELL: Record<ShellState, string> = {
-  proposal: 'border-dashed border-accent bg-accent-soft',
+  proposal: 'border-[1.5px] border-dashed border-accent bg-accent-soft',
   pending: 'border-[1.5px] border-text-primary bg-bg-surface shadow-card',
   done: 'border-border-default bg-bg-surface shadow-card',
   active: 'border-border-default bg-bg-surface shadow-card',
@@ -37,7 +37,7 @@ export function StateCard({ state, overline, status, title, description, childre
   return (
     <section aria-label={`${overline}: ${title}`} className={cn('rounded-card border p-4', SHELL[state])}>
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
-        <p className={cn('t-overline flex items-center gap-1.5', state === 'proposal' ? 'text-accent' : state === 'done' ? 'text-success' : 'text-text-secondary')}>
+        <p className={cn('t-overline flex items-center gap-1.5', state === 'proposal' || state === 'pending' ? 'text-accent' : state === 'done' ? 'text-success' : 'text-text-secondary')}>
           {state === 'proposal' && <Sparkle size={14} />}
           {state === 'done' && <Check size={14} strokeWidth={3} aria-hidden="true" />}
           {overline}

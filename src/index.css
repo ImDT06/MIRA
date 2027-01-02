@@ -5,7 +5,7 @@
   color-scheme: light;
   --bg-default: #f7f6f2;
   --bg-surface: #ffffff;
-  --bg-muted: #e9e8e4;
+  --bg-muted: #eceef2;
   --primary: #1f2a44;
   --primary-pressed: #2e3a5c;
   --on-primary: #ffffff;
@@ -18,14 +18,14 @@
   --accent-strong: #1f2a44;
   --text-primary: #1f2a44;
   --text-secondary: #5f6673;
-  --border-default: #e4e2dc;
+  --border-default: #e2e4ea;
   --success: #256b4d;
   --success-soft: #e3f2ea;
   --warning: #8a6412;
   --warning-soft: #fbf0d4;
   --danger: #b3261e;
   --danger-soft: #fbe3e1;
-  --disabled-bg: #e9e8e4;
+  --disabled-bg: #eceef2;
   --disabled-text: #8a8f99;
   --overlay: rgb(31 42 68 / 0.45);
   --brief-bg: #1f2a44;
@@ -36,7 +36,9 @@
   --brief-button: #3a4766;
   --snack-bg: #1f2a44;
   --snack-text: #ffffff;
-  --card-shadow: 0 1px 3px rgb(31 42 68 / 0.06);
+  --card-shadow: 0 1px 2px rgb(31 42 68 / 0.04);
+  --toggle-off: #d5d9e3;
+  --segment-bg: #e2e4ea;
 }
 
 :root[data-theme="dark"] {
@@ -75,6 +77,8 @@
   --snack-bg: #3a4766;
   --snack-text: #ffffff;
   --card-shadow: none;
+  --toggle-off: #3a4766;
+  --segment-bg: #2c3350;
 }
 
 @theme inline {
@@ -113,6 +117,8 @@
   --color-brief-button: var(--brief-button);
   --color-snack-bg: var(--snack-bg);
   --color-snack-text: var(--snack-text);
+  --color-toggle-off: var(--toggle-off);
+  --color-segment-bg: var(--segment-bg);
 
   --font-sans: "Be Vietnam Pro", -apple-system, "SF Pro Text", Roboto, system-ui, sans-serif;
 
@@ -191,11 +197,11 @@
   }
 }
 
-/* Khoảng trống phía dưới cho thành phần nổi: thanh tab 54 px chỉ có trên điện thoại. */
+/* Khoảng trống phía dưới cho thành phần nổi: thanh tab 56 px chỉ có trên điện thoại. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --tabbar: calc(54px + var(--safe-bottom));
+  --tabbar: calc(56px + var(--safe-bottom));
 }
 @media (min-width: 768px) {
   :root {

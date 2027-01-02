@@ -1,4 +1,4 @@
-import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, Moon, Sun } from 'lucide-react'
+import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, MessageCircle, Moon, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Sparkle } from '../../components/Logo'
@@ -47,16 +47,16 @@ function CheckinCard() {
     }
   }
   return (
-    <Card className="p-4 pt-2">
+    <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="t-title">Hôm nay bạn thấy thế nào?</h2>
         <button type="button" className={linkClass} onClick={() => save(null)}>
           Bỏ qua
         </button>
       </div>
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MOODS.map(({ value, reply }) => (
-          <Chip key={value} className="shrink-0 flex-1 justify-center whitespace-nowrap !px-2.5" onClick={() => save(value, reply)}>
+          <Chip key={value} className="justify-center whitespace-nowrap !px-3" onClick={() => save(value, reply)}>
             {value}
           </Chip>
         ))}
@@ -79,33 +79,30 @@ function SlowBanner() {
     )
   }
   return (
-    <section aria-labelledby="slow-heading" className="rounded-card bg-accent-soft p-4">
-      <div className="flex items-start gap-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-surface text-accent" aria-hidden="true">
-          <Moon size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="slow-heading" className="t-title">
-            Đang chậm lại
-          </h2>
-          <p className="t-small">Hôm nay mình chỉ giữ việc quan trọng.</p>
-        </div>
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <Button
-          small
+    <section aria-labelledby="slow-heading" className="flex items-center gap-3 rounded-card bg-accent-soft py-4 pl-3 pr-4">
+      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-surface text-accent" aria-hidden="true">
+        <Moon size={20} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="slow-heading" className="t-title">
+          Đang chậm lại
+        </h2>
+        <p className="t-small text-text-secondary">Hôm nay chỉ giữ việc quan trọng</p>
+        <button
+          type="button"
+          className="t-small mt-0.5 inline-flex min-h-8 items-center font-semibold text-accent hover:underline"
           onClick={() => {
             startCareChat()
             navigate('/chat/thread')
           }}
         >
           Nói với MIRA
-        </Button>
-        <Button variant="text" small onClick={turnOff}>
-          Tắt
-          <span className="sr-only"> chế độ chậm lại</span>
-        </Button>
+        </button>
       </div>
+      <button type="button" className="t-button press inline-flex min-h-11 shrink-0 items-center rounded-full bg-bg-surface px-5 text-accent hover:bg-bg-muted" onClick={turnOff}>
+        Tắt
+        <span className="sr-only"> chế độ chậm lại</span>
+      </button>
     </section>
   )
 }
@@ -173,15 +170,16 @@ function BriefCard({ workflow, today }: { workflow: Workflow; today: ReturnType<
   const { title, body } = briefText(evening, today)
   const Icon = evening ? Moon : Sun
   return (
-    <section aria-label={workflow.title} className="rounded-card border border-brief-border bg-brief-bg p-4 text-brief-text">
-      <p className="t-overline flex items-center gap-1.5 text-brief-overline">
-        <Icon size={14} aria-hidden="true" />
+    <section aria-label={workflow.title} className="relative overflow-hidden rounded-card border border-brief-border bg-brief-bg p-5 text-brief-text">
+      <Icon size={32} strokeWidth={1.8} className="absolute right-5 top-5 text-brief-overline" aria-hidden="true" />
+      <p className="t-overline pr-12 text-brief-overline">
         {workflow.title} · {workflow.time}
       </p>
-      <h2 className="t-title mt-1">{title}</h2>
-      <p className="t-small mt-1 text-brief-muted">{body}</p>
-      <button type="button" className="t-button press mt-3 inline-flex min-h-11 items-center rounded-full bg-brief-button px-4 text-[#fff]" onClick={() => setOpen(true)}>
+      <h2 className="t-h2 mt-2 max-w-[24ch] pr-10 !text-[1.1875rem] !leading-[1.625rem] !font-semibold">{title}</h2>
+      <p className="t-small mt-2 text-brief-muted">{body}</p>
+      <button type="button" className="t-small press -ml-1 mt-2 inline-flex min-h-10 items-center gap-1 rounded-full px-1 font-semibold text-brief-overline hover:underline" onClick={() => setOpen(true)}>
         Xem chi tiết
+        <ChevronRight size={16} aria-hidden="true" />
       </button>
       {open && (
         <Dialog open onClose={() => setOpen(false)} title={workflow.title}>
@@ -213,11 +211,11 @@ function ItemCard({ item }: { item: Item }) {
   const mira = isTask ? item.task.source === 'mira' : item.event.source === 'mira'
   return (
     <li>
-      <Card className="flex min-h-[74px] items-center gap-2 px-3 py-2">
+      <Card className="flex min-h-16 items-center gap-3 py-2 pl-3 pr-4">
         {isTask ? (
           <Checkbox hideLabel label={`Đánh dấu xong: ${title}`} checked={false} onChange={() => setTaskDone(item.task, true)} />
         ) : (
-          <span className="mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-ctl bg-navy-soft" aria-hidden="true">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-ctl bg-navy-soft text-text-primary" aria-hidden="true">
             <CalendarDays size={20} />
           </span>
         )}
@@ -251,14 +249,14 @@ function AskMira() {
         ask()
       }}
     >
-      <div className="flex h-[3.25rem] items-center gap-2 rounded-full border border-border-default bg-bg-surface pl-4 pr-1 shadow-card focus-within:border-accent">
-        <Sparkle size={20} className="shrink-0 text-accent" />
+      <div className="flex h-[3.25rem] items-center gap-3 rounded-full border-[1.5px] border-accent bg-bg-surface pl-4 pr-1 shadow-card focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
+        <MessageCircle size={22} className="shrink-0 text-accent" aria-hidden="true" />
         <input
           id="ask-mira"
           aria-label="Hỏi MIRA"
           autoComplete="off"
           enterKeyHint="send"
-          placeholder={listening ? 'Mình đang nghe…' : 'Hỏi MIRA…'}
+          placeholder={listening ? 'Mình đang nghe…' : 'Hỏi MIRA bất cứ điều gì…'}
           value={text}
           onChange={(event) => setText(event.target.value)}
           className="t-body h-full min-w-0 flex-1 bg-transparent placeholder:text-text-secondary"
@@ -300,7 +298,7 @@ export function HomePage() {
       actions={
         <IconButton label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} tone="outline" className="relative" onClick={() => navigate('/notifications')}>
           <Bell size={20} />
-          {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-bg-surface bg-accent-icon" />}
+          {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-bg-surface bg-accent" />}
         </IconButton>
       }
       footer={<AskMira />}
