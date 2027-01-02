@@ -45,23 +45,23 @@ function AuthLayout({ title, subtitle, back, submitLabel, blocked, onSubmit, chi
   }
 
   return (
-    <div className="flex h-dvh items-stretch justify-center md:items-center md:p-6">
+    <div className="relative flex h-dvh items-stretch justify-center overflow-hidden md:items-center md:p-6">
+      {/* Quầng tím mờ phía trên: tạo điểm nhấn thương hiệu mà không cần khung hay viền. */}
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 size-[560px] -translate-x-1/2 rounded-full bg-accent opacity-[0.14] blur-[120px]" />
       <form
         noValidate
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           void run()
         }}
-        className="flex w-full max-w-[520px] flex-col md:max-h-full md:max-w-[440px] md:rounded-dlg md:border md:border-border-default md:bg-bg-surface md:shadow-card"
+        className="relative flex w-full max-w-[520px] flex-col md:max-h-full md:max-w-[420px] md:rounded-dlg md:bg-bg-surface md:p-2 md:shadow-float"
       >
         <header className="flex shrink-0 items-center justify-between px-1 pt-[var(--safe-top)]">
           <div className="flex h-14 items-center">
-            {back ? (
+            {back && (
               <Link to={back} aria-label="Quay lại" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-bg-muted">
                 <ChevronLeft size={24} aria-hidden="true" />
               </Link>
-            ) : (
-              <LogoMark size={36} className="ml-3" />
             )}
           </div>
           <div className="flex">
@@ -69,8 +69,14 @@ function AuthLayout({ title, subtitle, back, submitLabel, blocked, onSubmit, chi
             <ThemeToggle />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
-          <h1 className="t-display">{title}</h1>
+        <main className="message-in flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 pt-4 max-md:justify-center">
+          {!back && (
+            <div className="mb-8 flex items-center gap-3">
+              <LogoMark size={48} />
+              <span className="text-[1.75rem] font-bold leading-none tracking-tight">MIRA</span>
+            </div>
+          )}
+          <h1 className="t-h1">{title}</h1>
           {subtitle && <p className="t-body mt-1 text-text-secondary">{subtitle}</p>}
           <div className="mt-6 flex flex-col gap-4">{children}</div>
           {offline && (
@@ -121,7 +127,6 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Đăng nhập"
-      subtitle="Rất vui được gặp lại bạn."
       submitLabel="Đăng nhập"
       blocked={email.trim() && password ? undefined : 'Nhập email và mật khẩu để đăng nhập.'}
       onSubmit={submit}
@@ -192,7 +197,6 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Đăng ký"
-      subtitle="Tạo tài khoản để MIRA đồng hành cùng bạn."
       back="/login"
       submitLabel="Tiếp tục"
       blocked={form.name.trim() && form.email.trim() && form.password ? undefined : 'Nhập họ tên, email và mật khẩu để tiếp tục.'}
@@ -345,8 +349,8 @@ export function OtpPage() {
               aria-label={`Số thứ ${index + 1}`}
               aria-invalid={Boolean(error) || undefined}
               className={cn(
-                't-h2 h-14 w-full min-w-0 rounded-ctl border bg-bg-surface text-center transition-colors duration-150 ease-out focus:border-2 focus:border-accent',
-                error ? 'border-danger' : 'border-border-default hover:border-text-secondary',
+                't-h2 h-14 w-full min-w-0 rounded-ctl border-2 border-transparent bg-bg-muted text-center transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]',
+                error && 'border-danger',
               )}
               onChange={(event) => fill(index, event.target.value)}
               onFocus={(event) => event.target.select()}

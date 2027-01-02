@@ -101,8 +101,6 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
             value={text}
             placeholder={listening ? 'Mình đang nghe…' : 'Nhắn cho MIRA…'}
             className="t-body my-3 block min-h-[1.375rem] min-w-0 flex-1 resize-none bg-transparent placeholder:text-text-secondary"
-            onFocus={() => useSim.getState().set({ typing: true })}
-            onBlur={() => useSim.getState().set({ typing: false })}
             onChange={(event) => setText(event.target.value)}
             onPaste={(event) => {
               const files = [...event.clipboardData.files]

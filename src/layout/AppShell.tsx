@@ -21,12 +21,35 @@ function useTyping() {
   return hidden
 }
 
+// Ô nhập chữ được focus nghĩa là bàn phím ảo đang mở: ẩn thanh tab như các app nhắn tin.
+const TEXT_INPUT = /^(text|search|email|url|tel|password|number|date|time|datetime-local|month|week)$/
+function isTextEntry(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true
+  return target instanceof HTMLInputElement && !target.readOnly && TEXT_INPUT.test(target.type)
+}
+
+function useKeyboardWatch() {
+  useEffect(() => {
+    const set = (typing: boolean) => useSim.getState().set({ typing })
+    const onIn = (event: FocusEvent) => isTextEntry(event.target) && set(true)
+    const onOut = (event: FocusEvent) => isTextEntry(event.target) && set(false)
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+    }
+  }, [])
+}
+
 export function AppShell() {
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
   const account = useAccount()
   const typing = useTyping()
+  useKeyboardWatch()
   useWorkflowSchedule()
   useBackgroundWork()
 
@@ -51,7 +74,7 @@ export function AppShell() {
             <Outlet />
           </div>
         </main>
-        {hasTabBar(pathname) && !typing && <TabBar />}
+        {hasTabBar(pathname) && <TabBar hidden={typing} />}
       </div>
       <CommandPalette />
       {account && !account.welcomed && <WelcomeSheet />}

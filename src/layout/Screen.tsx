@@ -119,7 +119,7 @@ export function Screen({ title, eyebrow, description, back, actions, top, sticky
       </div>
 
       {/* Ô nhập như “Hỏi MIRA” nổi ngay trên thanh tab, nền trong suốt để nội dung cuộn bên dưới. */}
-      {footer && <div className="pointer-events-none absolute inset-x-0 bottom-[var(--nav-space,0px)] z-20 bg-linear-to-t from-bg-default from-55% to-transparent pt-6 *:pointer-events-auto">{footer}</div>}
+      {footer && <div className="pointer-events-none absolute inset-x-0 bottom-[var(--nav-space,0px)] z-20 transition-[bottom] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] bg-linear-to-t from-bg-default from-55% to-transparent pt-6 *:pointer-events-auto">{footer}</div>}
       {fab}
     </div>
   )
@@ -142,6 +142,7 @@ export const linkClass = 't-small inline-flex min-h-11 items-center rounded-tag 
 // Nút nổi “+” của Không gian: cách lề và thanh tab 16 px, dịch lên khi snackbar xuất hiện.
 export function Fab({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   const lifted = useToast((state) => state.toasts.length > 0)
+  const typing = useSim((state) => state.typing)
   return (
     <button
       type="button"
@@ -149,8 +150,9 @@ export function Fab({ label, onClick, children }: { label: string; onClick: () =
       title={label}
       onClick={onClick}
       className={cn(
-        'absolute bottom-[calc(var(--nav-space,0px)+16px)] right-4 z-10 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-float transition-[translate,background-color] duration-200 ease-out hover:bg-primary-pressed md:bottom-6 md:right-6',
+        'absolute bottom-[calc(var(--nav-space,0px)+16px)] right-4 z-10 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-float transition-[translate,scale,opacity,background-color] duration-200 ease-out hover:bg-primary-pressed active:scale-95 md:bottom-6 md:right-6',
         lifted && '-translate-y-[60px]',
+        typing && 'pointer-events-none scale-75 opacity-0',
       )}
     >
       {children}

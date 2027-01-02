@@ -53,13 +53,13 @@ function Items({ vertical }: { vertical?: boolean }) {
 }
 
 // Thanh tab nổi hình viên thuốc. Một viên nén lớn trượt ngang tới tab đang chọn; chỉ icon của tab đó tô tím.
-export function TabBar() {
+export function TabBar({ hidden = false }: { hidden?: boolean }) {
   const { pathname } = useLocation()
   const unread = useData((data) => data.conversations.some((conversation) => conversation.unread))
   const activeIndex = NAV.findIndex(({ match }) => match(pathname))
   return (
     // Nền trong suốt, nội dung cuộn bên dưới; một lớp chuyển màu mờ dần về màu nền ở đáy màn hình giữ thanh dễ đọc.
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg-default from-35% via-bg-default/70 to-transparent px-4 pb-[calc(var(--safe-bottom)+10px)] pt-10 md:hidden">
+    <div inert={hidden} aria-hidden={hidden || undefined} className={cn('pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg-default from-35% via-bg-default/70 to-transparent px-4 pb-[calc(var(--safe-bottom)+10px)] pt-10 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:hidden', hidden && 'translate-y-full opacity-0')}>
       <nav aria-label="Điều hướng chính" className="pointer-events-auto relative mx-auto flex h-16 max-w-[420px] rounded-full bg-bg-surface/85 p-1.5 shadow-float backdrop-blur-xl">
         {activeIndex >= 0 && (
           <span
