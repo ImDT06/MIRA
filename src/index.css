@@ -192,54 +192,72 @@
 
 /* Dùng rem (16 px = 1rem) để chữ phóng theo cài đặt cỡ chữ của người dùng, tối đa 200%.
    Thang chữ theo D2.3; không đặt cỡ nào ngoài thang này. */
+/* Thang chữ gọn cho điện thoại (360–430 px): thân chữ 15 px, dòng phụ 13 px, tiêu đề cân đối.
+   Từ 768 px tăng nhẹ một bậc cho màn rộng. */
 @utility t-display {
-  font-size: 1.875rem;
-  line-height: 2.375rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-@utility t-h1 {
-  font-size: 1.625rem;
+  font-size: 1.75rem;
   line-height: 2.125rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  @media (min-width: 768px) {
+    font-size: 1.875rem;
+    line-height: 2.375rem;
+  }
+}
+@utility t-h1 {
+  font-size: 1.5rem;
+  line-height: 1.9375rem;
+  font-weight: 700;
   letter-spacing: -0.015em;
+  @media (min-width: 768px) {
+    font-size: 1.625rem;
+    line-height: 2.125rem;
+  }
 }
 @utility t-h2 {
-  font-size: 1.1875rem;
-  line-height: 1.6875rem;
+  font-size: 1.125rem;
+  line-height: 1.5625rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 @utility t-title {
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 600;
 }
-/* Thân chữ 16 px, dòng 1.5: đủ chỗ cho dấu tiếng Việt chồng hai tầng (ễ, ặ) và iOS không tự phóng to khi chạm vào ô nhập. */
+/* Thân chữ 15 px, dòng gần 1,5: đủ chỗ cho dấu tiếng Việt chồng hai tầng. Ô nhập vẫn 16 px (xem base) để iOS không tự phóng to. */
 @utility t-body {
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   font-weight: 400;
+  @media (min-width: 768px) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
 }
 @utility t-small {
-  font-size: 0.875rem;
-  line-height: 1.3125rem;
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
   font-weight: 400;
+  @media (min-width: 768px) {
+    font-size: 0.875rem;
+    line-height: 1.3125rem;
+  }
 }
 @utility t-button {
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.25rem;
   font-weight: 600;
 }
 @utility t-caption {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 500;
 }
 /* Nhãn nhóm viết thường, không in hoa: chữ in hoa có dấu khó đọc vì mất hình dạng từ. */
 @utility t-overline {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -277,6 +295,11 @@
   body,
   #root {
     height: 100%;
+  }
+  /* Chặn Chrome Android và Safari tự phóng to chữ (font boosting), để chữ đúng thang đã thiết kế. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     background: var(--bg-default);
