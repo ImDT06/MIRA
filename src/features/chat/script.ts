@@ -229,7 +229,8 @@ const taskReply = (original: string): Reply => {
   const due = time || day ? dateFor(day, time) : ''
   const at = [due && dueLabel(due).toLowerCase(), time].filter(Boolean).join(', ')
   return {
-    text: `Mình chuẩn bị việc này${at ? `, hạn ${at}` : ''}. Nhắn “ok” là mình thêm ngay.`,
+    text: `Mình chuẩn bị việc này${at ? `, hạn ${at}` : ''}. ${time ? 'Nhắn “ok” là mình thêm ngay, tới giờ mình nhắc.' : 'Nhắn “ok” là mình thêm ngay, hoặc nói lúc nào cần nhắc.'}`,
+    replies: time ? undefined : ['30 phút nữa', 'Tối nay'],
     card: { kind: 'task', title: capitalize(title) || 'Việc mới', due, time, priority: /\b(quan trong|gap|khan)\b/.test(text) ? 'Cao' : 'Vừa', state: 'draft' },
   }
 }

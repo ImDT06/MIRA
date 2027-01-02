@@ -126,8 +126,8 @@ function SidebarContent({ full }: { full?: boolean }) {
             Của bạn
           </h2>
           <ul className="flex flex-col">
-            <Area to="/space/notes" label="Ghi chú" icon={StickyNote} tile="bg-amber-soft text-amber-strong" note={notes ? String(notes) : undefined} active={pathname === '/space/notes'} />
-            <Area to="/space/goals" label="Mục tiêu" icon={Target} tile="bg-teal-soft text-teal-strong" active={pathname === '/space/goals'} />
+            <Area to="/space/notes" label="Ghi chú" icon={StickyNote} tile="bg-amber-soft text-amber-strong" note={notes ? String(notes) : undefined} active={pathname.startsWith('/space/notes')} />
+            <Area to="/space/goals" label="Mục tiêu" icon={Target} tile="bg-teal-soft text-teal-strong" active={pathname.startsWith('/space/goals')} />
             <Area to="/memory" label="Trí nhớ" icon={Bookmark} tile="bg-accent-soft text-accent-strong" note={counts ? `${counts} chờ duyệt` : undefined} active={pathname === '/memory'} />
             <Area to="/me/automation" label="Tự động hóa" icon={Zap} tile="bg-blue-soft text-blue-strong" active={pathname.startsWith('/me/automation')} />
           </ul>

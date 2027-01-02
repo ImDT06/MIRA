@@ -3,7 +3,7 @@ import { notify } from '../../store/log'
 import { getData, updateData } from '../../store/useApp'
 import { useSim } from '../../store/useSim'
 import { announce } from '../../store/useToast'
-import type { Conversation, Job, Message, PlanId, UserData } from '../../store/types'
+import type { Conversation, Job, Message, PlanId, Ref, UserData } from '../../store/types'
 import { patchCard, type MessageRef } from '../chat/actions'
 import { FEED_ID, findConversation, isViewing, openFeed } from '../chat/engine'
 import { createJob, getPlan } from './plans'
@@ -32,10 +32,10 @@ export const restartJob = (id: string) =>
   })
 
 // Giao việc từ màn “MIRA đang làm”: tiến độ và kết quả nằm trong luồng tin nhắn của MIRA.
-export const startJob = (planId: PlanId) =>
+export const startJob = (planId: PlanId, about?: Ref) =>
   updateData((data) => {
     const feed = openFeed(data)
-    const job = createJob(planId, feed.id, data)
+    const job = { ...createJob(planId, feed.id, data), about }
     data.jobs.unshift(job)
     feed.messages.push({ id: uid(), role: 'mira', at: job.createdAt, status: 'done', text: 'Mình nhận việc này rồi. Bạn cứ làm việc khác, xong mình nhắn nhé.', card: { kind: 'job', planId, jobId: job.id } })
   })
@@ -74,7 +74,8 @@ export function postMessage(conversationId: string, message: Omit<Message, 'id' 
 
 function finishJob(job: Job) {
   const { text, card, usedMemoryIds } = getPlan(job.planId).result(getData())
-  const resultId = postMessage(job.conversationId, { text, card, usedMemoryIds }, { kind: 'job', title: `${job.title} đã sẵn sàng`, body: 'Bạn xem rồi quyết định nhé.', to: '/me/jobs' })
+  const linked = card?.kind === 'note' && job.about ? { ...card, about: job.about } : card
+  const resultId = postMessage(job.conversationId, { text, card: linked, usedMemoryIds }, { kind: 'job', title: `${job.title} đã sẵn sàng`, body: 'Bạn xem rồi quyết định nhé.', to: '/me/jobs' })
   patchJob(job.id, (target) => {
     target.status = 'ready'
     target.step = target.steps.length

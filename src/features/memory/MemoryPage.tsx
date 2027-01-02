@@ -1,6 +1,6 @@
 import { Bookmark, CircleAlert, Pencil, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Button, IconButton } from '../../components/ui/Button'
 import { GroupHeading, MetaLine } from '../../components/SourceTag'
 import { Card, EmptyState, SearchField } from '../../components/ui/Controls'
@@ -160,11 +160,12 @@ function MemoryRow({ memory, selected, onOpen, onDelete }: { memory: Memory; sel
 
 // S10
 export function MemoryPage() {
+  const [params] = useSearchParams()
   const memories = useData((data) => data.memories)
   const memoryEnabled = useData((data) => data.memoryEnabled)
   const wide = useWide()
   const [query, setQuery] = useState('')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState(params.get('m'))
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 

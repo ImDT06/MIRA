@@ -1,9 +1,10 @@
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { Bell, Bookmark, Calendar, CornerDownLeft, History, House, ListChecks, ListTodo, MessageCircle, MoonStar, Plug, Plus, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, Bookmark, Calendar, CornerDownLeft, History, House, ListChecks, ListTodo, MessageCircle, MoonStar, Plug, Plus, Repeat, Search, Settings, StickyNote, Sun, Target, Zap, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { isKept, selectConversation } from '../features/chat/engine'
 import { cn } from '../lib/utils'
+import { useEvents } from '../store/selectors'
 import { isDark, useApp, useData } from '../store/useApp'
 import { useSim } from '../store/useSim'
 
@@ -50,6 +51,8 @@ export function CommandPalette() {
   const tasks = useData((data) => data.tasks)
   const notes = useData((data) => data.notes)
   const goals = useData((data) => data.goals)
+  const habits = useData((data) => data.habits)
+  const events = useEvents()
   const setTheme = useApp((state) => state.setTheme)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -96,9 +99,11 @@ export function CommandPalette() {
             navigate('/chat/thread')
           },
         })),
-      ...tasks.map((task) => ({ id: `task-${task.id}`, group: 'Việc', label: task.title, icon: ListChecks, run: go('/space/tasks') })),
-      ...notes.map((note) => ({ id: `note-${note.id}`, group: 'Ghi chú', label: note.title, icon: StickyNote, run: go(`/space/notes?note=${note.id}`) })),
-      ...goals.map((goal) => ({ id: `goal-${goal.id}`, group: 'Mục tiêu', label: goal.title, icon: Target, run: go('/space/goals') })),
+      ...tasks.map((task) => ({ id: `task-${task.id}`, group: 'Việc', label: task.title, icon: ListChecks, run: go(`/space/tasks/${task.id}`) })),
+      ...events.map((event) => ({ id: `event-${event.id}`, group: 'Lịch', label: `${event.title}, ${event.start}`, icon: Calendar, run: go(`/space/calendar/${event.id}`) })),
+      ...notes.map((note) => ({ id: `note-${note.id}`, group: 'Ghi chú', label: note.title, icon: StickyNote, run: go(`/space/notes/${note.id}`) })),
+      ...goals.map((goal) => ({ id: `goal-${goal.id}`, group: 'Mục tiêu', label: goal.title, icon: Target, run: go(`/space/goals/${goal.id}`) })),
+      ...habits.map((habit) => ({ id: `habit-${habit.id}`, group: 'Thói quen', label: habit.title, icon: Repeat, run: go('/space/goals') })),
     ]
     const term = fold(query.trim())
     // Chưa gõ gì thì chỉ hiện lối tắt, tránh danh sách quá dài.
@@ -110,7 +115,7 @@ export function CommandPalette() {
       counts.set(command.group, count + 1)
       return count < LIMIT_PER_GROUP
     })
-  }, [query, conversations, tasks, notes, goals, navigate, setTheme])
+  }, [query, conversations, tasks, events, notes, goals, habits, navigate, setTheme])
 
   useEffect(() => setActive(0), [query])
   useEffect(() => {

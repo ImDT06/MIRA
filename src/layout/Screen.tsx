@@ -1,6 +1,6 @@
 import { Bell, ChevronLeft, CircleAlert, Plus, RefreshCw } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Button, IconButton } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/Controls'
 import { cn } from '../lib/utils'
@@ -97,9 +97,19 @@ function AccountPill() {
   )
 }
 
+// Chỗ đang đọc dở của từng màn, để bấm quay lại thì về đúng đó thay vì về đầu danh sách.
+const places = new Map<string, number>()
+
 export function Screen({ title, center, eyebrow, description, back, actions, top, footer, wide, children }: ScreenProps) {
   const page = useSim((state) => state.page)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const returning = useNavigationType() === 'POP'
+  useLayoutEffect(() => {
+    if (returning && !center) scrollRef.current?.scrollTo(0, places.get(pathname) ?? 0)
+    // Chỉ khôi phục lúc màn vừa mở.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     document.title = `${title} · MIRA`
@@ -139,7 +149,7 @@ export function Screen({ title, center, eyebrow, description, back, actions, top
         </div>
       )}
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <div ref={scrollRef} onScroll={(event) => places.set(pathname, event.currentTarget.scrollTop)} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         {!back &&
           (center ? (
             <header className={cn(width, 'pt-[calc(var(--safe-top)+68px)]')}>

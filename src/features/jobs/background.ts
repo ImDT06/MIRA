@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAccount } from '../../store/useApp'
+import { checkReminders } from '../reminders/reminders'
 import { advanceJobs } from './actions'
 import { sendNudge } from './nudges'
 
@@ -12,10 +13,12 @@ export function useBackgroundWork() {
   useEffect(() => {
     if (!ready) return
     const jobs = setInterval(advanceJobs, 500)
+    const reminders = setInterval(checkReminders, 1000)
     const first = setTimeout(() => sendNudge(), FIRST_NUDGE_MS)
     const nudges = setInterval(() => sendNudge(), NUDGE_EVERY_MS)
     return () => {
       clearInterval(jobs)
+      clearInterval(reminders)
       clearTimeout(first)
       clearInterval(nudges)
     }
