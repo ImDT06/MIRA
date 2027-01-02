@@ -6,6 +6,7 @@ import { useStream } from '../../store/useStream'
 import { agentOpen, useAgent } from '../../store/useAgent'
 import { toast, useToast } from '../../store/useToast'
 import type { Attachment, ChatContext, Conversation, Message, UserData } from '../../store/types'
+import { askGemini } from './gemini'
 import { buildReply, type Reply } from './script'
 
 // Luồng tin nhắn do MIRA chủ động gửi, luôn chỉ có một.
@@ -33,11 +34,12 @@ function runAct(act?: () => void) {
 const SAVE_EVERY = 20
 
 // Mỗi lần chỉ có một câu trả lời đang chạy; biến này để nút Dừng cắt ngang được.
-let running: { stopped: boolean } | null = null
+let running: { stopped: boolean; abort: AbortController } | null = null
 
 export const stopReply = () => {
   if (!running) return
   running.stopped = true
+  running.abort.abort()
   // Nhả ra ngay để tin mới gửi liền sau đó không bị bỏ qua.
   running = null
 }
@@ -47,7 +49,7 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
   if (!conversation) return
   const reply = buildReply(userText, getData(), conversation, attachments)
   const messageId = uid()
-  const control = { stopped: false }
+  const control = { stopped: false, abort: new AbortController() }
   running = control
 
   updateData((data) => {
@@ -71,7 +73,18 @@ async function runReply(conversationId: string, userText: string, ctxBefore: Cha
     if (running === control) running = null
   }
 
-  await sleep(reply.tool ? 1400 : 600)
+  // Trò chuyện tạm thời hứa không lưu gì, nên không gửi nội dung ra ngoài.
+  if (reply.unknown && !conversation.temporary) {
+    try {
+      reply.text = (await askGemini(conversation.messages, getData().settings.personality, control.abort.signal)) ?? reply.text
+    } catch (error) {
+      if (control.stopped) return finish('stopped')
+      console.warn('Gemini:', error)
+      return finish('error')
+    }
+  } else {
+    await sleep(reply.tool ? 1400 : 600)
+  }
   if (control.stopped) return finish('stopped')
   if (reply.tool) {
     patchMessage(conversationId, messageId, (message) => {
