@@ -13,9 +13,10 @@ import { updateData, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
 import type { Goal, Habit, UserData } from '../../store/types'
 import { SpaceScreen } from './SpaceScreen'
+import { TONE_FILL, toneFor } from '../../lib/tones'
 
 const GOAL_STATUSES: Goal['status'][] = ['Chưa bắt đầu', 'Đang thực hiện', 'Hoàn thành', 'Tạm dừng']
-const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'accent', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
+const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'info', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
 
 function GoalSheet({ goal, onClose, onDelete }: { goal: Goal | null; onClose: () => void; onDelete: () => void }) {
   const [title, setTitle] = useState(goal?.title ?? '')
@@ -113,7 +114,7 @@ function HabitRow({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => voi
           <div className="min-w-0 flex-1">
             <h3 className="t-title">{habit.title}</h3>
             <p className="t-small flex items-center gap-1 text-text-secondary">
-              {days > 0 && <Flame size={16} className="text-accent-icon" aria-hidden="true" />}
+              {days > 0 && <Flame size={16} className="text-amber" aria-hidden="true" />}
               {days > 0 ? `Chuỗi ${days} ngày` : 'Bắt đầu lại từ hôm nay nhé'}
             </p>
           </div>
@@ -149,7 +150,7 @@ function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
       </span>
       <span className="mt-3 flex items-center gap-3">
         <span role="progressbar" aria-valuenow={goal.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Tiến độ ${goal.title}`} className="h-2 flex-1 overflow-hidden rounded-full bg-bg-muted">
-          <span className="block h-full rounded-full bg-accent-icon transition-[width] duration-300 ease-out" style={{ width: `${goal.progress}%` }} />
+          <span className={cn('block h-full rounded-full transition-[width] duration-300 ease-out', goal.progress >= 100 ? 'bg-success' : TONE_FILL[toneFor(goal.id)])} style={{ width: `${goal.progress}%` }} />
         </span>
         <span className="t-small w-10 text-right tabular-nums text-text-secondary">{goal.progress}%</span>
       </span>
@@ -186,8 +187,8 @@ export function GoalsPage() {
   return (
     <SpaceScreen tab="goals" addLabel="Thêm mục tiêu hoặc thói quen" onAdd={() => setChoosing(true)}>
       {summary && (
-        <section aria-labelledby="weekly-heading" className="rounded-card bg-accent-soft p-4">
-          <h2 id="weekly-heading" className="t-overline text-accent">
+        <section aria-labelledby="weekly-heading" className="rounded-card bg-teal-soft p-4">
+          <h2 id="weekly-heading" className="t-overline text-teal-strong">
             Tổng kết cuối tuần
           </h2>
           <p className="t-body mt-1 whitespace-pre-line">{summary}</p>

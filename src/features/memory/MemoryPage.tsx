@@ -143,7 +143,7 @@ function MemoryRow({ memory, selected, onOpen, onDelete }: { memory: Memory; sel
         <button type="button" onClick={onOpen} className="t-title text-left before:absolute before:inset-0">
           {memory.content}
         </button>
-        <MetaLine className="mt-0.5" parts={[memory.createdAt === addDays(0) && { text: 'Mới', tone: 'accent' }, { text: `${memory.source} · ${dueLabel(memory.createdAt)}` }]} />
+        <MetaLine className="mt-0.5" parts={[memory.createdAt === addDays(0) && { text: 'Mới', tone: 'info' }, { text: `${memory.source} · ${dueLabel(memory.createdAt)}` }]} />
         <div className="absolute right-1 top-1/2 -translate-y-1/2">
           <RowMenu
             label={`Thao tác cho: ${memory.content}`}

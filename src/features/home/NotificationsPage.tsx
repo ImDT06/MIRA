@@ -6,7 +6,10 @@ import { linkClass, Screen } from '../../layout/Screen'
 import { cn, dateTimeLabel } from '../../lib/utils'
 import { updateData, useData } from '../../store/useApp'
 import type { AppNotification } from '../../store/types'
+import { TONE_SOFT, type DataTone } from '../../lib/tones'
 
+// Mỗi loại thông báo một màu cố định để quét nhanh bằng mắt.
+const KIND_TONE: Record<AppNotification['kind'], DataTone> = { workflow: 'amber', memory: 'teal', permission: 'blue', error: 'coral', message: 'blue', job: 'teal' }
 const ICONS: Record<AppNotification['kind'], LucideIcon> = { workflow: Zap, memory: Bookmark, permission: ShieldCheck, error: CircleAlert, message: MessageCircle, job: ListTodo }
 
 const markRead = (id?: string) =>
@@ -51,7 +54,7 @@ export function NotificationsPage() {
                       navigate(item.to)
                     }}
                   >
-                    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', item.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent-strong')} aria-hidden="true">
+                    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', item.kind === 'error' ? 'bg-danger-soft text-danger' : TONE_SOFT[KIND_TONE[item.kind]])} aria-hidden="true">
                       <Icon size={20} />
                     </span>
                     <span className="min-w-0 flex-1">
