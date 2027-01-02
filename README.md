@@ -10,6 +10,9 @@
 
 Prototype giao diện cho đồ án môn SE215 · Nhóm 9 · SE215.R11
 
+**[Xem bản chạy thử →](https://mira-one-liard.vercel.app)**  
+Tài khoản mẫu: `minh@mira.demo` / `mira1234`
+
 ![React](https://img.shields.io/badge/React-19-5337D9?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-5337D9?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-5337D9?logo=vite&logoColor=white)
