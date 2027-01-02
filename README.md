@@ -46,10 +46,12 @@ Repo này là **prototype front-end** theo bộ tài liệu của nhóm: P1 (Pro
 | --- | --- |
 | **Trang chủ** (S06) | Một cuộc trò chuyện liền mạch: MIRA mở lời về hôm nay (Bản tin buổi sáng / Nhìn lại cuối ngày), check-in tâm trạng, chế độ “Đang chậm lại”, việc hôm nay, rồi bạn nhắn tiếp ngay tại đó. Màn rộng có khung việc đang chạy và đang chờ duyệt bên phải |
 | **Ô nhắn ở mọi màn** | Làm gần như mọi việc bằng lời: “xong báo cáo”, “dời việc chưa gấp sang mai”, “đặt lịch họp nhóm thứ Sáu 9h”, “mai có gì?”, “nhớ giúp mình là…”, “mở lịch”, “giao diện tối”, “hoàn tác”. Gõ có dấu hay không dấu đều được. Thẻ đang chờ có thể duyệt bằng “ok”, bỏ bằng “thôi”, sửa bằng “đổi sang 21h” |
+| **Nhắc hẹn** (mới) | Dặn bằng lời thường: “tí nhắc mình xem phim kia”, “30 phút nữa nhắc mình tắt bếp”. MIRA nói rõ mốc giờ đã chọn, đổi được bằng “10 phút nữa thôi”. Tới giờ MIRA gọi trên bất kỳ màn nào; trả lời bằng nút hoặc nhắn “xong rồi”, “tí nữa” |
+| **Lập kế hoạch** (mới) | “Lên kế hoạch tuần này”, “Lên kế hoạch cho báo cáo”, “Nên làm gì trước?”. MIRA xem lịch, ghi chú, trí nhớ rồi đề xuất các bước và giờ làm, kèm những gì đã xem. Bỏ chọn từng mục hoặc sửa bằng lời (“buổi tối thôi”), duyệt một lần, hoàn tác một lần |
 | **Trò chuyện** (S07–S09) | Chat theo kịch bản, hiểu câu “Nhắc mình… lúc 5 giờ chiều” thành thẻ tạo việc, “Hôm nay có gì?”, đính kèm tệp, giữ mic, trò chuyện tạm thời, thẻ xem trước hành động và bước xác nhận riêng khi gửi email |
 | **Live** (S28, mới) | Nói chuyện trực tiếp với MIRA toàn màn hình: quả cầu phản ứng theo giọng, trạng thái nghe / nghĩ / nói, phụ đề, tắt micro, bật camera, gõ thay, chạm để ngắt lời. Hết buổi, bản ghi và các thẻ chờ xác nhận được lưu vào Trò chuyện |
 | **Trí nhớ** (S10–S11) | MIRA đề xuất điều cần nhớ, người dùng Đồng ý / Chỉnh sửa / Từ chối; tìm, sửa, xóa ký ức |
-| **Không gian** (S12–S19) | Việc (chia nhóm Quá hạn, Hôm nay, Sắp tới…), Lịch tuần, Ghi chú, Mục tiêu và thói quen |
+| **Không gian** (S12–S19) | Việc (chia nhóm Quá hạn, Hôm nay, Sắp tới…), Lịch tuần, Ghi chú, Mục tiêu và thói quen. Mỗi mục có trang riêng với nhận xét của MIRA và các mục liên quan nối với nhau |
 | **Tôi** (S20–S27) | MIRA đang làm, Tự động hóa, Kết nối & quyền, Nhật ký hành động, Cài đặt |
 | **Đăng nhập** (S01–S04) | Tiếp tục với Google (mô phỏng), email và mật khẩu theo từng bước, đăng ký có OTP, quên mật khẩu, trạng thái đang tải, lỗi và mất mạng |
 | **Chung** | Giao diện Sáng / Tối, báo ngoại tuyến, hoàn tác, phóng chữ tới 200%, hỗ trợ bàn phím và trình đọc màn hình, bố cục hai cột trên màn rộng |
@@ -68,6 +70,8 @@ Ba trạng thái nội dung của MIRA (đề xuất, đang chờ xác nhận, �
 
 <p align="center">
   <img src="docs/screenshots/lich.png" width="200" alt="Lịch tuần" />
+  <img src="docs/screenshots/nhac-hen.png" width="200" alt="MIRA gọi khi tới giờ nhắc" />
+  <img src="docs/screenshots/ke-hoach.png" width="200" alt="MIRA lập kế hoạch tuần" />
   <img src="docs/screenshots/mira-dang-lam.png" width="200" alt="MIRA đang làm" />
   <img src="docs/screenshots/trang-chu-toi.png" width="200" alt="Trang chủ, giao diện tối" />
   <img src="docs/screenshots/viec-toi.png" width="200" alt="Việc, giao diện tối" />
