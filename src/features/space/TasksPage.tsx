@@ -1,8 +1,8 @@
 import { ListChecks, Pencil, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { TaskTags } from '../../components/SourceTag'
+import { GroupHeading, MetaLine, taskStatusParts } from '../../components/SourceTag'
 import { Button } from '../../components/ui/Button'
-import { Card, Checkbox, Chip, EmptyState } from '../../components/ui/Controls'
+import { Card, Checkbox, EmptyState } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { DateField, Field, SelectField } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
@@ -20,15 +20,22 @@ const PRIORITIES: Record<string, Priority> = { 'Quan trọng': 'Cao', 'Bình th�
 const NO_TIME = 'Không đặt giờ'
 const TIMES = [NO_TIME, ...Array.from({ length: 48 }, (_, index) => `${String(Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`)]
 
-const FILTERS = ['Tất cả', 'Hôm nay', 'Sắp tới', 'Đã xong'] as const
-type Filter = (typeof FILTERS)[number]
+// Việc chia theo thời điểm, như danh sách tác vụ của Claude Duet: mỗi nhóm có tiêu đề và số lượng,
+// nhóm “Đã xong” thu gọn mặc định để màn tập trung vào việc còn phải làm.
+type Group = 'overdue' | 'today' | 'upcoming' | 'nodue' | 'done'
+const GROUPS: Array<{ key: Group; title: string }> = [
+  { key: 'overdue', title: 'Quá hạn' },
+  { key: 'today', title: 'Hôm nay' },
+  { key: 'upcoming', title: 'Sắp tới' },
+  { key: 'nodue', title: 'Chưa có hạn' },
+  { key: 'done', title: 'Đã xong' },
+]
 
-// Việc quá hạn vẫn cần làm nên nằm trong “Hôm nay”.
-const matches = (task: Task, filter: Filter) => {
-  if (filter === 'Tất cả') return true
-  if (filter === 'Đã xong') return !isOpenTask(task)
-  const now = Boolean(task.due) && task.due <= addDays(0)
-  return isOpenTask(task) && (filter === 'Hôm nay' ? now : !now)
+const groupOf = (task: Task): Group => {
+  if (!isOpenTask(task)) return 'done'
+  if (!task.due) return 'nodue'
+  const today = addDays(0)
+  return task.due < today ? 'overdue' : task.due === today ? 'today' : 'upcoming'
 }
 
 type Draft = Omit<Task, 'id'> & { id?: string }
@@ -91,27 +98,21 @@ function TaskSheet({ draft, onClose, onDelete }: { draft: Draft; onClose: () => 
   )
 }
 
-const dueText = (task: Task) => {
-  const parts = [dueLabel(task.due), task.due && task.time, task.status === 'Đang làm' || task.status === 'Đã hủy' ? task.status : '']
-  // Quá hạn chỉ ghi bằng chữ, không tô đỏ (D2.2).
-  if (task.due && task.due < addDays(0) && isOpenTask(task)) parts.unshift('Quá hạn')
-  return parts.filter(Boolean).join(' · ')
-}
+// Trong nhóm “Hôm nay” chỉ ghi giờ, vì tiêu đề nhóm đã nói ngày (tránh lặp thông tin).
+const dueText = (task: Task, inToday = false) => [task.due && !inToday ? dueLabel(task.due) : '', task.due && task.time, task.status === 'Đang làm' || task.status === 'Đã hủy' ? task.status : ''].filter(Boolean).join(' · ')
 
-function TaskRow({ task, onEdit, onDelete }: { task: Task; onEdit: () => void; onDelete: () => void }) {
+function TaskRow({ task, inToday, onEdit, onDelete }: { task: Task; inToday?: boolean; onEdit: () => void; onDelete: () => void }) {
   const finished = !isOpenTask(task)
   return (
     <li>
       <SwipeRow onDelete={onDelete}>
-        <div className="flex min-h-16 items-center gap-1 px-2 py-1">
+        <div className="flex min-h-16 items-center gap-1 py-1 pl-2 pr-1">
           <Checkbox hideLabel label={`Đánh dấu xong: ${task.title}`} checked={task.status === 'Đã xong'} onChange={(checked) => setTaskDone(task, checked)} />
-          {/* Chữ phóng lớn thì nhãn tự xuống dòng thay vì đè lên tên việc. */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+          <div className="flex min-w-0 flex-1 items-center">
             <button type="button" onClick={onEdit} className="min-w-0 flex-1 basis-32 rounded-tag py-1 text-left">
               <span className={cn('t-title block', finished && 'text-text-secondary line-through')}>{task.title}</span>
-              <span className="t-small block tabular-nums text-text-secondary">{dueText(task)}</span>
+              <MetaLine parts={[...(finished ? [] : taskStatusParts(task)), { text: dueText(task, inToday) }]} />
             </button>
-            {!finished && <TaskTags task={task} />}
           </div>
           <RowMenu
             label={`Thao tác cho: ${task.title}`}
@@ -129,51 +130,43 @@ function TaskRow({ task, onEdit, onDelete }: { task: Task; onEdit: () => void; o
 // S12
 export function TasksPage() {
   const tasks = useData((data) => data.tasks)
-  const [filter, setFilter] = useState<Filter>('Tất cả')
   const [draft, setDraft] = useState<Draft | null>(null)
   const [deleting, setDeleting] = useState<Task | null>(null)
+  const [showDone, setShowDone] = useState(false)
 
-  const visible = useMemo(
-    () =>
-      tasks
-        .filter((task) => matches(task, filter))
-        .sort((a, b) => {
-          const finished = Number(!isOpenTask(a)) - Number(!isOpenTask(b))
-          if (finished) return finished
-          // Việc đã xong: mới nhất trước. Việc đang mở: gần hạn trước, không hạn ở cuối.
-          if (!isOpenTask(a)) return b.due.localeCompare(a.due)
-          return (a.due || '9').localeCompare(b.due || '9') || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
-        }),
-    [tasks, filter],
-  )
+  const groups = useMemo(() => {
+    const byGroup: Record<Group, Task[]> = { overdue: [], today: [], upcoming: [], nodue: [], done: [] }
+    for (const task of tasks) byGroup[groupOf(task)].push(task)
+    const open = (a: Task, b: Task) => (a.due || '9').localeCompare(b.due || '9') || (a.time || '99').localeCompare(b.time || '99') || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
+    for (const key of ['overdue', 'today', 'upcoming', 'nodue'] as const) byGroup[key].sort(open)
+    byGroup.done.sort((a, b) => b.due.localeCompare(a.due))
+    return byGroup
+  }, [tasks])
 
-  const create = () => setDraft({ title: '', due: addDays(filter === 'Sắp tới' ? 1 : 0), priority: 'Vừa', status: 'Cần làm', source: 'user' })
-  const empty: Record<Filter, string> = {
-    'Tất cả': 'Chưa có việc nào. Bạn tự thêm hoặc nhờ MIRA trong Trò chuyện nhé.',
-    'Hôm nay': 'Hôm nay không còn việc nào cần làm.',
-    'Sắp tới': 'Chưa có việc nào sắp tới.',
-    'Đã xong': 'Chưa có việc nào đã xong.',
-  }
+  const create = () => setDraft({ title: '', due: addDays(0), priority: 'Vừa', status: 'Cần làm', source: 'user' })
 
   return (
     <SpaceScreen tab="tasks" addLabel="Thêm việc" onAdd={create}>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Lọc việc">
-        {FILTERS.map((option) => (
-          <Chip key={option} selected={filter === option} className="shrink-0 whitespace-nowrap" onClick={() => setFilter(option)}>
-            {option}
-          </Chip>
-        ))}
-      </div>
-      {visible.length === 0 ? (
-        <EmptyState icon={<ListChecks />} text={empty[filter]} action={<Button onClick={create}>Thêm việc</Button>} />
+      {tasks.length === 0 ? (
+        <EmptyState icon={<ListChecks />} text="Chưa có việc nào. Bạn tự thêm hoặc nhờ MIRA trong Trò chuyện nhé." action={<Button onClick={create}>Thêm việc</Button>} />
       ) : (
-        <Card className="overflow-hidden">
-          <ul className="divide-y divide-border-default">
-            {visible.map((task) => (
-              <TaskRow key={task.id} task={task} onEdit={() => setDraft(task)} onDelete={() => setDeleting(task)} />
-            ))}
-          </ul>
-        </Card>
+        GROUPS.filter(({ key }) => groups[key].length > 0).map(({ key, title }) => {
+          const done = key === 'done'
+          return (
+            <section key={key} aria-labelledby={`group-${key}`} className="flex flex-col gap-2">
+              <GroupHeading id={`group-${key}`} title={title} count={groups[key].length} open={done ? showDone : undefined} onToggle={done ? () => setShowDone(!showDone) : undefined} />
+              {(!done || showDone) && (
+                <Card className="overflow-hidden">
+                  <ul className="divide-y divide-border-default">
+                    {groups[key].map((task) => (
+                      <TaskRow key={task.id} task={task} inToday={key === 'today'} onEdit={() => setDraft(task)} onDelete={() => setDeleting(task)} />
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </section>
+          )
+        })
       )}
 
       {draft && !deleting && <TaskSheet draft={draft} onClose={() => setDraft(null)} onDelete={() => setDeleting(draft as Task)} />}

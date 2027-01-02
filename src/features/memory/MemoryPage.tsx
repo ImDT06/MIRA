@@ -1,8 +1,9 @@
-import { Bookmark, Check, CircleAlert, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Bookmark, CircleAlert, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Button, IconButton } from '../../components/ui/Button'
-import { Card, EmptyState, SearchField, Tag } from '../../components/ui/Controls'
+import { GroupHeading, MetaLine } from '../../components/SourceTag'
+import { Card, EmptyState, SearchField } from '../../components/ui/Controls'
 import { ConfirmDelete, Dialog } from '../../components/ui/Dialog'
 import { TextareaField } from '../../components/ui/Field'
 import { RowMenu } from '../../components/ui/RowMenu'
@@ -132,25 +133,18 @@ function Proposals({ items }: { items: Memory[] }) {
   )
 }
 
+// Một ký ức là một hàng trong danh sách chung (Gestalt: chung vùng). Tiêu đề nhóm “Đã ghi nhớ” đã nói trạng thái,
+// nên từng hàng không lặp lại nhãn xanh nữa; chỉ ký ức mới trong hôm nay có chữ “Mới” màu tím.
 function MemoryRow({ memory, selected, onOpen, onDelete }: { memory: Memory; selected: boolean; onOpen: () => void; onDelete: () => void }) {
   return (
     <li>
-      <Card className={cn('relative p-4 pr-12', selected && 'border-accent')}>
-        <div className="flex min-h-6 items-center gap-2">
-          <p className="t-overline flex items-center gap-1.5 text-success">
-            <Check size={14} strokeWidth={3} aria-hidden="true" />
-            Đã ghi nhớ
-          </p>
-          {memory.createdAt === addDays(0) && <Tag tone="accent">Mới</Tag>}
-        </div>
-        {/* Cả thẻ bấm được để mở chi tiết; menu nằm lớp trên. */}
-        <button type="button" onClick={onOpen} className="t-title mt-1 text-left before:absolute before:inset-0 before:rounded-card">
+      <div className={cn('relative px-4 py-3 pr-12 transition-colors duration-150 hover:bg-bg-muted', selected && 'bg-accent-soft hover:bg-accent-soft')}>
+        {/* Cả hàng bấm được để mở chi tiết; menu nằm lớp trên. */}
+        <button type="button" onClick={onOpen} className="t-title text-left before:absolute before:inset-0">
           {memory.content}
         </button>
-        <p className="t-caption mt-1 text-text-secondary">
-          {memory.source} · {dueLabel(memory.createdAt)}
-        </p>
-        <div className="absolute right-1 top-1">
+        <MetaLine className="mt-0.5" parts={[memory.createdAt === addDays(0) && { text: 'Mới', tone: 'accent' }, { text: `${memory.source} · ${dueLabel(memory.createdAt)}` }]} />
+        <div className="absolute right-1 top-1/2 -translate-y-1/2">
           <RowMenu
             label={`Thao tác cho: ${memory.content}`}
             items={[
@@ -159,7 +153,7 @@ function MemoryRow({ memory, selected, onOpen, onDelete }: { memory: Memory; sel
             ]}
           />
         </div>
-      </Card>
+      </div>
     </li>
   )
 }
@@ -207,7 +201,12 @@ export function MemoryPage() {
               </Link>
             </div>
           )}
-          {pending.length > 0 && !term && <Proposals items={pending} />}
+          {pending.length > 0 && !term && (
+            <>
+              <GroupHeading title="Chờ bạn duyệt" count={pending.length} />
+              <Proposals items={pending} />
+            </>
+          )}
           {active.length === 0 ? (
             <EmptyState icon={<Bookmark />} text="MIRA chưa nhớ điều gì. Mình chỉ ghi nhớ khi bạn đồng ý." action={<Button onClick={() => setAdding(true)}>Thêm ký ức</Button>} />
           ) : results.length === 0 ? (
@@ -221,11 +220,16 @@ export function MemoryPage() {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-3">
-              {results.map((memory) => (
-                <MemoryRow key={memory.id} memory={memory} selected={wide && memory.id === openId} onOpen={() => setOpenId(memory.id)} onDelete={() => setDeletingId(memory.id)} />
-              ))}
-            </ul>
+            <section aria-labelledby="memory-active" className="flex flex-col gap-2">
+              <GroupHeading id="memory-active" title={term ? 'Kết quả' : 'Đã ghi nhớ'} count={results.length} />
+              <Card className="overflow-hidden">
+                <ul className="divide-y divide-border-default">
+                  {results.map((memory) => (
+                    <MemoryRow key={memory.id} memory={memory} selected={wide && memory.id === openId} onOpen={() => setOpenId(memory.id)} onDelete={() => setDeletingId(memory.id)} />
+                  ))}
+                </ul>
+              </Card>
+            </section>
           )}
         </Screen>
       </div>
