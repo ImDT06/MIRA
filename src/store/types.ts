@@ -126,7 +126,18 @@ export interface JobCard {
   dismissed?: boolean
 }
 
-export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard
+// Thẻ tạo việc từ câu nói như “nhắc mình nộp báo cáo lúc 5 giờ chiều”.
+export interface TaskCard {
+  kind: 'task'
+  title: string
+  due: string
+  time?: string
+  priority: Priority
+  state: 'draft' | 'done' | 'rejected'
+  taskId?: string
+}
+
+export type Card = MemoryCard | ScheduleCard | RescheduleCard | NoteCard | EmailCard | JobCard | TaskCard
 
 // Việc MIRA làm ở nền. Kết quả là một tin nhắn có thẻ chờ xác nhận.
 export interface Job {
@@ -187,6 +198,7 @@ export type UndoData =
   | { kind: 'events'; ids: string[] }
   | { kind: 'tasks'; items: Array<{ taskId: string; from: string }> }
   | { kind: 'note'; noteId: string }
+  | { kind: 'newTask'; taskId: string }
 
 export interface Activity {
   id: string

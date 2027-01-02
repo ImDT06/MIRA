@@ -8,6 +8,7 @@ import type { Attachment } from '../../store/types'
 import { AttachmentChips } from './AttachmentChips'
 import { ACCEPT_FILES, ACCEPT_IMAGES, prepareFiles } from './attachments'
 import { sendMessage, stopReply } from './engine'
+import { LiveButton } from '../live/LiveButton'
 import { HoldMic } from './HoldMic'
 
 export interface ComposerHandle {
@@ -125,10 +126,13 @@ export function Composer({ busy, autoFocus, ref }: ComposerProps) {
             <IconButton label="Dừng trả lời" tone="solid" className="size-12" onClick={stopReply}>
               <Square size={18} />
             </IconButton>
-          ) : (
-            <IconButton label="Gửi" disabled={!canSend} tone="solid" className="size-12" onClick={submit}>
+          ) : canSend ? (
+            <IconButton label="Gửi" tone="solid" className="size-12" onClick={submit}>
               <ArrowUp size={22} />
             </IconButton>
+          ) : (
+            // Chưa có gì để gửi thì nút này mở Live, thay vì một nút Gửi bị mờ không bấm được.
+            <LiveButton />
           )}
         </div>
       </div>

@@ -1,7 +1,6 @@
-import { ChevronLeft, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react'
+import { Brain, ChevronLeft, CircleAlert, CircleCheck, FlaskConical, Heart, ListChecks, Lock, Mail, PenLine, RefreshCw, User } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { LogoMark } from '../../components/Logo'
 import { ThemeToggle } from '../../components/ThemeToggle'
 import { Button } from '../../components/ui/Button'
 import { Field, FieldError, PasswordField } from '../../components/ui/Field'
@@ -12,26 +11,63 @@ import { DEMO_EMAIL, DEMO_OTP, DEMO_PASSWORD } from '../../store/seed'
 import { accountExists, checkLogin, useApp } from '../../store/useApp'
 import { toast } from '../../store/useToast'
 
-// Khung chung cho các màn xác thực: nền có quầng tím nhẹ, một cột giữa màn, không khung viền.
+// Quả cầu MIRA: cùng hình với màn Live, là dấu hiệu thương hiệu xuyên suốt.
+export function MiraOrb({ size = 96, className }: { size?: number; className?: string }) {
+  return <span aria-hidden="true" className={cn('live-orb block shrink-0 rounded-full', className)} style={{ width: size, height: size }} />
+}
+
+const PILLARS = [
+  { icon: Heart, title: 'Hiểu bạn', text: 'Hỏi thăm mỗi ngày, đi chậm lại khi bạn mệt.' },
+  { icon: Brain, title: 'Nhớ điều quan trọng', text: 'Chỉ ghi nhớ khi bạn đồng ý, xem và xóa được.' },
+  { icon: ListChecks, title: 'Làm thay bạn', text: 'Tạo việc, xếp lịch, soạn mail, luôn chờ bạn xác nhận.' },
+]
+
+// Khung chung cho các màn xác thực. Máy tính: bên trái là bảng giới thiệu tối như màn Live, bên phải là form.
+// Điện thoại: chỉ có form, một cột.
 function AuthFrame({ back, children }: { back?: string; children: ReactNode }) {
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-48 left-1/2 size-[620px] -translate-x-1/2 rounded-full bg-accent opacity-[0.13] blur-[130px]" />
-      <header className="relative flex shrink-0 items-center justify-between px-2 pt-[var(--safe-top)]">
-        <div className="flex h-14 items-center">
-          {back && (
-            <Link to={back} aria-label="Quay lại" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-bg-muted">
-              <ChevronLeft size={24} aria-hidden="true" />
-            </Link>
-          )}
+    <div className="flex h-dvh overflow-hidden">
+      <aside className="live-bg relative hidden w-[44%] max-w-[620px] flex-col justify-between overflow-hidden p-10 text-white lg:flex">
+        <div className="flex items-center gap-3">
+          <MiraOrb size={36} />
+          <span className="text-2xl font-bold tracking-tight">MIRA</span>
         </div>
-        <div className="flex">
-          <DemoButton />
-          <ThemeToggle />
+        <div>
+          <MiraOrb size={168} className="mb-10" />
+          <p className="t-display max-w-[14ch]">Hiểu bạn trước, giúp bạn sau.</p>
+          <ul className="mt-8 flex flex-col gap-5">
+            {PILLARS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex items-start gap-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="t-title block">{title}</span>
+                  <span className="t-small block text-white/65">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </header>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="message-in mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center px-5 pb-[max(20px,var(--safe-bottom))] pt-2">{children}</div>
+        <p className="t-caption text-white/45">Đồ án SE215 · bản demo, dữ liệu lưu trên trình duyệt của bạn</p>
+      </aside>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <header className="relative z-10 flex shrink-0 items-center justify-between px-2 pt-[var(--safe-top)]">
+          <div className="flex h-14 items-center">
+            {back && (
+              <Link to={back} aria-label="Quay lại" title="Quay lại" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-bg-muted">
+                <ChevronLeft size={24} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <div className="flex">
+            <DemoButton />
+            <ThemeToggle />
+          </div>
+        </header>
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col px-5 pb-[max(20px,var(--safe-bottom))] pt-2">{children}</div>
+        </div>
       </div>
     </div>
   )
@@ -77,7 +113,7 @@ function AuthLayout({ title, subtitle, back, submitLabel, blocked, onSubmit, chi
           event.preventDefault()
           void run()
         }}
-        className="flex flex-col"
+        className="message-in my-auto flex flex-col py-6"
       >
         <h1 className="t-h1">{title}</h1>
         {subtitle && <p className="t-body mt-2 text-text-secondary">{subtitle}</p>}
@@ -126,12 +162,15 @@ function GoogleMark() {
   )
 }
 
-// S01: theo mẫu đăng nhập của các app hiện nay (Claude Duet, Google, Notion): nút Google lên đầu, email ở dưới,
-// mật khẩu tách sang bước hai để mỗi lúc chỉ hỏi một việc.
+type LoginStep = 'start' | 'email' | 'password'
+
+// S01. Theo mẫu đăng nhập của các trợ lý AI hiện nay (Claude, ChatGPT, Gemini): màn đầu chỉ có lời chào và các nút
+// “Tiếp tục với…” đặt ở nửa dưới màn, trong tầm ngón cái (Fitts). Email và mật khẩu tách thành từng bước,
+// mỗi lúc chỉ hỏi một việc (Hick, giảm tải nhận thức).
 export function LoginPage() {
   const login = useApp((state) => state.login)
   const prefill = useLocation().state as { email?: string; notice?: string } | null
-  const [step, setStep] = useState<'start' | 'password'>(prefill?.email ? 'password' : 'start')
+  const [step, setStep] = useState<LoginStep>(prefill?.email ? 'password' : 'start')
   const [email, setEmail] = useState(prefill?.email ?? '')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
@@ -192,33 +231,49 @@ export function LoginPage() {
     </p>
   )
 
-  if (step === 'password') {
+  const back = (to: LoginStep) => (
+    <button type="button" onClick={() => setStep(to)} aria-label="Quay lại" title="Quay lại" className="press -ml-3 mb-4 inline-flex size-11 items-center justify-center self-start rounded-full hover:bg-bg-muted">
+      <ChevronLeft size={24} aria-hidden="true" />
+    </button>
+  )
+
+  if (step === 'email' || step === 'password') {
+    const isEmailStep = step === 'email'
     return (
       <AuthFrame>
         <form
-          key="password"
+          key={step}
           noValidate
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
-            void submitPassword()
+            void (isEmailStep ? continueEmail() : submitPassword())
           }}
-          className="message-in flex flex-col"
+          className="message-in my-auto flex flex-col py-6"
         >
+          {back(isEmailStep ? 'start' : 'email')}
           {notice}
-          <h1 className="t-h1">Nhập mật khẩu</h1>
-          <div className="mt-3 flex min-h-11 items-center gap-2 self-start rounded-full bg-bg-muted py-1 pl-4 pr-1">
-            <span className="t-small truncate font-medium">{email}</span>
-            <button type="button" onClick={() => setStep('start')} className="t-small inline-flex min-h-9 items-center rounded-full px-3 font-semibold text-accent hover:bg-accent-soft">
-              Đổi
-            </button>
-          </div>
-          <PasswordField label="Mật khẩu" autoComplete="current-password" autoFocus className="mt-6" value={password} error={errors.password} onChange={(event) => setPassword(event.target.value)} />
-          <Link to="/forgot" state={{ email }} className={cn(linkClass, 'self-start')}>
-            Quên mật khẩu?
-          </Link>
-          {offline && <OfflineNotice onRetry={() => void submitPassword()} />}
-          <Button type="submit" loading={busy === 'password'} className="mt-4 w-full">
-            Đăng nhập
+          <h1 className="t-h1">{isEmailStep ? 'Đăng nhập bằng email' : 'Nhập mật khẩu'}</h1>
+          {isEmailStep ? (
+            <Field label="Email" type="email" icon={<Mail />} autoComplete="email" inputMode="email" autoFocus placeholder="ten@email.com" className="mt-6" value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
+          ) : (
+            <>
+              <button type="button" onClick={() => setStep('email')} className="press mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-bg-muted py-1 pl-1.5 pr-3 hover:bg-[color-mix(in_oklab,var(--bg-muted),var(--text-primary)_6%)]" title="Đổi email">
+                <span className="t-caption inline-flex size-8 items-center justify-center rounded-full bg-accent font-semibold text-on-accent" aria-hidden="true">
+                  {email.charAt(0).toUpperCase()}
+                </span>
+                <span className="t-small truncate font-medium">{email}</span>
+                <PenLine size={15} className="text-text-secondary" aria-hidden="true" />
+                <span className="sr-only">Đổi email</span>
+              </button>
+              <PasswordField label="Mật khẩu" icon={<Lock />} autoComplete="current-password" autoFocus className="mt-6" value={password} error={errors.password} onChange={(event) => setPassword(event.target.value)} />
+              <Link to="/forgot" state={{ email }} className={cn(linkClass, 'self-end')}>
+                Quên mật khẩu?
+              </Link>
+            </>
+          )}
+          {offline && <OfflineNotice onRetry={() => void (isEmailStep ? continueEmail() : submitPassword())} />}
+          <Button type="submit" loading={busy === 'email' || busy === 'password'} disabled={isEmailStep ? !email.trim() : !password} className="mt-6 h-14 w-full">
+            {isEmailStep ? 'Tiếp tục' : 'Đăng nhập'}
           </Button>
         </form>
       </AuthFrame>
@@ -227,59 +282,48 @@ export function LoginPage() {
 
   return (
     <AuthFrame>
-      <div className="flex flex-col">
+      <div className="flex flex-1 flex-col lg:justify-center">
         {notice}
-        <LogoMark size={56} />
-        <h1 className="t-display mt-5">Chào mừng đến với MIRA</h1>
-
-        <button
-          type="button"
-          onClick={() => void google()}
-          disabled={Boolean(busy)}
-          className="t-button press mt-8 inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-border-default bg-bg-surface text-text-primary shadow-card hover:bg-bg-muted disabled:opacity-70"
-        >
-          {busy === 'google' ? <span className="size-5 animate-spin rounded-full border-2 border-text-secondary border-t-transparent" aria-hidden="true" /> : <GoogleMark />}
-          {busy === 'google' ? 'Đang kết nối Google…' : 'Tiếp tục với Google'}
-        </button>
-
-        <div className="my-6 flex items-center gap-3" role="separator" aria-label="hoặc">
-          <span className="h-px flex-1 bg-grid-line" />
-          <span className="t-small text-text-secondary">hoặc</span>
-          <span className="h-px flex-1 bg-grid-line" />
+        <div className="message-in flex flex-1 flex-col items-center justify-center py-8 text-center lg:hidden">
+          <span className="relative">
+            <span aria-hidden="true" className="live-glow absolute inset-[-40%] rounded-full opacity-60 blur-2xl" />
+            <MiraOrb size={112} className="relative" />
+          </span>
+          <h1 className="mt-7 text-[2.5rem] font-bold leading-none tracking-[-0.03em]">MIRA</h1>
+          <p className="t-body mt-3 text-text-secondary">Hiểu bạn trước, giúp bạn sau.</p>
         </div>
+        {/* Máy tính đã có bảng giới thiệu bên trái nên chỉ cần tiêu đề. */}
+        <h1 className="t-h1 mb-8 hidden lg:block">Đăng nhập vào MIRA</h1>
 
-        <form
-          noValidate
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault()
-            void continueEmail()
-          }}
-          className="flex flex-col gap-3"
-        >
-          <Field label="Email" type="email" autoComplete="email" inputMode="email" placeholder="ten@email.com" value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
-          {offline && <OfflineNotice onRetry={() => void continueEmail()} />}
-          <Button type="submit" loading={busy === 'email'} disabled={!email.trim()} className="w-full">
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => void google()}
+            disabled={Boolean(busy)}
+            className="t-button press inline-flex h-14 w-full items-center justify-center gap-3 rounded-full border border-border-default bg-bg-surface text-text-primary shadow-card hover:bg-bg-muted disabled:opacity-70"
+          >
+            {busy === 'google' ? <span className="size-5 animate-spin rounded-full border-2 border-text-secondary border-t-transparent" aria-hidden="true" /> : <GoogleMark />}
+            {busy === 'google' ? 'Đang kết nối Google…' : 'Tiếp tục với Google'}
+          </button>
+          <Button onClick={() => setStep('email')} disabled={Boolean(busy)} className="h-14 w-full">
+            <Mail size={20} />
             Tiếp tục với email
           </Button>
-        </form>
-
-        <p className="t-small mt-5 text-center text-text-secondary">
-          Chưa có tài khoản?{' '}
-          <Link to="/register" className="font-semibold text-accent hover:underline">
-            Đăng ký
-          </Link>
-        </p>
-
-        <p className="t-caption mt-8 text-center text-text-secondary">
-          Khi tiếp tục, bạn đồng ý với <span className="font-semibold text-text-primary">Điều khoản sử dụng</span> và{' '}
-          <span className="font-semibold text-text-primary">Chính sách quyền riêng tư</span> của MIRA.
-        </p>
-        <p className="t-caption mt-3 text-center text-text-secondary">
-          Bản demo: {DEMO_EMAIL} / {DEMO_PASSWORD}
-          <button type="button" onClick={useDemo} className="ml-1 inline-flex min-h-11 items-center px-1 font-semibold text-accent hover:underline">
-            Dùng thử
+          {offline && <OfflineNotice onRetry={() => void google()} />}
+          <p className="t-small mt-1 text-center text-text-secondary">
+            Chưa có tài khoản?{' '}
+            <Link to="/register" className="font-semibold text-accent hover:underline">
+              Đăng ký
+            </Link>
+          </p>
+          <button type="button" onClick={useDemo} className="t-small press mx-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-medium text-text-secondary hover:bg-bg-muted hover:text-text-primary">
+            <FlaskConical size={16} aria-hidden="true" />
+            Dùng tài khoản demo
           </button>
-        </p>
+          <p className="t-caption text-center text-text-secondary">
+            Khi tiếp tục, bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư của MIRA.
+          </p>
+        </div>
       </div>
     </AuthFrame>
   )
@@ -323,9 +367,10 @@ export function RegisterPage() {
         </Link>
       }
     >
-      <Field label="Họ tên" autoComplete="name" value={form.name} onChange={change('name')} />
-      <Field label="Email" type="email" autoComplete="email" placeholder="ten@email.com" value={form.email} error={errors.email} onChange={change('email')} />
+      <Field label="Họ tên" icon={<User />} autoComplete="name" value={form.name} onChange={change('name')} />
+      <Field label="Email" type="email" icon={<Mail />} autoComplete="email" placeholder="ten@email.com" value={form.email} error={errors.email} onChange={change('email')} />
       <PasswordField
+        icon={<Lock />}
         label="Mật khẩu"
         autoComplete="new-password"
         value={form.password}
@@ -363,8 +408,8 @@ export function ForgotPage() {
       blocked={email.trim() && password ? undefined : 'Nhập email và mật khẩu mới để nhận mã.'}
       onSubmit={submit}
     >
-      <Field label="Email" type="email" autoComplete="email" placeholder="ten@email.com" value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
-      <PasswordField label="Mật khẩu mới" autoComplete="new-password" hint="Ít nhất 8 ký tự." value={password} error={errors.password} onChange={(event) => setPassword(event.target.value)} />
+      <Field label="Email" type="email" icon={<Mail />} autoComplete="email" placeholder="ten@email.com" value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
+      <PasswordField label="Mật khẩu mới" icon={<Lock />} autoComplete="new-password" hint="Ít nhất 8 ký tự." value={password} error={errors.password} onChange={(event) => setPassword(event.target.value)} />
     </AuthLayout>
   )
 }

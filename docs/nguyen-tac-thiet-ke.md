@@ -1,6 +1,6 @@
 # Nguyên tắc thiết kế
 
-Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. Mỗi quyết định được đối chiếu với nguyên tắc tương tác của Don Norman (*The Design of Everyday Things*) và các quy luật Gestalt về tri giác thị giác.
+Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. Mỗi quyết định được đối chiếu với nguyên tắc tương tác của Don Norman (*The Design of Everyday Things*), các quy luật Gestalt, 10 nguyên tắc của Nielsen, định luật Fitts và Hick, và tâm lý học màu sắc.
 
 ## Don Norman
 
@@ -11,7 +11,7 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Thanh tab chỉ có icon nhưng vẫn giữ tên trong `aria-label` và tooltip | **Discoverability**: chức năng vẫn tìm ra được, kể cả với trình đọc màn hình | `src/layout/TabBar.tsx` |
 | Nhóm “Đã xong” thu gọn sẵn, mũi tên xoay khi mở/đóng | **Signifier** (mũi tên báo bấm được) và **Feedback** (mũi tên đổi hướng) | `GroupHeading` trong `src/components/SourceTag.tsx` |
 | Ô vuông bên trái mỗi việc, cả hàng bấm được để sửa, nút “…” cho thao tác khác | **Affordance**: hình dạng gợi cách dùng | `src/features/space/TasksPage.tsx` |
-| Mỗi thẻ chỉ có một nút chính tô tím đặc, nút phụ nền trắng viền xám | **Constraints**: giảm bấm nhầm, hành động mong muốn nổi bật nhất | `src/components/ui/Button.tsx` |
+| Mỗi thẻ chỉ có một nút chính tô tím đặc, nút phụ nền xám nhạt | **Constraints**: giảm bấm nhầm, hành động mong muốn nổi bật nhất | `src/components/ui/Button.tsx` |
 | Thẻ đề xuất, thẻ đang chờ xác nhận và thẻ đã thực hiện có hình thức khác nhau | **Conceptual model**: người dùng hiểu MIRA đề xuất trước, chỉ làm sau khi mình đồng ý | `StateCard` trong `src/features/chat/Cards.tsx` |
 | Hành động đã thực hiện có Hoàn tác trong 8 giây, lưu lại trong Nhật ký | **Feedback** và khả năng phục hồi lỗi | `src/store/useToast.ts`, `src/features/permissions/ActivityPage.tsx` |
 | Việc chia theo Quá hạn, Hôm nay, Sắp tới, Chưa có hạn | **Conceptual model** gần với cách người dùng nghĩ về thời gian | `src/features/space/TasksPage.tsx` |
@@ -21,18 +21,33 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Quyết định giao diện | Quy luật |
 | --- | --- |
 | Việc và ký ức gom thành nhóm có tiêu đề và số lượng, ví dụ “Hôm nay · 3” | **Proximity** (gần nhau là một nhóm) và **Common region** (cùng nằm trong một khung) |
-| Các ký ức nằm chung một danh sách có đường kẻ, thay vì nhiều thẻ rời | **Common region**, giảm nhiễu thị giác |
-| Trạng thái là chữ màu nhỏ trên dòng phụ: cam là cần chú ý, tím là MIRA tạo, xanh lá là đã xong | **Similarity**: cùng màu thì cùng ý nghĩa trên mọi màn |
+| Các ký ức nằm chung một danh sách có đường kẻ mảnh, thay vì nhiều thẻ rời | **Common region**, giảm nhiễu thị giác |
+| Trạng thái là chấm hoặc icon màu cạnh một chữ ngắn: cam là cần chú ý, xanh dương là đang làm, xanh lá là đã xong | **Similarity**: cùng màu thì cùng ý nghĩa trên mọi màn |
+| Mọi thanh tiến độ cùng kiểu và cùng thang màu theo mức hoàn thành | **Similarity** và **Continuity** |
 | Bỏ nhãn “Đã ghi nhớ” lặp ở từng thẻ vì tiêu đề nhóm đã nói trạng thái | **Proximity**, bớt thông tin thừa |
 | Tên việc đậm, dòng phụ nhỏ màu xám, màu chỉ nằm ở chữ trạng thái | **Figure–ground**: mắt đọc tên việc trước |
 | Thanh tab nổi trên nội dung, nền trong suốt với lớp chuyển màu tối dần ở đáy | **Figure–ground**: thanh luôn nổi rõ mà không che mất cảm giác nội dung còn tiếp |
-| Bỏ viền thừa: thẻ là khối nền mềm, hàng tách nhau bằng khoảng trắng | **Common region** và **Proximity** thay cho đường kẻ; giao diện nhẹ và mềm hơn |
+| Chỉ giữ viền mảnh ở ô nhập, mép thẻ và đường chia hàng; nút, chip, thanh tab không viền | **Common region** ở nơi cần tách vùng, bớt đường kẻ ở nơi khoảng trắng đã đủ |
 | Bỏ các dòng mô tả nhỏ dưới tiêu đề màn | Giảm tải nhận thức: chỉ giữ tiêu đề và dữ liệu thật |
 | Tím dùng nhất quán cho nút chính, mục đang chọn và link | **Similarity** và **Continuity** |
 
+## Nielsen, Fitts, Hick
+
+| Quyết định giao diện | Nguyên tắc |
+| --- | --- |
+| Báo “Ngoại tuyến” ở đầu màn và “Đã kết nối lại” khi có mạng; Live luôn hiện đang nghe, đang nghĩ hay đang nói | **Nielsen 1: hiển thị trạng thái hệ thống** |
+| Hoàn tác sau khi tick việc, xóa, tạo từ chat; Nhật ký cho hoàn tác lại | **Nielsen 3: người dùng kiểm soát và tự do** |
+| Cùng một `StateCard`, `ProgressBar`, `Tag` ở mọi màn | **Nielsen 4: nhất quán và chuẩn mực** |
+| Nút Gửi chỉ hiện khi có chữ; ô trống thì nút đó mở Live | **Nielsen 5: phòng lỗi**, không có nút mờ không bấm được |
+| Thông báo lỗi nói rõ cách sửa, ví dụ email sai dạng kèm ví dụ đúng; Live thiếu quyền micro có Thử lại và Gõ thay | **Nielsen 9: giúp nhận ra, hiểu và sửa lỗi** |
+| Các nút “Tiếp tục với…” ở nửa dưới màn đăng nhập, nút Live cao 64 px ở đáy màn | **Fitts**: mục tiêu lớn, nằm trong tầm ngón cái |
+| Đăng nhập tách bước: chọn cách vào, rồi email, rồi mật khẩu; mỗi màn một câu hỏi | **Hick**: ít lựa chọn mỗi lúc thì quyết định nhanh hơn |
+| Icon thay chữ cho các nút quen thuộc, tên vẫn có trong tooltip | Giảm tải nhận thức, giữ **khả năng khám phá** |
+
 ## Màu và khả năng tiếp cận
 
-- Tím `#5337D9` là màu chính. Xanh lá, cam, đỏ chỉ dùng cho nhãn trạng thái nhỏ.
+- Tím `#5337D9` là màu chính, gợi cảm giác thông minh và điềm tĩnh. Nền trung tính để nội dung nổi lên (cách Claude Duet dùng màu).
+- Xanh dương là đang tiến triển, cam là cần chú ý, xanh lá là xong, đỏ là lỗi hoặc xóa. Bảng đầy đủ ở [he-thong-thiet-ke.md](he-thong-thiet-ke.md).
 - Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn có chữ đi kèm (WCAG 1.4.1).
 - Cặp chữ và nền chính đạt tương phản tối thiểu 4,5:1 (WCAG AA).
 - Cỡ chữ dùng `rem` để phóng theo cài đặt của người dùng; hỗ trợ giảm chuyển động (`prefers-reduced-motion`).

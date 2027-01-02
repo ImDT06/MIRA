@@ -33,7 +33,7 @@ function Items({ vertical }: { vertical?: boolean }) {
               )}
             >
               <Icon size={24} strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
-              {dot && <span aria-hidden="true" className="absolute right-3 top-1 size-2.5 rounded-full border-2 border-bg-surface bg-accent" />}
+              {dot && <span aria-hidden="true" className="absolute right-3 top-1 size-2.5 rounded-full border-2 border-bg-surface bg-coral" />}
             </span>
           </Link>
         </Tooltip.Trigger>
@@ -85,7 +85,7 @@ export function TabBar({ hidden = false }: { hidden?: boolean }) {
             >
               <span className="relative inline-flex">
                 <Icon size={24} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
-                {dot && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-bg-surface bg-accent" />}
+                {dot && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-bg-surface bg-coral" />}
               </span>
             </Link>
           )

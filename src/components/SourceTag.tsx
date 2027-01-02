@@ -16,7 +16,7 @@ export type StatusTone = 'warning' | 'accent' | 'info' | 'success' | 'danger' | 
 const STATUS_TONE: Record<StatusTone, string> = {
   warning: 'font-semibold text-warning',
   accent: 'font-semibold text-accent',
-  info: 'font-semibold text-blue-strong',
+  info: 'font-semibold text-info',
   success: 'font-semibold text-success',
   danger: 'font-semibold text-danger',
   muted: 'text-text-secondary',

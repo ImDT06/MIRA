@@ -17,10 +17,10 @@ const HOUR_HEIGHT = 52
 const SOURCE_LABEL: Record<CalendarEvent['source'], string> = { google: 'Google', mira: 'MIRA tạo', user: 'Bạn tạo' }
 // Màu theo nguồn, luôn kèm nhãn chữ (D3 mục 14).
 const SOURCE_STYLE: Record<CalendarEvent['source'], string> = {
-  // Mỗi nguồn một màu, có vạch màu bên trái để phân biệt cả khi ô rất hẹp.
+  // Như Claude Duet: màu chỉ cho nghĩa. Việc MIRA tạo mang tím thương hiệu, còn lại trung tính; vạch trái giúp phân biệt khi ô hẹp.
   mira: 'border-l-[3px] border-accent bg-accent-soft text-accent-strong',
-  google: 'border-l-[3px] border-blue bg-blue-soft text-blue-strong',
-  user: 'border-l-[3px] border-teal bg-teal-soft text-teal-strong',
+  google: 'border-l-[3px] border-text-secondary/40 bg-bg-muted text-text-primary',
+  user: 'border border-l-[3px] border-border-default border-l-text-primary/60 bg-bg-surface text-text-primary',
 }
 
 const overlaps = (a: Pick<CalendarEvent, 'start' | 'end'>, b: Pick<CalendarEvent, 'start' | 'end'>) =>

@@ -42,18 +42,37 @@ Lý do đổi thang chữ (tháng 1/2027):
 - Tiêu đề lớn hơn và siết chữ nhẹ, độ đậm vừa phải: tạo phân cấp rõ (Gestalt: tương phản kích thước) mà không nặng nề.
 - Bỏ chữ in hoa ở nhãn nhỏ: chữ in hoa có dấu mất hình dạng từ nên đọc chậm hơn.
 
-## Màu dữ liệu
+## Cách dùng màu (theo Claude Duet)
 
-Tím chỉ dành cho thương hiệu, nút chính và mục đang chọn. Dữ liệu dùng bốn màu phụ, mỗi màu có bản đậm (thanh, chấm), bản nhạt (nền ô) và bản chữ đạt tương phản 4,5:1 trên nền nhạt, ở cả chế độ sáng và tối.
+Nền và chữ trung tính. Màu chỉ xuất hiện khi mang nghĩa, và luôn ở dạng nhỏ: một chấm hoặc icon cạnh một chữ ngắn, không tô cả khối.
 
-| Màu | Dùng cho |
-| --- | --- |
-| Xanh ngọc `--teal` | Sự kiện bạn tạo, kết nối, tổng kết tuần |
-| Xanh dương `--blue` | Sự kiện Google, trạng thái "Đang thực hiện", nhãn "Mới", số bước |
-| Vàng cam `--amber` | Chuỗi ngày thói quen, tự động hóa |
-| San hô `--coral` | Vạch giờ hiện tại trên Lịch, nhật ký |
+| Màu | Nghĩa (tâm lý học màu sắc) | Ở đâu |
+| --- | --- | --- |
+| Tím `--accent` | Thương hiệu, trí tuệ, điềm tĩnh | Logo, nút chính, mục đang chọn, nhãn “MIRA tạo”, bản tin buổi sáng |
+| Xanh dương `--info` | Đang tiến triển, thông tin | “Đang thực hiện”, “Mới”, MIRA đang chạy việc (icon xoay) |
+| Cam `--warning` | Cần chú ý, chờ bạn | “Quan trọng”, “Cần bạn phản hồi” |
+| Xanh lá `--success` | Xong, thành công | “Đã lưu”, “Đã gửi”, thói quen đã làm |
+| Đỏ `--danger` | Lỗi, xóa, không hoàn tác | Thông báo lỗi, nút Xóa, nút kết thúc Live |
+| San hô `--coral` | Chưa đọc, thời điểm hiện tại | Chấm chưa đọc, vạch giờ hiện tại trên Lịch |
 
-Thanh tiến độ mục tiêu lấy một trong bốn màu theo từng mục tiêu (cố định cho mục tiêu đó), và chuyển xanh lá khi đạt 100%. Màu luôn đi kèm chữ hoặc số, không dùng màu một mình để truyền nghĩa.
+Icon ở Tôi, Thông báo, Tự động hóa để trung tính; sự kiện Google và sự kiện bạn tạo dùng nền xám, chỉ sự kiện MIRA tạo mang tím.
+
+## Thang màu tiến độ
+
+Mọi thanh tiến độ dùng chung thành phần `ProgressBar`: cao 8 px, bo tròn, rãnh `--bg-muted`. Màu theo mức hoàn thành, giống nhau ở mọi nơi:
+
+| Mức | Màu | Ý nghĩa |
+| --- | --- | --- |
+| 0% | Chỉ có rãnh xám | Chưa bắt đầu |
+| 1–39% | Vàng cam `--amber` | Mới khởi động, cần thêm đà |
+| 40–79% | Xanh dương `--blue` | Đang tiến triển đều |
+| 80–99% | Xanh ngọc `--teal` | Sắp xong |
+| 100% | Xanh lá `--success-line` kèm dấu tích | Hoàn thành |
+| Tạm dừng | Xám | Không tính tiến độ |
+
+## Icon thay chữ
+
+Nút nào icon đã đủ rõ thì chỉ dùng icon, tên nằm trong `aria-label` và tooltip: tìm, thêm, đóng, bỏ qua check-in, đánh dấu đã đọc hết, trò chuyện tạm thời, xem lịch, tích thói quen, các nút của Live. Giữ chữ ở hành động dễ hiểu nhầm hoặc quan trọng như Xác nhận, Từ chối, Gửi email.
 
 ## Hình khối
 
