@@ -286,7 +286,7 @@ export function LoginPage() {
         {notice}
         <div className="message-in flex flex-1 flex-col items-center justify-center py-8 text-center lg:hidden">
           <span className="relative">
-            <span aria-hidden="true" className="live-glow absolute inset-[-40%] rounded-full opacity-60 blur-2xl" />
+            <span aria-hidden="true" className="live-halo absolute inset-[-45%] rounded-full blur-2xl" />
             <MiraOrb size={112} className="relative" />
           </span>
           <h1 className="mt-7 text-[2.5rem] font-bold leading-none tracking-[-0.03em]">MIRA</h1>
