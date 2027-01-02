@@ -35,13 +35,16 @@ Tài khoản mẫu `minh@mira.demo` / `mira1234`, hoặc nút “Dùng tài kho�
 | Quả cầu MIRA | `src/components/MiraOrb.tsx`, `.mira-orb` trong `index.css` | Sắc phụ theo `checkin.mood`, xoay khi cuộc trò chuyện chính đang trả lời. Nút Live dùng cùng chất liệu. |
 | Việc MIRA đang lo | `src/features/jobs/WorkList.tsx` | Dùng ở đầu màn Việc và khung phải Trang chủ. |
 | Ô nhắn ở mọi màn | `src/features/agent/AgentDock.tsx` | Tự đo chiều cao và đặt biến `--dock` để nội dung và snackbar chừa chỗ. Ẩn khi đang gõ ở ô khác trên điện thoại. Câu nhắn từ đây luôn vào cuộc trò chuyện chính (`FEED_ID`), Trang chủ hiện phần của hôm nay. |
-| Hiểu lệnh | `src/features/agent/` | `language.ts` đọc giờ, ngày và tìm mục theo tên trên chữ đã bỏ dấu; `intents.ts` chọn việc cần làm; `operations.ts` sửa dữ liệu, ghi Nhật ký và hoàn tác. Thêm lệnh mới ở `intents.ts`. |
+| Hiểu lệnh | `src/features/agent/` | `language.ts` đọc giờ, ngày và tìm mục theo tên trên chữ đã bỏ dấu; `intents.ts` chọn việc cần làm; `operations.ts` sửa dữ liệu, ghi Nhật ký và hoàn tác. Thêm lệnh mới ở `intents.ts`. `here.ts` hiểu “xong rồi”, “dời sang mai” theo mục đang mở. |
+| Lập kế hoạch | `src/features/agent/planner.ts`, `PlanCardView.tsx` | Đọc lịch, ghi chú đã nối và trí nhớ, xếp tối đa hai buổi mỗi ngày, tránh giờ trưa. Hiện là luật viết tay; thay bằng mô hình thật thì giữ nguyên kiểu `PlanCard` và `executePlan`. |
+| Nhắc hẹn | `src/features/reminders/` | `when.ts` hiểu “tí nữa”, “nửa tiếng nữa”; `reminders.ts` đặt, dời, gọi; `Ringing.tsx` là thẻ gọi ở mép trên. Việc có giờ hẹn cũng được nhắc. Bảng demo có nút “Tua tới giờ nhắc gần nhất” để thuyết trình khỏi chờ. |
+| Liên kết giữa các mục | `src/features/links/` | `data.links` là các cặp `việc / lịch / ghi chú / mục tiêu / trí nhớ / trò chuyện`; `Related.tsx` hiện ở mọi trang chi tiết. |
 
 ## Phần chỉ là demo
 
 - Google, Gmail, OTP là mô phỏng; không gửi gì ra ngoài.
 - Câu trả lời của MIRA theo kịch bản; Live nhận giọng thật nhưng trả lời vẫn theo kịch bản, camera chỉ xem trước.
-- Việc nền, tự động hóa và tin chủ động chỉ chạy khi app đang mở.
+- Việc nền, tự động hóa, tin chủ động và nhắc hẹn chỉ chạy khi app đang mở. Lỡ giờ nhắc thì MIRA nhắc bù khi mở lại; muốn nhắc cả khi đã đóng app cần máy chủ và service worker.
 - Mật khẩu lưu dạng chữ thường trong localStorage.
 - Danh sách đầy đủ ở mục “Giới hạn của bản demo” trong README.
 
