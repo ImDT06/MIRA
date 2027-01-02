@@ -1,4 +1,4 @@
-import { ArrowDown, BatteryLow, ListTodo, CalendarPlus, ChevronLeft, HeartHandshake, Mail, Upload, type LucideIcon } from 'lucide-react'
+import { ArrowDown, BatteryLow, CalendarPlus, ChevronLeft, HeartHandshake, ListTodo, type LucideIcon, Mail, MessageCircleDashed, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { LogoMark } from '../../components/Logo'
@@ -157,11 +157,12 @@ function Thread({ visible }: { visible: boolean }) {
             type="button"
             role="switch"
             aria-checked={temporary}
+            aria-label="Trò chuyện tạm thời"
             title="Trò chuyện tạm thời: không dùng ký ức, không đề xuất lưu, không lưu lịch sử"
             onClick={() => setTemporaryChat(!temporary)}
-            className={cn('t-small press min-h-11 shrink-0 rounded-full border px-4 font-semibold', temporary ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-bg-surface')}
+            className={cn('press inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors', temporary ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-bg-muted')}
           >
-            Tạm thời{temporary && ': bật'}
+            <MessageCircleDashed size={22} aria-hidden="true" />
           </button>
         </div>
       </header>

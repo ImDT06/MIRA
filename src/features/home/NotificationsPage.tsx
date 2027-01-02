@@ -1,15 +1,13 @@
-import { Bell, Bookmark, CircleAlert, ListTodo, MessageCircle, ShieldCheck, Zap, type LucideIcon } from 'lucide-react'
+import { Bell, Bookmark, CheckCheck, CircleAlert, ListTodo, type LucideIcon, MessageCircle, ShieldCheck, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState } from '../../components/ui/Controls'
-import { linkClass, Screen } from '../../layout/Screen'
+import { IconButton } from '../../components/ui/Button'
+import { Screen } from '../../layout/Screen'
 import { cn, dateTimeLabel } from '../../lib/utils'
 import { updateData, useData } from '../../store/useApp'
 import type { AppNotification } from '../../store/types'
-import { TONE_SOFT, type DataTone } from '../../lib/tones'
 
-// Mỗi loại thông báo một màu cố định để quét nhanh bằng mắt.
-const KIND_TONE: Record<AppNotification['kind'], DataTone> = { workflow: 'amber', memory: 'teal', permission: 'blue', error: 'coral', message: 'blue', job: 'teal' }
 const ICONS: Record<AppNotification['kind'], LucideIcon> = { workflow: Zap, memory: Bookmark, permission: ShieldCheck, error: CircleAlert, message: MessageCircle, job: ListTodo }
 
 const markRead = (id?: string) =>
@@ -30,9 +28,9 @@ export function NotificationsPage() {
       back="/"
       actions={
         unread && (
-          <button type="button" className={cn(linkClass, 'px-3')} onClick={() => markRead()}>
-            Đọc hết
-          </button>
+          <IconButton label="Đánh dấu đã đọc hết" onClick={() => markRead()}>
+            <CheckCheck size={20} />
+          </IconButton>
         )
       }
     >
@@ -54,7 +52,7 @@ export function NotificationsPage() {
                       navigate(item.to)
                     }}
                   >
-                    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', item.kind === 'error' ? 'bg-danger-soft text-danger' : TONE_SOFT[KIND_TONE[item.kind]])} aria-hidden="true">
+                    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', item.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-bg-muted text-text-primary')} aria-hidden="true">
                       <Icon size={20} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -62,7 +60,7 @@ export function NotificationsPage() {
                       <span className="t-small block text-text-secondary">{item.body}</span>
                       <span className="t-caption mt-0.5 block text-text-secondary">{dateTimeLabel(item.at)}</span>
                     </span>
-                    {!item.read && <span role="img" aria-label="Chưa đọc" className="mt-1.5 size-2.5 shrink-0 rounded-full bg-accent-icon" />}
+                    {!item.read && <span role="img" aria-label="Chưa đọc" className="mt-1.5 size-2.5 shrink-0 rounded-full bg-coral" />}
                   </button>
                 </li>
               )

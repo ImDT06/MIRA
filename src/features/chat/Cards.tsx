@@ -6,17 +6,17 @@ import { Button } from '../../components/ui/Button'
 import { Chip, Tag } from '../../components/ui/Controls'
 import { Field, TextareaField } from '../../components/ui/Field'
 import { cn, dueLabel, isEmail } from '../../lib/utils'
-import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot } from '../../store/types'
+import type { Card, EmailCard, MemoryCard, NoteCard, RescheduleCard, RescheduleItem, ScheduleCard, Slot, TaskCard } from '../../store/types'
 import { useData } from '../../store/useApp'
 import { JobCardView } from '../jobs/JobProgress'
 import { dismissMemory, saveMemory } from '../memory/actions'
-import { addIeltsGoal, discardEmail, executeNote, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
+import { addIeltsGoal, discardEmail, executeNote, executeTask, executeReschedule, executeSchedule, findConflict, patchCard, rejectCard, swapSlot, type MessageRef } from './actions'
 import { slotLabel } from './script'
 
 type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
 const SHELL: Record<ShellState, string> = {
-  proposal: 'border-transparent bg-accent-soft',
+  proposal: 'border-border-default bg-bg-surface shadow-card',
   pending: 'border-border-default bg-bg-surface shadow-card',
   done: 'border-border-default bg-bg-surface shadow-card',
   active: 'border-border-default bg-bg-surface shadow-card',
@@ -320,6 +320,33 @@ function NoteCardView({ card, target }: { card: NoteCard; target: MessageRef }) 
   )
 }
 
+function TaskCardView({ card, target }: { card: TaskCard; target: MessageRef }) {
+  const navigate = useNavigate()
+  if (card.state === 'rejected') return <StateCard state="muted" overline="Đã từ chối" title={card.title} description="Mình không thêm việc này." />
+  const done = card.state === 'done'
+  const when = [card.due ? dueLabel(card.due) : 'Chưa có hạn', card.time].filter(Boolean).join(' · ')
+  return (
+    <StateCard state={done ? 'done' : 'pending'} overline={done ? 'Đã thực hiện' : 'Xem trước'} status={done ? <DoneTag>Đã thêm</DoneTag> : undefined} title={card.title} description={`Việc trong MIRA · ${when}${card.priority === 'Cao' ? ' · Quan trọng' : ''}`}>
+      <CardActions>
+        {done ? (
+          <Button variant="secondary" small onClick={() => navigate('/space/tasks')}>
+            Xem việc
+          </Button>
+        ) : (
+          <>
+            <Button small onClick={() => executeTask(target)}>
+              Xác nhận
+            </Button>
+            <Button variant="secondary" small onClick={() => rejectCard(target, 'task')}>
+              Từ chối
+            </Button>
+          </>
+        )}
+      </CardActions>
+    </StateCard>
+  )
+}
+
 function EmailCardView({ card, target, onRequest }: { card: EmailCard; target: MessageRef; onRequest: () => void }) {
   if (card.state === 'sent') {
     return (
@@ -389,5 +416,7 @@ export function CardView({ card, target, onRequest }: { card: Card; target: Mess
       return <EmailCardView card={card} target={target} onRequest={onRequest} />
     case 'job':
       return <JobCardView card={card} target={target} />
+    case 'task':
+      return <TaskCardView card={card} target={target} />
   }
 }

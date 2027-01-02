@@ -1,5 +1,6 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { LivePage } from './features/live/LivePage'
 import { Toaster } from './components/ui/Toaster'
 import { ComponentsPage } from './demo/ComponentsPage'
 import { DemoPanel } from './demo/DemoPanel'
@@ -43,6 +44,7 @@ export function App() {
           <Route path="/forgot" element={<ForgotPage />} />
         </Route>
         <Route element={<RequireAuth />}>
+          <Route path="/live" element={<LivePage />} />
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="notifications" element={<NotificationsPage />} />

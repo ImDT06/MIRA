@@ -239,3 +239,44 @@ export const regenerate = (conversationId: string, messageId: string, editedText
   })
   void runReply(conversationId, userText, ctxBefore, userMessage.attachments)
 }
+
+// Live: mỗi lượt nói được ghi ngay vào một cuộc trò chuyện riêng, để sau buổi Live vẫn xem lại và xác nhận thẻ được.
+export const startLiveConversation = () => {
+  const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  const conversation: Conversation = { ...newConversation(false), title: `Live lúc ${time}` }
+  updateData((data) => {
+    data.conversations.push(conversation)
+  })
+  return conversation.id
+}
+
+export const addLiveTurn = (conversationId: string, userText: string) => {
+  const conversation = findConversation(getData(), conversationId)
+  if (!conversation) return null
+  const reply = buildReply(userText, getData(), conversation)
+  updateData((data) => {
+    const current = findConversation(data, conversationId)
+    if (!current) return
+    const ctxBefore = current.ctx
+    current.messages.push({ id: uid(), role: 'user', text: userText, status: 'done' })
+    const messageId = uid()
+    current.messages.push({ id: messageId, role: 'mira', text: reply.text, status: 'done', card: reply.card, usedMemoryIds: reply.usedMemoryIds, ctxBefore, tool: reply.tool && { ...reply.tool, finished: true } })
+    current.ctx = { ...current.ctx, ...reply.ctx }
+    if (reply.card?.kind === 'email') current.ctx.emailMessageId = messageId
+    current.updatedAt = addDays(0)
+    reply.effect?.(data, current)
+  })
+  return reply
+}
+
+// Kết thúc Live: bỏ cuộc trò chuyện nếu chưa nói câu nào.
+export const endLiveConversation = (conversationId: string) => {
+  const conversation = findConversation(getData(), conversationId)
+  const kept = Boolean(conversation?.messages.some((message) => message.role === 'user'))
+  if (!kept) {
+    updateData((data) => {
+      data.conversations = data.conversations.filter((item) => item.id !== conversationId)
+    })
+  }
+  return kept
+}

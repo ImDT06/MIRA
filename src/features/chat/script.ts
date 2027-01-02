@@ -203,6 +203,52 @@ const exhaustedReply = (data: UserData): Reply => {
   }
 }
 
+// Đọc giờ kiểu nói thường: “5 giờ chiều”, “17h30”, “9:15 sáng”.
+const parseTime = (text: string) => {
+  const match = /(\d{1,2})\s*(?:giờ|h|:)\s*(\d{2})?\s*(sáng|trưa|chiều|tối)?/.exec(text)
+  if (!match) return undefined
+  let hour = Number(match[1])
+  const minute = Number(match[2] ?? 0)
+  if ((match[3] === 'chiều' || match[3] === 'tối') && hour < 12) hour += 12
+  if (hour > 23 || minute > 59) return undefined
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+const parseDue = (text: string) => (/ngày kia|ngày mốt/.test(text) ? addDays(2) : /\bmai\b/.test(text) ? addDays(1) : /hôm nay|\bnay\b|chiều nay|tối nay|sáng nay/.test(text) || parseTime(text) ? addDays(0) : '')
+
+const taskReply = (original: string): Reply => {
+  const text = original.toLowerCase()
+  const title = original
+    .replace(/^(nhắc|nhớ nhắc)\s+(mình|tôi|em|tớ)\s*/i, '')
+    .replace(/^(thêm|tạo)\s+(việc|task|công việc)\s*:?\s*/i, '')
+    .replace(/\b(vào\s+)?(lúc\s+)?\d{1,2}\s*(giờ|h|:)\s*(\d{2})?\s*(sáng|trưa|chiều|tối)?/i, '')
+    .replace(/\b(chiều nay|tối nay|sáng nay|hôm nay|ngày mai|ngày kia|ngày mốt|mai|nay)\b/gi, '')
+    .replace(/\b(nhé|nha|giúp mình|giùm|với)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,.]+$/, '')
+    .trim()
+  const clean = title.charAt(0).toUpperCase() + title.slice(1)
+  const time = parseTime(text)
+  return {
+    text: 'Mình chuẩn bị việc này, bạn xác nhận là mình thêm vào danh sách ngay.',
+    card: { kind: 'task', title: clean || 'Việc mới', due: parseDue(text), time, priority: /quan trọng|gấp|khẩn/.test(text) ? 'Cao' : 'Vừa', state: 'draft' },
+  }
+}
+
+// Tóm tắt nhanh hôm nay từ dữ liệu thật trong MIRA.
+const todayReply = (data: UserData): Reply => {
+  const today = addDays(0)
+  const tasks = data.tasks.filter((task) => task.due === today && isOpenTask(task)).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
+  const weekday = new Date().getDay()
+  const events = visibleEvents(data).filter((event) => event.weekday === weekday).sort((a, b) => a.start.localeCompare(b.start))
+  if (!tasks.length && !events.length) return { text: 'Hôm nay bạn chưa có việc hay lịch nào. Một ngày thoáng, bạn muốn dành cho việc gì?' }
+  const lines = [
+    ...events.map((event) => `- **${event.start}** ${event.title}`),
+    ...tasks.map((task) => `- ${task.title}${task.time ? ` (hạn ${task.time})` : ''}${task.priority === 'Cao' ? ' · quan trọng' : ''}`),
+  ]
+  return { text: `Hôm nay bạn có ${events.length} lịch và ${tasks.length} việc:\n\n${lines.join('\n')}${tasks[0] ? `\n\nMình gợi ý bắt đầu với “${tasks[0].title}”.` : ''}` }
+}
+
 const noteReply = (original: string): Reply => {
   const body = (original.split(':').slice(1).join(':') || original).trim()
   const sentence = body.charAt(0).toUpperCase() + body.slice(1)
@@ -252,6 +298,8 @@ export function buildReply(original: string, data: UserData, conversation: Conve
     if (edit) return edit
   }
   if (/ghi lại|ghi chú/.test(text)) return noteReply(original)
+  if (/^(nhắc|nhớ nhắc)\s|^(thêm|tạo)\s+(việc|task|công việc)/.test(text)) return taskReply(original)
+  if (/hôm nay (có gì|làm gì|thế nào)|lịch hôm nay|việc hôm nay/.test(text)) return todayReply(data)
   const job = jobReply(text, data, conversation)
   if (job) return job
   if (/soạn.*(mail|thư)|(gửi|viết).*(mail|thư)|(mail|email).*(thầy|cô)/.test(text)) return emailReply(original)
@@ -261,6 +309,6 @@ export function buildReply(original: string, data: UserData, conversation: Conve
   if (/^(chào|xin chào|hello|hi)\b/.test(text)) return { text: 'Chào bạn. Hôm nay mình giúp gì được cho bạn?' }
   if (attachments.length > 0) return attachmentReply
   return {
-    text: 'Mình nghe bạn rồi. Bản demo này mình chỉ trả lời theo kịch bản, nên bạn thử một trong các việc sau nhé:\n\n- Chia sẻ **áp lực deadline**\n- Nhờ **xếp lịch ôn IELTS**\n- **Soạn mail** cho thầy\n- Kể rằng hôm nay bạn **kiệt sức**\n- Giao mình **chuẩn bị dàn ý thuyết trình**',
+    text: 'Mình nghe bạn rồi. Bản demo này hiểu được một số việc, bạn thử nhé:\n\n- **Nhắc mình** nộp báo cáo lúc 5 giờ chiều\n- **Hôm nay có gì?**\n- **Ghi chú:** ý tưởng cho đồ án\n- Nhờ **xếp lịch ôn IELTS** hoặc **soạn mail** cho thầy\n- Kể rằng bạn đang **áp lực** hay **kiệt sức**',
   }
 }

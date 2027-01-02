@@ -23,10 +23,18 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
   hint?: string
+  // Icon nhỏ ở đầu ô, giúp nhận ra loại ô ngay (Norman: dấu hiệu gợi ý).
+  icon?: ReactNode
   ref?: Ref<HTMLInputElement>
 }
 
-export function Field({ label, error, hint, className, ref, ...props }: FieldProps) {
+const FieldIcon = ({ children }: { children: ReactNode }) => (
+  <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary [&>svg]:size-5">
+    {children}
+  </span>
+)
+
+export function Field({ label, error, hint, icon, className, ref, ...props }: FieldProps) {
   const id = useId()
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
@@ -34,14 +42,17 @@ export function Field({ label, error, hint, className, ref, ...props }: FieldPro
       <label htmlFor={id} className="t-small mb-1.5 block font-medium">
         {label}
       </label>
-      <input
-        ref={ref}
-        id={id}
-        aria-invalid={Boolean(error) || undefined}
-        aria-describedby={describedBy}
-        className={cn(CONTROL, controlState(error), 'h-12 rounded-full px-4')}
-        {...props}
-      />
+      <div className="relative">
+        {icon && <FieldIcon>{icon}</FieldIcon>}
+        <input
+          ref={ref}
+          id={id}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
+          className={cn(CONTROL, controlState(error), 'h-12 rounded-full px-4', Boolean(icon) && 'pl-12')}
+          {...props}
+        />
+      </div>
       {error ? (
         <FieldError id={`${id}-error`}>{error}</FieldError>
       ) : (
@@ -55,7 +66,7 @@ export function Field({ label, error, hint, className, ref, ...props }: FieldPro
   )
 }
 
-export function PasswordField({ label, error, hint, className, ...props }: FieldProps) {
+export function PasswordField({ label, error, hint, icon, className, ...props }: FieldProps) {
   const id = useId()
   const [visible, setVisible] = useState(false)
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
@@ -65,12 +76,13 @@ export function PasswordField({ label, error, hint, className, ...props }: Field
         {label}
       </label>
       <div className="relative">
+        {icon && <FieldIcon>{icon}</FieldIcon>}
         <input
           id={id}
           type={visible ? 'text' : 'password'}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={describedBy}
-          className={cn(CONTROL, controlState(error), 'h-12 rounded-full pl-4 pr-12')}
+          className={cn(CONTROL, controlState(error), 'h-12 rounded-full pl-4 pr-12', Boolean(icon) && 'pl-12')}
           {...props}
         />
         <IconButton

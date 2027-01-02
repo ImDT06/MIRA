@@ -5,9 +5,9 @@
    đỏ là lỗi hoặc xóa, xanh dương nhạt cho lịch Google. Mỗi token giữ vai trò ở Sáng và Tối. */
 :root {
   color-scheme: light;
-  --bg-default: #f6f6f7;
+  --bg-default: #f7f7f9;
   --bg-surface: #ffffff;
-  --bg-muted: #ececf0;
+  --bg-muted: #eeeef2;
   --primary: #5337d9;
   --primary-pressed: #4329c2;
   --on-primary: #ffffff;
@@ -34,11 +34,12 @@
   --accent-strong: #2a1a8c;
   --on-accent: #ffffff;
   --text-primary: #131316;
-  --text-secondary: #55555f;
+  --text-secondary: #5b5b66;
   /* Viền mặc định trong suốt: thẻ, hàng và ô nhập tách nhau bằng nền và khoảng trắng, không bằng đường kẻ. */
   /* Viền mảnh, trung tính: chỉ giữ ở ô nhập, thẻ và đường chia nhóm để tách vùng rõ. */
-  --border-default: rgb(19 19 22 / 0.08);
-  --grid-line: #e2e2e7;
+  --border-default: rgb(19 19 22 / 0.07);
+  --grid-line: #e6e6eb;
+  --info: #1f63d6;
   --success: #137a45;
   --success-soft: #dcf5e5;
   --success-line: #3dbb6e;
@@ -57,10 +58,10 @@
   --brief-button: #342a6e;
   --snack-bg: #222226;
   --snack-text: #ffffff;
-  --card-shadow: 0 1px 2px rgb(20 20 28 / 0.04);
+  --card-shadow: 0 1px 1px rgb(20 20 28 / 0.025);
   --toggle-off: #d1d1d9;
   --toggle-on: #5337d9;
-  --segment-bg: #e7e7eb;
+  --segment-bg: #ebebef;
 }
 
 :root[data-theme="dark"] {
@@ -95,6 +96,7 @@
   --text-secondary: #a9a9b3;
   --border-default: rgb(255 255 255 / 0.09);
   --grid-line: #2d2d33;
+  --info: #7fb2ff;
   --success: #5fd38c;
   --success-soft: #143524;
   --success-line: #3fae7c;
@@ -121,6 +123,8 @@
 
 @theme inline {
   --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
   --color-bg-default: var(--bg-default);
   --color-bg-surface: var(--bg-surface);
   --color-bg-muted: var(--bg-muted);
@@ -129,6 +133,7 @@
   --color-on-primary: var(--on-primary);
   --color-navy-700: var(--navy-700);
   --color-navy-soft: var(--navy-soft);
+  --color-info: var(--info);
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
   --color-teal-strong: var(--teal-strong);
@@ -487,4 +492,40 @@
   .tab-pill {
     transition: none;
   }
+}
+
+/* Live: nền tối cố định để quả cầu nổi bật, không phụ thuộc chế độ sáng tối. */
+.live-bg {
+  background: radial-gradient(120% 80% at 50% 35%, #1d1640 0%, #0c0b14 55%, #08080c 100%);
+}
+.live-glow {
+  background: radial-gradient(circle, rgb(124 99 255 / 0.55) 0%, rgb(63 130 255 / 0.25) 45%, transparent 70%);
+}
+.live-orb {
+  background:
+    radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 70% 75%, #3fcfbd 0%, rgb(63 207 189 / 0) 45%),
+    radial-gradient(circle at 35% 70%, #6ea8ff 0%, rgb(110 168 255 / 0) 50%),
+    radial-gradient(circle at 60% 35%, #8b6bff 0%, #5337d9 55%, #2a1a8c 100%);
+  box-shadow: inset 0 -20px 60px rgb(20 10 60 / 0.6), 0 20px 80px rgb(83 55 217 / 0.45);
+  animation: orb-breathe 4.5s ease-in-out infinite;
+}
+.live-orb-thinking {
+  animation: orb-spin 1.6s linear infinite;
+}
+.live-orb-connecting {
+  animation: orb-breathe 1.2s ease-in-out infinite;
+  opacity: 0.7;
+}
+@keyframes orb-breathe {
+  0%, 100% { border-radius: 50% 50% 50% 50%; }
+  33% { border-radius: 53% 47% 51% 49% / 48% 53% 47% 52%; }
+  66% { border-radius: 47% 53% 48% 52% / 52% 47% 53% 48%; }
+}
+@keyframes orb-spin {
+  from { rotate: 0deg; border-radius: 52% 48% 50% 50%; }
+  to { rotate: 360deg; border-radius: 52% 48% 50% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-orb, .live-orb-thinking, .live-orb-connecting { animation: none; }
 }

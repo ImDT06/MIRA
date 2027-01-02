@@ -52,6 +52,7 @@ const undoEntry = (id: string) =>
     const { undo, origin } = entry
     if (undo.kind === 'events') data.events = data.events.filter((event) => !undo.ids.includes(event.id))
     if (undo.kind === 'note') data.notes = data.notes.filter((note) => note.id !== undo.noteId)
+    if (undo.kind === 'newTask') data.tasks = data.tasks.filter((task) => task.id !== undo.taskId)
     if (undo.kind === 'tasks') {
       for (const { taskId, from } of undo.items) {
         const task = data.tasks.find((item) => item.id === taskId)
@@ -62,7 +63,7 @@ const undoEntry = (id: string) =>
     if (!origin) return
     if ('messageId' in origin) {
       const card = findConversation(data, origin.conversationId)?.messages.find((item) => item.id === origin.messageId)?.card
-      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note') card.state = 'draft'
+      if (card?.kind === 'schedule' || card?.kind === 'reschedule' || card?.kind === 'note' || card?.kind === 'task') card.state = 'draft'
     } else {
       const run = data.workflows.find((item) => item.id === origin.workflowId)?.runs.find((item) => item.id === origin.runId)
       if (run?.proposal) run.proposal.state = 'pending'
@@ -160,7 +161,19 @@ export function executeNote(ref: MessageRef) {
   toast('Đã tạo 1 ghi chú', () => undoEntry(entryId))
 }
 
-export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note') =>
+export function executeTask(ref: MessageRef) {
+  const taskId = uid()
+  let entryId = ''
+  patchCard(ref, 'task', (card, data) => {
+    data.tasks.unshift({ id: taskId, title: card.title, due: card.due, time: card.time, priority: card.priority, status: 'Cần làm', source: 'mira' })
+    card.taskId = taskId
+    card.state = 'done'
+    entryId = logActivity(data, { text: `Tạo việc “${card.title}”`, permission: 'Trong MIRA', undo: { kind: 'newTask', taskId }, origin: ref })
+  })
+  toast('Đã thêm 1 việc', () => undoEntry(entryId))
+}
+
+export const rejectCard = (ref: MessageRef, kind: 'schedule' | 'reschedule' | 'note' | 'task') =>
   patchCard(ref, kind, (card) => {
     card.state = 'rejected'
   })

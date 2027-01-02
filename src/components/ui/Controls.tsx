@@ -72,18 +72,21 @@ export function Chip({ selected, className, ...props }: ChipProps) {
 
 export type TagTone = 'success' | 'warning' | 'danger' | 'accent' | 'info' | 'neutral'
 
+// Như Claude Duet: trạng thái là một chấm màu và một chữ ngắn, không tô nền cả nhãn.
 const TAG_TONES: Record<TagTone, string> = {
-  success: 'bg-success-soft text-success',
-  warning: 'bg-warning-soft text-warning',
-  danger: 'bg-danger-soft text-danger',
-  accent: 'bg-accent-soft text-accent-strong',
-  info: 'bg-blue-soft text-blue-strong',
-  neutral: 'bg-bg-muted text-text-primary',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+  accent: 'text-accent',
+  info: 'text-info',
+  neutral: 'text-text-secondary',
 }
 
 export function Tag({ tone = 'neutral', children }: { tone?: TagTone; children: ReactNode }) {
   return (
-    <span className={cn('t-caption inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 font-semibold', TAG_TONES[tone])}>
+    <span className={cn('t-small inline-flex min-h-6 shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold', TAG_TONES[tone])}>
+      {/* Nhãn đã có icon riêng thì không thêm chấm. */}
+      {(typeof children === 'string' || typeof children === 'number') && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
       {children}
     </span>
   )

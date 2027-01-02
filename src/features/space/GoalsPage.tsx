@@ -13,7 +13,7 @@ import { updateData, useData } from '../../store/useApp'
 import { toast } from '../../store/useToast'
 import type { Goal, Habit, UserData } from '../../store/types'
 import { SpaceScreen } from './SpaceScreen'
-import { TONE_FILL, toneFor } from '../../lib/tones'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 
 const GOAL_STATUSES: Goal['status'][] = ['Chưa bắt đầu', 'Đang thực hiện', 'Hoàn thành', 'Tạm dừng']
 const STATUS_TONE: Record<Goal['status'], TagTone> = { 'Chưa bắt đầu': 'neutral', 'Đang thực hiện': 'info', 'Hoàn thành': 'success', 'Tạm dừng': 'neutral' }
@@ -114,19 +114,19 @@ function HabitRow({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => voi
           <div className="min-w-0 flex-1">
             <h3 className="t-title">{habit.title}</h3>
             <p className="t-small flex items-center gap-1 text-text-secondary">
-              {days > 0 && <Flame size={16} className="text-amber" aria-hidden="true" />}
+              {days > 0 && <Flame size={16} className="text-text-secondary" aria-hidden="true" />}
               {days > 0 ? `Chuỗi ${days} ngày` : 'Bắt đầu lại từ hôm nay nhé'}
             </p>
           </div>
           <button
             type="button"
             aria-pressed={done}
-            aria-label={`${habit.title}: hôm nay`}
+            aria-label={`${habit.title}: đã làm hôm nay`}
+            title={done ? 'Đã làm hôm nay, chạm để bỏ' : 'Đánh dấu đã làm hôm nay'}
             onClick={toggle}
-            className={cn('t-small press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold', done ? 'border-transparent bg-success-soft text-success' : 'border-transparent bg-bg-muted hover:bg-accent-soft')}
+            className={cn('press inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200', done ? 'border-success bg-success text-on-primary' : 'border-border-default text-text-secondary hover:border-success hover:text-success')}
           >
-            {done && <Check size={16} strokeWidth={3} aria-hidden="true" />}
-            Hôm nay
+            <Check size={20} strokeWidth={3} aria-hidden="true" />
           </button>
           <RowMenu
             label={`Thao tác cho: ${habit.title}`}
@@ -148,12 +148,7 @@ function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
         <span className="t-title min-w-0">{goal.title}</span>
         <Tag tone={STATUS_TONE[goal.status]}>{goal.status}</Tag>
       </span>
-      <span className="mt-3 flex items-center gap-3">
-        <span role="progressbar" aria-valuenow={goal.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Tiến độ ${goal.title}`} className="h-2 flex-1 overflow-hidden rounded-full bg-bg-muted">
-          <span className={cn('block h-full rounded-full transition-[width] duration-300 ease-out', goal.progress >= 100 ? 'bg-success' : TONE_FILL[toneFor(goal.id)])} style={{ width: `${goal.progress}%` }} />
-        </span>
-        <span className="t-small w-10 text-right tabular-nums text-text-secondary">{goal.progress}%</span>
-      </span>
+      <ProgressBar value={goal.progress} paused={goal.status === 'Tạm dừng'} label={`Tiến độ ${goal.title}`} showValue className="mt-3" />
     </button>
   )
 }
@@ -187,8 +182,8 @@ export function GoalsPage() {
   return (
     <SpaceScreen tab="goals" addLabel="Thêm mục tiêu hoặc thói quen" onAdd={() => setChoosing(true)}>
       {summary && (
-        <section aria-labelledby="weekly-heading" className="rounded-card bg-teal-soft p-4">
-          <h2 id="weekly-heading" className="t-overline text-teal-strong">
+        <section aria-labelledby="weekly-heading" className="rounded-card bg-bg-muted p-4">
+          <h2 id="weekly-heading" className="t-overline text-text-secondary">
             Tổng kết cuối tuần
           </h2>
           <p className="t-body mt-1 whitespace-pre-line">{summary}</p>

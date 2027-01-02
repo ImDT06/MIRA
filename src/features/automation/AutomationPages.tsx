@@ -12,7 +12,6 @@ import { useToast, toast } from '../../store/useToast'
 import type { Workflow, WorkflowContent, WorkflowId, WorkflowRun } from '../../store/types'
 import { CardActions, RescheduleRows, StateCard } from '../chat/Cards'
 import { confirmProposal, rejectProposal, runWorkflow, scheduleLabel, WEEK_ORDER } from './run'
-import { TONE_SOFT, toneFor } from '../../lib/tones'
 
 const ICONS: Record<WorkflowId, LucideIcon> = { morning: Sun, evening: Moon, weekly: CalendarDays }
 const CONTENTS: WorkflowContent[] = ['Lịch', 'Việc', 'Nhắc nhở']
@@ -71,7 +70,7 @@ export function AutomationPage() {
             <li key={workflow.id}>
               <Card className="p-4">
                 <div className="flex items-start gap-3">
-                  <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', workflow.enabled ? TONE_SOFT[toneFor(workflow.id)] : 'bg-bg-muted text-text-secondary')} aria-hidden="true">
+                  <span className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-ctl', workflow.enabled ? 'bg-bg-muted text-text-primary' : 'bg-bg-muted text-text-secondary')} aria-hidden="true">
                     <Icon size={20} />
                   </span>
                   <Link to={`/me/automation/${workflow.id}`} className="group -my-0.5 min-w-0 flex-1 rounded-tag py-0.5">

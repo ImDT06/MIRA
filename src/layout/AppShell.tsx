@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { OfflineBanner } from '../components/OfflineBanner'
 import { WelcomeSheet } from '../features/auth/WelcomeSheet'
 import { useWorkflowSchedule } from '../features/automation/run'
 import { useBackgroundWork } from '../features/jobs/background'
@@ -75,6 +76,7 @@ export function AppShell() {
           </div>
         </main>
         {hasTabBar(pathname) && <TabBar hidden={typing} />}
+        <OfflineBanner />
       </div>
       <CommandPalette />
       {account && !account.welcomed && <WelcomeSheet />}

@@ -1,4 +1,4 @@
-import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, MessageCircle, Moon, Sun } from 'lucide-react'
+import { ArrowUp, Bell, CalendarDays, ChevronRight, ListTodo, LoaderCircle, MessageCircle, Moon, Sun, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Sparkle } from '../../components/Logo'
@@ -15,6 +15,7 @@ import { toast } from '../../store/useToast'
 import type { CalendarEvent, Mood, Task, Workflow } from '../../store/types'
 import { summarize } from '../automation/run'
 import { startCareChat, startChat } from '../chat/engine'
+import { LiveButton } from '../live/LiveButton'
 import { HoldMic } from '../chat/HoldMic'
 import { useWorkSummary } from '../jobs/summary'
 import { collapseClass, useCompleteTask } from '../space/useCompleteTask'
@@ -50,9 +51,9 @@ function CheckinCard() {
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="t-title">Hôm nay bạn thấy thế nào?</h2>
-        <button type="button" className={linkClass} onClick={() => save(null)}>
-          Bỏ qua
-        </button>
+        <IconButton label="Bỏ qua check-in hôm nay" className="-my-2 -mr-2" onClick={() => save(null)}>
+          <X size={20} />
+        </IconButton>
       </div>
       <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MOODS.map(({ value, reply }) => (
@@ -79,7 +80,7 @@ function SlowBanner() {
     )
   }
   return (
-    <section aria-labelledby="slow-heading" className="flex items-center gap-3 rounded-card bg-accent-soft py-4 pl-3 pr-4">
+    <section aria-labelledby="slow-heading" className="flex items-center gap-3 rounded-card bg-bg-muted py-4 pl-3 pr-4">
       <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-surface text-accent" aria-hidden="true">
         <Moon size={20} />
       </span>
@@ -113,8 +114,8 @@ function WorkStrip() {
   if (!running && !waiting) return null
   const Icon = running ? LoaderCircle : ListTodo
   return (
-    <Link to="/me/jobs" state={{ from: 'home' }} className="press flex min-h-14 items-center gap-3 rounded-card border border-border-default bg-bg-surface px-4 py-2 shadow-card hover:bg-accent-soft">
-      <Icon size={20} className={running ? 'shrink-0 animate-spin text-accent' : 'shrink-0 text-accent'} aria-hidden="true" />
+    <Link to="/me/jobs" state={{ from: 'home' }} className="press flex min-h-14 items-center gap-3 rounded-card border border-border-default bg-bg-surface px-4 py-2 shadow-card hover:bg-bg-muted">
+      <Icon size={20} className={running ? 'shrink-0 animate-spin text-info' : 'shrink-0 text-warning'} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="t-title block">{running ? `MIRA đang làm ${running} việc` : 'MIRA chờ bạn quyết định'}</span>
         {waiting > 0 && <MetaLine parts={[{ text: 'Cần bạn phản hồi', tone: 'warning' }, { text: `${waiting} mục` }]} />}
@@ -291,7 +292,10 @@ function AskMira() {
             <ArrowUp size={20} />
           </IconButton>
         ) : (
-          <HoldMic solid onListening={setListening} onText={setText} />
+          <>
+            <HoldMic onListening={setListening} onText={setText} />
+            <LiveButton className="size-11" />
+          </>
         )}
       </div>
     </form>
@@ -323,7 +327,7 @@ export function HomePage() {
       actions={
         <IconButton label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} tone="outline" className="relative" onClick={() => navigate('/notifications')}>
           <Bell size={20} />
-          {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-bg-surface bg-accent" />}
+          {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-bg-surface bg-coral" />}
         </IconButton>
       }
       footer={<AskMira />}
@@ -338,8 +342,8 @@ export function HomePage() {
           title="Hôm nay"
           count={today.items.length}
           action={
-            <Link to="/space/calendar" className={linkClass}>
-              Xem lịch
+            <Link to="/space/calendar" aria-label="Xem lịch" title="Xem lịch" className="-mr-2 inline-flex size-11 items-center justify-center rounded-full text-text-secondary hover:bg-bg-muted hover:text-text-primary">
+              <CalendarDays size={20} aria-hidden="true" />
             </Link>
           }
         />

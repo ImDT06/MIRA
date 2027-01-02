@@ -2,6 +2,7 @@ import { Check, Circle, CircleAlert, LoaderCircle, RefreshCw, Square } from 'luc
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Tag } from '../../components/ui/Controls'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { cn } from '../../lib/utils'
 import { useData } from '../../store/useApp'
 import type { Job, JobCard } from '../../store/types'
@@ -45,6 +46,7 @@ export function JobProgress({ job, state }: { job: Job; state: JobState }) {
   if (state === 'running') {
     return (
       <StateCard state="active" overline="Đang làm" status={<Tag tone="info">{`${job.step}/${job.steps.length} bước`}</Tag>} title={job.title}>
+        <ProgressBar value={(job.step / job.steps.length) * 100} label={`Tiến độ ${job.title}`} className="mb-3" />
         <Steps job={job} />
         <CardActions>
           <Button variant="secondary" small onClick={() => stopJob(job.id)}>
