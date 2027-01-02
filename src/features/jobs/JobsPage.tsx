@@ -42,8 +42,6 @@ export function JobsPage() {
 
   return (
     <Screen title="MIRA đang làm" back={fromHome ? '/' : '/me'}>
-      <p className="t-body text-text-secondary">Bạn giao việc, MIRA làm ở nền. Chưa có gì được lưu hay gửi đi cho đến khi bạn xác nhận.</p>
-
       {suggestions.length > 0 && (
         <section aria-labelledby="suggest-heading">
           <SectionHeading id="suggest-heading" title="Giao thêm việc" />

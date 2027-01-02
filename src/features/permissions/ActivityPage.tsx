@@ -42,7 +42,6 @@ export function ActivityPage() {
         <EmptyState icon={<History />} text="MIRA chưa làm việc nào thay bạn. Mọi việc MIRA làm sẽ được ghi lại ở đây." action={<Button onClick={() => navigate('/chat')}>Trò chuyện với MIRA</Button>} />
       ) : (
         <>
-          <p className="t-body text-text-secondary">Mọi việc MIRA đã làm sau khi bạn xác nhận.</p>
           {[...days].map(([label, entries]) => (
             <section key={label} aria-label={label}>
               <h2 className="t-caption mb-1.5 text-text-secondary">{label}</h2>

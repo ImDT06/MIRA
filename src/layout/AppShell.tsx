@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { WelcomeSheet } from '../features/auth/WelcomeSheet'
 import { useWorkflowSchedule } from '../features/automation/run'
@@ -45,7 +45,7 @@ export function AppShell() {
         Bỏ qua đến nội dung
       </a>
       <NavRail />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col" style={{ '--nav-space': hasTabBar(pathname) && !typing ? 'var(--tabbar)' : '0px' } as CSSProperties}>
         <main id="main-content" ref={mainRef} tabIndex={-1} className="min-h-0 flex-1 outline-none">
           <div key={pageKey} className="page-enter h-full">
             <Outlet />
