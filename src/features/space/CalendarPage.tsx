@@ -216,9 +216,9 @@ function DayColumn({ date, events, from, hours, minutes, highlightId, onOpen }: 
   const isToday = date === addDays(0)
   const offset = (value: number) => ((value - from * 60) / 60) * HOUR_HEIGHT
   return (
-    <div className={cn('relative min-w-0 flex-1 border-l border-border-default', isToday && 'bg-accent-soft/40')} style={{ height: HOUR_HEIGHT * hours }}>
+    <div className={cn('relative min-w-0 flex-1 border-l border-grid-line', isToday && 'bg-accent-soft/40')} style={{ height: HOUR_HEIGHT * hours }}>
       {Array.from({ length: hours }, (_, hour) => (
-        <div key={hour} className="border-b border-border-default" style={{ height: HOUR_HEIGHT }} />
+        <div key={hour} className="border-b border-grid-line" style={{ height: HOUR_HEIGHT }} />
       ))}
       {isToday && minutes >= from * 60 && minutes <= (from + hours) * 60 && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 bg-accent" style={{ top: offset(minutes) }}>
@@ -313,8 +313,8 @@ export function CalendarPage() {
         </button>
       )}
 
-      <div className="rounded-card border border-border-default bg-bg-surface">
-        <div className="sticky top-[calc(var(--safe-top)+128px)] z-[6] flex rounded-t-card border-b border-border-default bg-bg-surface">
+      <div className="rounded-card bg-bg-surface">
+        <div className="sticky top-[calc(var(--safe-top)+128px)] z-[6] flex rounded-t-card border-b border-grid-line bg-bg-surface">
           <div className="w-9 shrink-0" />
           {dates.map((date) => (
             <div key={date} aria-current={date === today ? 'date' : undefined} className="min-w-0 flex-1 py-1.5 text-center">

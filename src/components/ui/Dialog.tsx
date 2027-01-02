@@ -78,7 +78,7 @@ export function Dialog({ open, onClose, title, dismissible = true, variant = 'sh
                 onPointerCancel={release}
               >
                 <div className="flex justify-center pt-2 md:hidden" aria-hidden="true">
-                  <span className="h-1 w-10 rounded-full bg-border-default" />
+                  <span className="h-1 w-10 rounded-full bg-grid-line" />
                 </div>
                 <div className="flex min-h-14 items-center justify-between gap-2 pl-4 pr-2">
                   <RadixDialog.Title className="t-title">{title}</RadixDialog.Title>

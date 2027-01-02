@@ -26,6 +26,7 @@ Tài liệu này ghi lại vì sao giao diện MIRA trông như hiện tại. M�
 | Bỏ nhãn “Đã ghi nhớ” lặp ở từng thẻ vì tiêu đề nhóm đã nói trạng thái | **Proximity**, bớt thông tin thừa |
 | Tên việc đậm, dòng phụ nhỏ màu xám, màu chỉ nằm ở chữ trạng thái | **Figure–ground**: mắt đọc tên việc trước |
 | Thanh tab nổi trên nội dung, nền trong suốt với lớp chuyển màu tối dần ở đáy | **Figure–ground**: thanh luôn nổi rõ mà không che mất cảm giác nội dung còn tiếp |
+| Bỏ viền thừa: thẻ là khối nền mềm, hàng tách nhau bằng khoảng trắng | **Common region** và **Proximity** thay cho đường kẻ; giao diện nhẹ và mềm hơn |
 | Bỏ các dòng mô tả nhỏ dưới tiêu đề màn | Giảm tải nhận thức: chỉ giữ tiêu đề và dữ liệu thật |
 | Tím dùng nhất quán cho nút chính, mục đang chọn và link | **Similarity** và **Continuity** |
 

@@ -44,7 +44,7 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
         placeholder={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="t-body h-12 w-full rounded-full border border-border-default bg-bg-surface pl-11 pr-4 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-text-secondary focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        className="t-body h-12 w-full rounded-full border border-transparent bg-bg-surface pl-11 pr-4 transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-text-secondary focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
       />
     </div>
   )
@@ -62,7 +62,7 @@ export function Chip({ selected, className, ...props }: ChipProps) {
       className={cn(
         't-small press inline-flex min-h-10 items-center gap-2 rounded-full border px-4',
         // Đang chọn: tô tím đặc, chữ trắng, không viền màu.
-        selected ? 'border-transparent bg-primary font-semibold text-on-primary' : 'border-border-default bg-bg-surface font-medium hover:bg-accent-soft',
+        selected ? 'border-transparent bg-primary font-semibold text-on-primary' : 'border-transparent bg-bg-muted font-medium hover:bg-accent-soft',
         className,
       )}
       {...props}

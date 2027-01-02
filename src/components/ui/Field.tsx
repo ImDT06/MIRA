@@ -6,7 +6,7 @@ import { addDays, cn, shiftISODate, toISODate, weekDates, WEEKDAYS_SHORT } from 
 import { IconButton } from './Button'
 
 const CONTROL =
-  't-body w-full border bg-bg-surface text-text-primary placeholder:text-text-secondary transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:bg-disabled-bg disabled:text-disabled-text'
+  't-body w-full border bg-bg-muted text-text-primary placeholder:text-text-secondary transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:bg-disabled-bg disabled:text-disabled-text'
 
 const controlState = (error?: string) => (error ? 'border-danger' : 'border-border-default hover:border-text-secondary')
 

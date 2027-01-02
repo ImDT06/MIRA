@@ -7,7 +7,7 @@
   color-scheme: light;
   --bg-default: #f6f6f7;
   --bg-surface: #ffffff;
-  --bg-muted: #eeeef1;
+  --bg-muted: #ececf0;
   --primary: #5337d9;
   --primary-pressed: #4329c2;
   --on-primary: #ffffff;
@@ -21,7 +21,9 @@
   --on-accent: #ffffff;
   --text-primary: #131316;
   --text-secondary: #55555f;
-  --border-default: #e2e2e7;
+  /* Viền mặc định trong suốt: thẻ, hàng và ô nhập tách nhau bằng nền và khoảng trắng, không bằng đường kẻ. */
+  --border-default: transparent;
+  --grid-line: #e2e2e7;
   --success: #137a45;
   --success-soft: #dcf5e5;
   --success-line: #3dbb6e;
@@ -64,7 +66,8 @@
   --on-accent: #140b3d;
   --text-primary: #f1f1f4;
   --text-secondary: #a9a9b3;
-  --border-default: #2d2d33;
+  --border-default: transparent;
+  --grid-line: #2d2d33;
   --success: #5fd38c;
   --success-soft: #143524;
   --success-line: #3fae7c;
@@ -110,6 +113,7 @@
   --color-text-secondary: var(--text-secondary);
   --color-border-default: var(--border-default);
   --color-border-divider: var(--border-default);
+  --color-grid-line: var(--grid-line);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

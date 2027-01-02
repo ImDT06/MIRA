@@ -7,11 +7,11 @@ export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed',
-  // Nút phụ như mockup D3: nền trắng, viền xám nhạt, chữ navy.
-  secondary: 'border border-border-default bg-bg-surface text-text-primary hover:border-text-secondary hover:bg-bg-muted active:bg-bg-muted',
+  // Nút phụ: nền xám nhạt, không viền, như Claude Duet.
+  secondary: 'bg-bg-muted text-text-primary hover:bg-[color-mix(in_oklab,var(--bg-muted),var(--text-primary)_8%)]',
   text: 'text-accent hover:bg-accent-soft active:bg-accent-soft',
   // Hành động xóa: chữ đỏ trên nền trắng, không tô đỏ cả nút (D2.2).
-  danger: 'border border-border-default bg-bg-surface text-danger hover:bg-danger-soft active:bg-danger-soft',
+  danger: 'bg-bg-muted text-danger hover:bg-danger-soft active:bg-danger-soft',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -46,7 +46,7 @@ export function Button({ variant = 'primary', small, loading, className, childre
 const ICON_TONES = {
   default: 'text-text-secondary hover:bg-bg-muted hover:text-text-primary',
   active: 'bg-accent-soft text-accent-strong',
-  outline: 'border border-border-default bg-bg-surface text-text-primary hover:bg-accent-soft',
+  outline: 'bg-bg-muted text-text-primary hover:bg-accent-soft',
   solid: 'bg-primary text-on-primary hover:bg-primary-pressed',
 }
 

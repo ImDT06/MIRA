@@ -17,7 +17,7 @@ type ShellState = 'proposal' | 'pending' | 'done' | 'active' | 'muted'
 
 const SHELL: Record<ShellState, string> = {
   proposal: 'border-transparent bg-accent-soft',
-  pending: 'border-[1.5px] border-text-primary bg-bg-surface shadow-card',
+  pending: 'border-transparent bg-bg-surface shadow-card',
   done: 'border-border-default bg-bg-surface shadow-card',
   active: 'border-border-default bg-bg-surface shadow-card',
   muted: 'border-border-default bg-bg-surface',
